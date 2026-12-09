@@ -1,0 +1,727 @@
+{
+  "dataset": "Mip-NeRF 360 Counter",
+  "dataset_source": "https://jonbarron.info/mipnerf360/",
+  "five_fitting_views": {
+    "description": "Delivered renders and photographs resized to 1121 x 747 with Lanczos. Equal camera weights. RGB MAE and luma SSIM; archive sampling settings can differ.",
+    "stages": {
+      "initial": {
+        "rgb_mae": 32.04822,
+        "luma_ssim": 0.45048
+      },
+      "first_refinement": {
+        "rgb_mae": 27.1715,
+        "luma_ssim": 0.48992
+      },
+      "second_refinement": {
+        "rgb_mae": 29.09854,
+        "luma_ssim": 0.55797
+      }
+    },
+    "per_view": {
+      "DSCF5927": {
+        "initial": {
+          "rgb_mae": 36.9249,
+          "luma_ssim": 0.368542
+        },
+        "first_refinement": {
+          "rgb_mae": 33.0202,
+          "luma_ssim": 0.405757
+        },
+        "second_refinement": {
+          "rgb_mae": 30.4152,
+          "luma_ssim": 0.478825
+        }
+      },
+      "DSCF5888": {
+        "initial": {
+          "rgb_mae": 32.0106,
+          "luma_ssim": 0.504588
+        },
+        "first_refinement": {
+          "rgb_mae": 22.2352,
+          "luma_ssim": 0.537504
+        },
+        "second_refinement": {
+          "rgb_mae": 31.6005,
+          "luma_ssim": 0.53976
+        }
+      },
+      "DSCF5964": {
+        "initial": {
+          "rgb_mae": 33.256,
+          "luma_ssim": 0.416707
+        },
+        "first_refinement": {
+          "rgb_mae": 28.628,
+          "luma_ssim": 0.476863
+        },
+        "second_refinement": {
+          "rgb_mae": 27.7162,
+          "luma_ssim": 0.574781
+        }
+      },
+      "DSCF5989": {
+        "initial": {
+          "rgb_mae": 29.6864,
+          "luma_ssim": 0.447446
+        },
+        "first_refinement": {
+          "rgb_mae": 26.7053,
+          "luma_ssim": 0.480812
+        },
+        "second_refinement": {
+          "rgb_mae": 27.4455,
+          "luma_ssim": 0.570798
+        }
+      },
+      "DSCF6046": {
+        "initial": {
+          "rgb_mae": 28.3632,
+          "luma_ssim": 0.515121
+        },
+        "first_refinement": {
+          "rgb_mae": 25.2688,
+          "luma_ssim": 0.548657
+        },
+        "second_refinement": {
+          "rgb_mae": 28.3153,
+          "luma_ssim": 0.625666
+        }
+      }
+    }
+  },
+  "cumulative_work_seconds": {
+    "initial": 6561,
+    "first_refinement": 17129,
+    "second_refinement": 25805
+  },
+  "reserved_views": {
+    "render_settings": {
+      "blender": "5.3.0",
+      "device": "CPU",
+      "threads": 8,
+      "cycles_samples": 24,
+      "resolution": [
+        872,
+        581
+      ],
+      "resolution_percentage": 28,
+      "baseline_elapsed_seconds": 215.97,
+      "candidate_elapsed_seconds": 568.69
+    },
+    "metric_definition": "existing heldout_review.metrics: RGB MAE on 0–255 sRGB; luminance SSIM with Gaussian 11x11 sigma 1.5 and 5-pixel border excluded",
+    "photograph_resize": "Lanczos to 872x581; RGB sRGB bytes",
+    "groups": {
+      "previously_reserved_first_12": {
+        "count": 12,
+        "baseline_equal_weight_mean": {
+          "rgb_mae": 25.905492,
+          "luma_ssim": 0.490356
+        },
+        "candidate_equal_weight_mean": {
+          "rgb_mae": 27.58105,
+          "luma_ssim": 0.561119
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": 1.675558,
+          "luma_ssim": 0.070763
+        },
+        "lower_mae_cameras": 3,
+        "higher_ssim_cameras": 12,
+        "both_better_cameras": 3
+      },
+      "previously_reserved_additional_6": {
+        "count": 6,
+        "baseline_equal_weight_mean": {
+          "rgb_mae": 26.94905,
+          "luma_ssim": 0.479865
+        },
+        "candidate_equal_weight_mean": {
+          "rgb_mae": 28.08845,
+          "luma_ssim": 0.529927
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": 1.1394,
+          "luma_ssim": 0.050062
+        },
+        "lower_mae_cameras": 2,
+        "higher_ssim_cameras": 6,
+        "both_better_cameras": 2
+      },
+      "previously_reserved_18": {
+        "count": 18,
+        "baseline_equal_weight_mean": {
+          "rgb_mae": 26.253344,
+          "luma_ssim": 0.486859
+        },
+        "candidate_equal_weight_mean": {
+          "rgb_mae": 27.750183,
+          "luma_ssim": 0.550722
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": 1.496839,
+          "luma_ssim": 0.063863
+        },
+        "lower_mae_cameras": 5,
+        "higher_ssim_cameras": 18,
+        "both_better_cameras": 5
+      },
+      "newly_heldout_6": {
+        "count": 6,
+        "baseline_equal_weight_mean": {
+          "rgb_mae": 26.6035,
+          "luma_ssim": 0.481709
+        },
+        "candidate_equal_weight_mean": {
+          "rgb_mae": 28.926833,
+          "luma_ssim": 0.537644
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": 2.323333,
+          "luma_ssim": 0.055935
+        },
+        "lower_mae_cameras": 1,
+        "higher_ssim_cameras": 6,
+        "both_better_cameras": 1
+      },
+      "all_24": {
+        "count": 24,
+        "baseline_equal_weight_mean": {
+          "rgb_mae": 26.340883,
+          "luma_ssim": 0.485572
+        },
+        "candidate_equal_weight_mean": {
+          "rgb_mae": 28.044346,
+          "luma_ssim": 0.547452
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": 1.703463,
+          "luma_ssim": 0.06188
+        },
+        "lower_mae_cameras": 6,
+        "higher_ssim_cameras": 24,
+        "both_better_cameras": 6
+      }
+    },
+    "per_camera": {
+      "DSCF5860": {
+        "group": "previously_reserved_18",
+        "baseline": {
+          "rgb_mae": 26.5153,
+          "luma_ssim": 0.496734
+        },
+        "candidate": {
+          "rgb_mae": 28.2203,
+          "luma_ssim": 0.561622
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": 1.705,
+          "luma_ssim": 0.064888
+        },
+        "mean_display_luma_photo_baseline_candidate": [
+          80.617,
+          75.207,
+          98.73
+        ]
+      },
+      "DSCF5880": {
+        "group": "previously_reserved_18",
+        "baseline": {
+          "rgb_mae": 28.7598,
+          "luma_ssim": 0.420412
+        },
+        "candidate": {
+          "rgb_mae": 28.1714,
+          "luma_ssim": 0.498969
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": -0.5884,
+          "luma_ssim": 0.078557
+        },
+        "mean_display_luma_photo_baseline_candidate": [
+          83.727,
+          72.697,
+          99.077
+        ]
+      },
+      "DSCF5900": {
+        "group": "previously_reserved_18",
+        "baseline": {
+          "rgb_mae": 26.1826,
+          "luma_ssim": 0.406781
+        },
+        "candidate": {
+          "rgb_mae": 33.8792,
+          "luma_ssim": 0.44203
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": 7.6966,
+          "luma_ssim": 0.035249
+        },
+        "mean_display_luma_photo_baseline_candidate": [
+          82.435,
+          70.716,
+          108.419
+        ]
+      },
+      "DSCF5920": {
+        "group": "previously_reserved_18",
+        "baseline": {
+          "rgb_mae": 21.4313,
+          "luma_ssim": 0.578973
+        },
+        "candidate": {
+          "rgb_mae": 28.5225,
+          "luma_ssim": 0.657771
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": 7.0912,
+          "luma_ssim": 0.078798
+        },
+        "mean_display_luma_photo_baseline_candidate": [
+          76.174,
+          62.918,
+          101.247
+        ]
+      },
+      "DSCF5940": {
+        "group": "previously_reserved_18",
+        "baseline": {
+          "rgb_mae": 25.2434,
+          "luma_ssim": 0.447606
+        },
+        "candidate": {
+          "rgb_mae": 27.2557,
+          "luma_ssim": 0.531624
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": 2.0123,
+          "luma_ssim": 0.084018
+        },
+        "mean_display_luma_photo_baseline_candidate": [
+          80.067,
+          67.543,
+          93.915
+        ]
+      },
+      "DSCF5960": {
+        "group": "previously_reserved_18",
+        "baseline": {
+          "rgb_mae": 30.3396,
+          "luma_ssim": 0.470316
+        },
+        "candidate": {
+          "rgb_mae": 27.8414,
+          "luma_ssim": 0.548454
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": -2.4982,
+          "luma_ssim": 0.078138
+        },
+        "mean_display_luma_photo_baseline_candidate": [
+          106.172,
+          98.194,
+          116.155
+        ]
+      },
+      "DSCF5980": {
+        "group": "previously_reserved_18",
+        "baseline": {
+          "rgb_mae": 28.4552,
+          "luma_ssim": 0.476115
+        },
+        "candidate": {
+          "rgb_mae": 26.0076,
+          "luma_ssim": 0.564225
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": -2.4476,
+          "luma_ssim": 0.08811
+        },
+        "mean_display_luma_photo_baseline_candidate": [
+          100.999,
+          90.75,
+          110.237
+        ]
+      },
+      "DSCF6000": {
+        "group": "previously_reserved_18",
+        "baseline": {
+          "rgb_mae": 21.9068,
+          "luma_ssim": 0.460709
+        },
+        "candidate": {
+          "rgb_mae": 24.9373,
+          "luma_ssim": 0.573376
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": 3.0305,
+          "luma_ssim": 0.112667
+        },
+        "mean_display_luma_photo_baseline_candidate": [
+          62.904,
+          54.125,
+          75.08
+        ]
+      },
+      "DSCF6020": {
+        "group": "previously_reserved_18",
+        "baseline": {
+          "rgb_mae": 26.1809,
+          "luma_ssim": 0.499289
+        },
+        "candidate": {
+          "rgb_mae": 26.4086,
+          "luma_ssim": 0.577575
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": 0.2277,
+          "luma_ssim": 0.078286
+        },
+        "mean_display_luma_photo_baseline_candidate": [
+          79.232,
+          73.098,
+          89.909
+        ]
+      },
+      "DSCF6040": {
+        "group": "previously_reserved_18",
+        "baseline": {
+          "rgb_mae": 25.1653,
+          "luma_ssim": 0.542983
+        },
+        "candidate": {
+          "rgb_mae": 27.815,
+          "luma_ssim": 0.574697
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": 2.6497,
+          "luma_ssim": 0.031714
+        },
+        "mean_display_luma_photo_baseline_candidate": [
+          85.399,
+          76.929,
+          102.412
+        ]
+      },
+      "DSCF6060": {
+        "group": "previously_reserved_18",
+        "baseline": {
+          "rgb_mae": 23.7559,
+          "luma_ssim": 0.555899
+        },
+        "candidate": {
+          "rgb_mae": 24.1344,
+          "luma_ssim": 0.617504
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": 0.3785,
+          "luma_ssim": 0.061605
+        },
+        "mean_display_luma_photo_baseline_candidate": [
+          78.613,
+          73.96,
+          93.629
+        ]
+      },
+      "DSCF6080": {
+        "group": "previously_reserved_18",
+        "baseline": {
+          "rgb_mae": 26.9298,
+          "luma_ssim": 0.528457
+        },
+        "candidate": {
+          "rgb_mae": 27.7792,
+          "luma_ssim": 0.585581
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": 0.8494,
+          "luma_ssim": 0.057124
+        },
+        "mean_display_luma_photo_baseline_candidate": [
+          83.596,
+          79.074,
+          101.986
+        ]
+      },
+      "DSCF5864": {
+        "group": "previously_reserved_18",
+        "baseline": {
+          "rgb_mae": 23.6577,
+          "luma_ssim": 0.471593
+        },
+        "candidate": {
+          "rgb_mae": 25.9333,
+          "luma_ssim": 0.540186
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": 2.2756,
+          "luma_ssim": 0.068593
+        },
+        "mean_display_luma_photo_baseline_candidate": [
+          73.827,
+          65.078,
+          89.356
+        ]
+      },
+      "DSCF5893": {
+        "group": "previously_reserved_18",
+        "baseline": {
+          "rgb_mae": 25.6678,
+          "luma_ssim": 0.477219
+        },
+        "candidate": {
+          "rgb_mae": 29.0976,
+          "luma_ssim": 0.497053
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": 3.4298,
+          "luma_ssim": 0.019834
+        },
+        "mean_display_luma_photo_baseline_candidate": [
+          76.591,
+          68.659,
+          97.429
+        ]
+      },
+      "DSCF5956": {
+        "group": "previously_reserved_18",
+        "baseline": {
+          "rgb_mae": 28.4925,
+          "luma_ssim": 0.453182
+        },
+        "candidate": {
+          "rgb_mae": 26.8222,
+          "luma_ssim": 0.53064
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": -1.6703,
+          "luma_ssim": 0.077458
+        },
+        "mean_display_luma_photo_baseline_candidate": [
+          94.938,
+          85.135,
+          104.268
+        ]
+      },
+      "DSCF6010": {
+        "group": "previously_reserved_18",
+        "baseline": {
+          "rgb_mae": 30.6925,
+          "luma_ssim": 0.469457
+        },
+        "candidate": {
+          "rgb_mae": 29.3204,
+          "luma_ssim": 0.530503
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": -1.3721,
+          "luma_ssim": 0.061046
+        },
+        "mean_display_luma_photo_baseline_candidate": [
+          98.175,
+          86.9,
+          111.595
+        ]
+      },
+      "DSCF6036": {
+        "group": "previously_reserved_18",
+        "baseline": {
+          "rgb_mae": 25.1211,
+          "luma_ssim": 0.521046
+        },
+        "candidate": {
+          "rgb_mae": 27.7479,
+          "luma_ssim": 0.560064
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": 2.6268,
+          "luma_ssim": 0.039018
+        },
+        "mean_display_luma_photo_baseline_candidate": [
+          84.47,
+          75.034,
+          99.982
+        ]
+      },
+      "DSCF6071": {
+        "group": "previously_reserved_18",
+        "baseline": {
+          "rgb_mae": 28.0627,
+          "luma_ssim": 0.486692
+        },
+        "candidate": {
+          "rgb_mae": 29.6093,
+          "luma_ssim": 0.521114
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": 1.5466,
+          "luma_ssim": 0.034422
+        },
+        "mean_display_luma_photo_baseline_candidate": [
+          72.802,
+          75.177,
+          92.613
+        ]
+      },
+      "DSCF5875": {
+        "group": "newly_heldout_6",
+        "baseline": {
+          "rgb_mae": 29.3505,
+          "luma_ssim": 0.451606
+        },
+        "candidate": {
+          "rgb_mae": 32.1532,
+          "luma_ssim": 0.488138
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": 2.8027,
+          "luma_ssim": 0.036532
+        },
+        "mean_display_luma_photo_baseline_candidate": [
+          72.898,
+          71.235,
+          92.907
+        ]
+      },
+      "DSCF5916": {
+        "group": "newly_heldout_6",
+        "baseline": {
+          "rgb_mae": 24.815,
+          "luma_ssim": 0.455854
+        },
+        "candidate": {
+          "rgb_mae": 33.0855,
+          "luma_ssim": 0.485523
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": 8.2705,
+          "luma_ssim": 0.029669
+        },
+        "mean_display_luma_photo_baseline_candidate": [
+          90.786,
+          77.64,
+          113.532
+        ]
+      },
+      "DSCF5951": {
+        "group": "newly_heldout_6",
+        "baseline": {
+          "rgb_mae": 26.4414,
+          "luma_ssim": 0.442114
+        },
+        "candidate": {
+          "rgb_mae": 27.1382,
+          "luma_ssim": 0.537629
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": 0.6968,
+          "luma_ssim": 0.095515
+        },
+        "mean_display_luma_photo_baseline_candidate": [
+          78.751,
+          65.856,
+          91.609
+        ]
+      },
+      "DSCF5994": {
+        "group": "newly_heldout_6",
+        "baseline": {
+          "rgb_mae": 25.8059,
+          "luma_ssim": 0.513026
+        },
+        "candidate": {
+          "rgb_mae": 27.6608,
+          "luma_ssim": 0.586471
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": 1.8549,
+          "luma_ssim": 0.073445
+        },
+        "mean_display_luma_photo_baseline_candidate": [
+          93.41,
+          83.368,
+          103.523
+        ]
+      },
+      "DSCF6033": {
+        "group": "newly_heldout_6",
+        "baseline": {
+          "rgb_mae": 25.9552,
+          "luma_ssim": 0.510938
+        },
+        "candidate": {
+          "rgb_mae": 24.2442,
+          "luma_ssim": 0.578379
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": -1.711,
+          "luma_ssim": 0.067441
+        },
+        "mean_display_luma_photo_baseline_candidate": [
+          80.677,
+          67.815,
+          91.543
+        ]
+      },
+      "DSCF6068": {
+        "group": "newly_heldout_6",
+        "baseline": {
+          "rgb_mae": 27.253,
+          "luma_ssim": 0.516717
+        },
+        "candidate": {
+          "rgb_mae": 29.2791,
+          "luma_ssim": 0.549726
+        },
+        "delta_candidate_minus_baseline": {
+          "rgb_mae": 2.0261,
+          "luma_ssim": 0.033009
+        },
+        "mean_display_luma_photo_baseline_candidate": [
+          74.082,
+          76.889,
+          92.945
+        ]
+      }
+    },
+    "display_luma_summary": {
+      "definition": "Per-camera mean 8-bit Pillow L (gamma-encoded luma), photo resized with Lanczos, averaged over all 24 cameras. Not scene luminance.",
+      "photo_baseline_candidate": [
+        82.973,
+        74.75,
+        98.837
+      ],
+      "candidate_brighter_than_photo_count": 24
+    }
+  },
+  "original_scene": {
+    "blender": "5.3.0",
+    "mesh_objects": 2197,
+    "unique_meshes": 1849,
+    "assembly_roots": 75,
+    "evaluated_triangles": 2316844
+  },
+  "evidence": {
+    "floor_tracks": {
+      "fit_tracks": 288,
+      "separate_track_check": 102,
+      "independent_abs_residual_q50_q90": [
+        0.018814041997479825,
+        0.052635354394335025
+      ],
+      "prior_independent_abs_residual_q50_q90": [
+        0.05832630651379889,
+        0.09933121335850377
+      ]
+    },
+    "countertop_atlas": {
+      "size": [
+        2048,
+        5380
+      ],
+      "covered_by_three_fraction": 0.3149,
+      "covered_by_six_fraction": 0.2033
+    }
+  }
+}

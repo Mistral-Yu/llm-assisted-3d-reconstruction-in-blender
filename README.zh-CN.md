@@ -1,0 +1,299 @@
+<h1 align="center">LLM-Assisted 3D Reconstruction in Blender for Digital Preservation</h1>
+
+<p align="center">使用 Codex 和 Blender 从照片重建可编辑的 3D 场景，并从多个视角核对结果。</p>
+
+<p align="center"><a href="#重建案例">重建案例</a> · <a href="#快速开始">快速开始</a> · <a href="#流程指南">工作流程</a> · <a href="#3d-重建基准测试">基准测试</a> · <a href="#引用与参考资料">参考资料</a></p>
+
+<p align="center"><a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <strong>简体中文</strong></p>
+
+<p align="center"><a href="CHANGELOG.md#010"><strong>v0.1.0</strong> · 发行说明</a> · <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
+
+## 项目目的
+
+通过 3D 扫描和重建建立的数字档案，也能让人日后重新观察对象。配准照片、扫描数据和可编辑模型让观察者可以改变视角、查看截面，或比较部件之间的空间关系，从而留意逐张看照片时容易错过的连接、深度、磨损以及被遮挡的细节。
+
+本项目使用 Codex 和 Blender，依据照片和可用的三维资料制作可编辑的几何体与材质，再用对应视角的照片检验结果。
+
+## 重建案例
+
+<p align="center">
+  <a href="docs/examples/counter/README.md"><img src="docs/examples/counter/counter-room.jpg" alt="从用餐区一端观察 Counter 厨房的 Blender 重建结果" width="760"></a>
+</p>
+
+**Counter** 使用 [Mip-NeRF 360 的配准照片](https://jonbarron.info/mipnerf360/) 重建厨房全景，覆盖岛台、水槽、灶具、凸窗和用餐区。 [制作案例、可编辑 Blender 样例与资料](docs/examples/counter/README.md)
+
+## 可以做什么
+
+| 任务 | 技能提供的流程 |
+| --- | --- |
+| 根据互补的参考照片重建 | 收集不同角度的照片，并从多个视角拟合场景及部件。可使用已配准相机、点云、MVS 深度和 3DGS 作为参考。 |
+| 制作可编辑的数字档案 | 先搭建主要形体，再细化 UV 和材质。检查保存后的 Blender 场景能否继续编辑，以及移除参考几何体后能否渲染。 |
+| 与原照片核对 | 从多个配准视角核对照片和渲染图。有蒙版时，也可检查部件轮廓。 |
+
+## 快速开始
+
+填写方括号中的内容，并将提示词粘贴到能够访问本地文件的 Codex 或其他智能体。
+
+### 安装技能
+
+```text
+从 [GitHub 仓库地址或本地目录] 安装 llm-assisted-3d-reconstruction。
+将仓库中的 skills/llm-assisted-3d-reconstruction 目录安装到智能体的技能目录，
+作用范围为 [当前项目 / 当前用户]。确认智能体可以识别该技能，
+并确认 Blender 可以在后台启动。仅为当前任务在隔离的项目环境中
+准备必要的依赖。告诉我安装位置和验证结果。
+```
+
+### 重建场景或物体
+
+```text
+使用 $llm-assisted-3d-reconstruction，将 [对象和制作范围] 重建为
+可编辑的 Blender 场景。参考资料位于 [照片目录或附件]，
+已配准相机、图纸和实测数据位于 [资料路径]。
+用途为 [数字档案 / UE5 / Three.js]，输出到 [目标目录]。
+使用多个视角核对形状，并保留部分视角用于最终检查。
+交付 .blend、代表性渲染与线框、UV 检查和仍需推断的部位。
+```
+
+## 仓库结构
+
+- [技能入口](skills/llm-assisted-3d-reconstruction/SKILL.md)包含 Codex 等智能体使用的说明、参考资料和工具。
+- [Counter 案例](docs/examples/counter/README.md)包含可编辑样例、预览图和测量结果。
+- [测试](tests/)用于验证随技能发布的工具。
+
+## 流程指南
+
+```mermaid
+flowchart TD
+    photos["收集参考照片"] --> chapter1["1. 整理资料并校验相机"]
+    chapter1 --> chapter2["2. 建立布局与<br/>可编辑几何体"]
+    chapter2 --> chapter3["3. 细化 UV、材质和灯光"]
+    chapter3 --> chapter4["4. 比较渲染与照片<br/>并迭代"]
+    chapter4 -->|保存已验证的最佳版本| chapter5["5. 重新打开并交付"]
+    chapter4 -->|回到第 1–3 节修正并复查| chapter4
+
+    classDef chapter stroke-width:2px
+    class chapter1,chapter2,chapter3,chapter4,chapter5 chapter
+```
+
+第 1 节可使用点云、深度或 3DGS 补充照片资料。第 4 节发现差异时，请回到第 1–3 节中相关的步骤修正，然后重新渲染并比对。
+
+智能体或审阅者选择参考资料与检查视角，判断差异的原因并决定是否采纳修改。输入条件充分时，可用工具计算重投影误差、图像相似度、轮廓重合度、边界和深度差异。
+
+### 1. 整理资料并校验相机
+
+```mermaid
+flowchart TD
+    chapter1["1. 整理资料并校验相机"] --> brief
+    brief["确定范围、成果和验收条件"]
+    inventory["收集互补角度和近景照片"]
+    cameras{"有哪些可用的相机信息？"}
+    import_cameras["准备照片并导入已配准相机"]
+    align["用稀疏 SfM 估计相机位姿"]
+    gaps["记录证据缺口和未验证视角"]
+    check{"相机配准是否准确？"}
+    roles["建模前分配制作和检查视角"]
+    repair["修正内参、裁剪或坐标系"]
+
+    brief --> inventory
+    inventory --> cameras
+    cameras -->|已有配准| import_cameras
+    cameras -->|有重叠照片| align
+    align --> import_cameras
+    import_cameras --> check
+    check -->|已对齐| roles
+    check -->|检查输入| repair
+    repair -->|重新检查输入和照片覆盖| cameras
+    repair -->|无法配准| gaps
+    gaps --> roles
+
+    classDef chapter stroke-width:2px
+    class chapter1 chapter
+```
+
+- 尽量收集同一对象、同一状态下不同角度的有效照片。先获得全景，再补充判断遮挡面、接触关系或材质所需的局部照片、图纸和尺寸。有实测尺寸时，用它确定尺度。
+- 将同一视角的照片、排除蒙版、内参、裁剪和 Blender 相机成组保存。有匹配点时检查重投影。如果拍摄覆盖充分，单独预留一些视角用于最终检查。
+- 稀疏点云可帮助检查对齐，MVS 深度适合有观测支撑的表面，3DGS 可辅助检查布局和遮挡。透明物、反光金属和移动的枝叶容易出现深度缺失或异常，需要对照照片确认。
+
+[资料与实际尺度](skills/llm-assisted-3d-reconstruction/references/evidence-and-cameras.md) · [相机配准](skills/llm-assisted-3d-reconstruction/references/camera-registration.md) · [稀疏对齐](skills/llm-assisted-3d-reconstruction/references/sparse-alignment.md) · [MVS 深度](skills/llm-assisted-3d-reconstruction/references/mvs-reference.md) · [3DGS 参考](skills/llm-assisted-3d-reconstruction/references/splat-reference.md)
+
+### 2. 建立布局与可编辑几何体
+
+```mermaid
+flowchart TD
+    chapter2["2. 建立布局与<br/>可编辑几何体"] --> parts
+    parts["整理部件、支撑关系和参考视角"]
+    layout["确定场景轮廓和主要比例"]
+    blockout["搭建场景与部件的基本形体"]
+    multiview["用多个视角拟合布局与形体<br/>大型场景按区域补充视角"]
+    shade["保存并重新打开当前版本<br/>用中性光渲染"]
+    inspect["核对轮廓、深度与接触关系"]
+    decision{"形体依据是否充分？"}
+    refine["修正有差异的几何体"]
+    topology["选择适合交付的拓扑"]
+
+    parts --> layout
+    layout --> blockout
+    blockout --> multiview
+    multiview --> shade
+    shade --> inspect
+    inspect --> decision
+    decision -->|修正差异| refine
+    refine --> shade
+    decision -->|证据充分| topology
+
+    classDef chapter stroke-width:2px
+    class chapter2 chapter
+```
+
+- 记录各部件的辨识特征、邻接关系和参考视角。如果多个已配准视角看到同一点，可估计三维位置，并记录估计的不确定性。
+- 选择能看清差异的视角，核对比例、开口、厚度、接缝和接触关系。有蒙版时，可比较部件的可见轮廓。侧视图和剖面可用于检查悬空、穿插和支撑。
+- 按交付目的选择拓扑，例如便于编辑的细分控制网格或符合面数预算的游戏网格。证据足以支持下一步时继续。后续发现结构差异时，再回到建模阶段。
+- 利用互补视角拟合场景轮廓、主要部件的轮廓、深度和接触关系。大型场景先保留概览，再按区域补齐缺少的视角和近景。搜集资料后仍无法确认的深度、尺寸和表面需要记录。
+- 如果能帮助判断形体，可以提前做小范围、可撤回的材质或灯光试验，再回到建模环节验证推测。
+
+[建模与拓扑](skills/llm-assisted-3d-reconstruction/references/build-model.md) · [部件位置初估](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#record-provisional-3d-placements) · [部件检查](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#run-the-audit)
+
+### 3. 细化 UV、材质和灯光
+
+```mermaid
+flowchart TD
+    chapter3["3. 细化 UV、材质和灯光"] --> classify
+    classify["判断各部件的材质类型"]
+    uv["布置 UV 并确定纹理尺度"]
+    materials["制作底色和表面响应"]
+    lights["估计拍摄时的照明"]
+    relight{"改变光照后响应合理吗？"}
+    finish["保留已检查的自制材质"]
+
+    classify --> uv
+    uv --> materials
+    materials --> lights
+    lights --> texture["从已配准视角提取反复可见的纹理细节"]
+    texture --> relight
+    relight -->|响应已核对| finish
+    relight -->|调整实际起作用的材质或灯光| materials
+
+    classDef chapter stroke-width:2px
+    class chapter3 chapter
+```
+
+- 分别判断形体、微小起伏、颜色和照明。识别金属、非金属及透光部件，参考照片中的高光与边缘调整粗糙度和其他材质属性。
+- 以可编辑材质为基础。比较多个制作视角在同一 UV 位置的样本，利用曝光归一化或同条件渲染的差异提取稳定的色斑、磨损和纹理。颜色、粗糙度和凹凸保持独立可调。
+- 使用自制材质进入第 4 节的照片对照。可选的照片投影条件见第 5 节的收尾环节。
+
+[表面与照明](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md) · [UV 展开](skills/llm-assisted-3d-reconstruction/references/mesh-and-mapping.md) · [从多视角制作纹理细节](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#author-texture-details-from-multiple-views)
+
+### 4. 比较渲染与照片并迭代
+
+```mermaid
+flowchart TD
+    chapter4["4. 比较渲染与照片<br/>并迭代"] --> baseline
+    baseline["让基准渲染与比较条件一致"]
+    compare["目视核对照片与渲染图<br/>已对齐视角可计量"]
+    cause{"差异的主要原因是什么？"}
+    setup["第 1 节<br/>检查相机配准或比较条件"]
+    edit["形状差异回到第 2 节<br/>外观差异回到第 3 节"]
+    rerender["按相同条件重新渲染候选版本"]
+    retest["与基准比较<br/>保留已验证的改进"]
+    record["保存已验证的最佳版本并进入第 5 节"]
+
+    baseline --> compare
+    compare -->|达标或停止| record
+    compare -->|有依据可修正| cause
+    cause --> setup
+    setup --> baseline
+    cause --> edit
+    edit --> rerender
+    rerender --> retest
+    retest --> compare
+
+    classDef chapter stroke-width:2px
+    class chapter4 chapter
+```
+
+- 用最能看清当前差异的视角。如果另一角度能解决疑问，再补充一个角度。大型场景按区域补齐覆盖，最终检查视角与制作视角保持独立。
+- 从多个配准视角比较照片与渲染图。可用经核实的蒙版或可靠的深度数据进一步检查有差异的部件。
+- 多个轮廓整体偏移时，检查相机和裁剪。局部轮廓差异优先检查几何体。轮廓一致而外观不同，则检查材质或灯光。在同样条件下比较每个候选版本，并检查周围部件有无退步。
+- 比较条件变化时，先按新条件评估基准，再与候选版本比较。相机或渲染设置有变化时重新渲染基准，仅更换蒙版时重新测量。只更改形体或外观时，沿用原比较条件。下次修改从已采纳的版本开始，结束时记录剩余差异。
+- 如果某项修改损害有照片证据的部件或结构，即使图像得分提高也不采纳。停止时记录未达成或无法测量的标准。
+
+[比较与迭代](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md) · [多视角度量](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#run-the-audit) · [图像比较命令行工具](skills/llm-assisted-3d-reconstruction/scripts/compare_views.py)
+
+### 5. 重新打开并交付
+
+```mermaid
+flowchart TD
+    chapter5["5. 重新打开并交付"] --> detail
+    detail{"还有可由照片补足的细节吗？"}
+    mvs["检查 MVS 深度或网格<br/>需要时生成参考纹理"]
+    project["将选定区域重新投影或烘焙到 UV"]
+    patch["换视角和光照核对<br/>只保留一致的细节"]
+    saved["保存可编辑的 .blend 文件"]
+    reopen["重新打开并检查依赖路径"]
+    references["禁用参考几何体"]
+    reproduce["复现约定视角<br/>检查预留的最终验收视角"]
+    dependencies["必要时检查参考数据依赖"]
+    package["打包模型和纹理"]
+    notes["记录来源、测量值和不确定性"]
+
+    detail -->|保留自制材质| saved
+    detail -->|证据充分| project
+    mvs -.-> project
+    project --> patch
+    patch --> saved
+    saved --> reopen
+    reopen --> references
+    references --> reproduce
+    references -.-> dependencies
+    dependencies -.-> ready
+    reproduce --> ready{"移除参考后能复现吗？"}
+    ready -->|已确认复现| package
+    ready -->|需要修正| repair["修复依赖，必要时返回第 2–3 节"]
+    repair --> saved
+    package --> notes
+
+    classDef chapter stroke-width:2px
+    class chapter5 chapter
+```
+
+- 确认用于交付的网格和材质可以编辑。对于扫描、点云或 3DGS 参考，可额外检查移除参考数据后，求值后的几何体和实例是否改变。
+- 提供代表视角的照片、渲染图和线框图，并在需要时附上细节图。记录证据链接、重要指标、已达成的标准和剩余差异，标明估计尺寸与未能观察到的表面。
+- 核对几何体、相机、UV 和自制材质后，可使用已配准的制作照片做局部投影。可靠的 MVS 深度可用于检查遮挡，也可以从带纹理的 MVS 参考网格中提取局部。只将一致的区域混合到可编辑的 UV，再换视角和光照检查。
+- 固定交付版本后再使用预留视角做最终检查。如果这些照片已参与来源相机或扫描的估计，在报告中记录这一依赖关系。
+
+[可选的多视角投影](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#recover-detail-with-multi-view-projection) · [用 MVS 参考做局部纹理转移](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#use-an-mvs-texture-reference) · [texrecon](skills/llm-assisted-3d-reconstruction/references/texrecon.md) · [交付检查](skills/llm-assisted-3d-reconstruction/references/delivery.md) · [参考依赖检查命令行工具](skills/llm-assisted-3d-reconstruction/scripts/blender_reference_audit.py)
+
+## 3D 重建基准测试
+
+比较模型或智能体时，使用相同的任务集、初始文件、提示词、可用工具、每项任务的时间上限及独立试验次数。在制作前单独保留评估照片与蒙版。使用相同的相机、分辨率及渲染设置评估各次保存的结果。
+
+使用 SSIM 衡量外观相似度，使用可见部件轮廓的 IoU 衡量重叠程度。按场景和视角记录得分，同时记录完成的任务数和耗时。汇总时包含所有试验的失败与超时。
+
+```text
+使用 $llm-assisted-3d-reconstruction，让每个模型从新会话执行 [任务列表]。
+每项任务限时 [时间]，各做 [次数] 次。制作时不查看 [评估照片和蒙版]。
+用 SSIM 和轮廓 IoU 评估保存的场景，并记录每次试验的完成情况、超时和耗时。
+```
+
+[比较方法](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md#check-metric-sensitivity) · [部件蒙版检验](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#run-the-audit)
+
+## 许可证
+
+本项目的代码和文档采用 [MIT 许可证](LICENSE)。Counter 附件和外部资料见[来源与许可说明](NOTICE.md)。
+
+## 引用与参考资料
+
+### 论文和数据集
+
+- [Mip-NeRF 360](https://jonbarron.info/mipnerf360/) · Barron et al., CVPR 2022. Counter 案例的原始照片来源。
+- [Structure-from-Motion Revisited](https://openaccess.thecvf.com/content_cvpr_2016/papers/Schonberger_Structure-From-Motion_Revisited_CVPR_2016_paper.pdf) · Schönberger and Frahm, CVPR 2016. 通过运动恢复结构与相机配准。
+- [3D Gaussian Splatting for Real-Time Radiance Field Rendering](https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/) · Kerbl et al., SIGGRAPH 2023. 用于检查场景布局和遮挡的 3DGS 方法。
+- [Image Quality Assessment: From Error Visibility to Structural Similarity](https://ece.uwaterloo.ca/~z70wang/publications/ssim.pdf) · Wang et al., IEEE TIP 2004. 渲染图像对比所用的结构相似度指标。
+
+### 工作流程与工具
+
+- 相机、特征点和深度资料参见 [COLMAP 模型格式](https://colmap.github.io/format.html) 和 [稠密重建流程](https://colmap.github.io/tutorial.html#dense-reconstruction)。可选的 MVS 重建和贴图视角选择参见 [OpenMVS](https://github.com/cdcseacave/openMVS/wiki/Usage) 与 [MVS-Texturing / texrecon](https://github.com/nmoehrle/mvs-texturing)。
+- 可编辑几何体、材质与植被参见 Blender Studio 的 [建模指南](https://studio.blender.org/tools/pipeline-overview/asset-creation/modeling)、[着色指南](https://studio.blender.org/tools/pipeline-overview/asset-creation/shading) 和 [Tree Generator](https://studio.blender.org/training/geometry-nodes-from-scratch/example-tree-generator/)。区分灌木与草坪的做法参见 [基于 3DGS 的 Garden 重建](https://github.com/gokayfem/gaussian-splat-to-blender-nodes/blob/main/prompts/garden/README.md)，材质约定参见 [OpenPBR](https://academysoftwarefoundation.github.io/OpenPBR/)。
+- 资产交换和纹理交付参见 [glTF 2.0 规范](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html)、[Blender glTF 导出](https://docs.blender.org/manual/en/5.1/addons/import_export/scene_gltf2.html) 和 [Khronos KTX2 指南](https://github.com/KhronosGroup/3D-Formats-Guidelines/blob/main/KTXArtistGuide.md)。实例布局和渲染参见 [Three.js InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) 和 [UE5 Electric Dreams PCG 实例](https://dev.epicgames.com/documentation/unreal-engine/procedural-content-generation-in-electric-dreams)。
+- 厨房场景专用的摄影、建模和验证资料见 [Counter 资料索引](docs/examples/counter/README.md#source-index)。

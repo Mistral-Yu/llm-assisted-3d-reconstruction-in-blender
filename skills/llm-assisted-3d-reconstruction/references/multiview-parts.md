@@ -1,0 +1,118 @@
+# Multi-view part audit
+
+## Choose cameras for the decision
+
+For a quantified SfM target, build the audit manifest at baseline from the eligible photo inventory. Pair each photo ID with its calibrated intrinsics, pose and saved Blender camera. Verify projected pixels after resizing or cropping and keep the pairings fixed.
+
+- **Fitting.** Start with a small, repeatable set (often 6–8 for a dense capture) with complementary azimuths, elevations, distances and visible surfaces. Use SfM camera poses, shared tracks and the photo part inventory to find redundant views and uncovered parts. Reserve scarce photographs of unique surfaces for fitting if reconstruction needs them. An ordered filename interval is useful for reproducing a benchmark; it can oversample a static camera. When checking a surface estimate across subsets of fitting photos, inspect how many unobstructed observations each subset has for that surface. A capture can alternate upward and downward shots. Group shots by camera position and viewing direction so near-duplicate shots from one station stay in the same split. Distribute stations across subsets so each has relevant coverage. Keep reserved test views separate.
+- **Scene coverage.** On a large scene, use the existing part inventory to group regions that can be checked together. For each region, identify any hidden face, uncertain depth, contact point or small feature that could affect the model. Keep an overview tying neighboring regions together. Add local views where the overview leaves a gap. One view can serve several regions, and a larger pool can be rotated without reviewing the whole pool on each edit.
+- **Iteration.** Use the [candidate and stopping criteria](comparison-loop.md#decide-whether-to-iterate). Start with the clearest view for the current decision. If it leaves a consequential ambiguity, name the missing observation and pick one complementary view from the active pool. If the pool has no suitable angle, add an unused registered photo and record its role. Try a native-resolution crop first when the feature is visible and only too small in the overview. Keep reserved test photos outside the search. Keep the chosen comparison views fixed for the edit. Stop adding views once another angle would repeat the evidence or would no longer change the choice of edit. Record any consequential gap that remains unsupported. A candidate-only free camera supports structural review.
+
+  If a small batch predicts a gain that disappears on the full fitting set, compare the same frames from both runs first. If a small edit moves the score across unrelated surfaces, reopen the saved control and candidate and rerender the same fitting cameras in the same order with matching seeds and settings. Compare the paired images with the original batch and report any repeat variation alongside the change. Then add a fitting view from an underrepresented angle group with a measured regression.
+- **Final.** Freeze and reopen the model. With SfM, run the [batch audit](../scripts/audit_parts.py) or an equivalent on its renders. Report full-frame SSIM per eligible photo/camera pair, mean, P10 (10th percentile), worst views, scored/eligible counts and per-role scores. Label motion-masked results and their retained coverage. Use a consistent screen resolution, color and lens domain, and composite missing render pixels on a declared background. If a survey at reduced resolution is necessary for cost, label it and verify small details at their intended resolution. Inventory unregistered, missing, or ineligible photos separately. Without SfM, include only the chosen reference photos for which a matching camera was established. Design references and unmatched angles cannot supply pixel-aligned scores.
+- Assign roles before fitting. `fit` covers sources used in geometry, texture or appearance; `review` covers views used to choose changes; `test` means reserved until the model is frozen; `unused` covers other registered views. An upstream pretrained model or shared camera solution can still have seen test imagery. Keep test photos outside iteration manifests. If one informs an edit, record the role change and treat it as review, or as fit when it supplies a fitting input. For the independent check, use another eligible untouched view when available. State the remaining independent coverage and preserve the agreed benchmark separately. Exclude distances to SfM/PLY points and Gaussian centers from acceptance and ranking. Whole-frame SSIM supports appearance review; object IDs and multi-angle geometry checks supply shape evidence.
+
+## Mask motion during capture
+
+Check nearby registered photos against rigid landmarks, accounting for parallax and occlusion before interpreting a shift as motion. Segment the moving portion in each affected reference view, by model-assisted selection or by hand. Review it over the original photo. Cover the observed sweep of flexible tips and the background they alternately occlude, while preserving stable supports such as a trunk or post. A semantic label alone does not establish motion. With a single photo, document any inferred motion or visible blur and its uncertainty. Freeze masks before inspecting candidate residuals. If the exclusion protocol changes, rerun the baseline.
+
+Supply the reviewed binary mask in the scored photo's resolution, crop and lens domain, white for excluded pixels. Use `motion_exclude` per view in the batch manifest, or `--exclude` in the single-pair CLI (union with other exclusions when needed). SSIM drops every window touching the mask. IoU and boundary distance omit the excluded area and do not count the cut edge as a contour. Report retained pixels, supported window centers and scored/eligible views. Treat zero support as unscored. Compare candidates only under the same masks and distinguish the stable-area score from older unmasked scores.
+
+Review the moving region separately at the scale of the whole object or clump. Check attachment, overall color and plausible poses. Compare its extent, occupied fraction and persistent gaps against fixed landmarks in the same crop. A visual check usually suffices. For a number, mark the envelope independently in the photo and render and compare coarse coverage or envelope overlap at a scale larger than the observed motion. Keep this diagnostic separate from the rigid score. If a large gap or missing mass persists in another registered view beyond the variation seen between photos, investigate placement, density or occlusion. If the envelope agrees but local SSIM is low, check light, exposure and motion before changing geometry. With a single photo, record the uncertainty.
+
+## Carry the photo inventory into Blender
+
+1. On source photos, identify classes and persistent instances (e.g., separate the two chairs). Where an assembly matters, label identifiable parts such as a chair seat and backrest. Draw masks or prompt a segmentation model with points/boxes. A 3D anchor or a projected box can propose a location in another view; verify identity, occlusion and boundaries against that photo. Never copy the candidate silhouette into the reference mask. Record the mask version, source, confidence and preprocessing with the project.
+2. Use the visible extent in each photo. Omit uncertain or unannotated instances; an explicit black mask asserts reviewed absence. An all-black photo **and** prediction is uninformative. A predicted empty mask against a visible photo part is a real miss. For a local mean, report how many eligible views have valid reference pixels or supported SSIM windows. An off-screen region contributes no local score; its camera still counts in full-frame scoring. Freeze accepted masks before comparing candidates. Keep proposal masks in a diagnostic manifest separate from the acceptance manifest. Only reviewed masks belong in the acceptance manifest's `masks` field. Review each acceptance mask before supplying it to the audit helper. A new render angle needs its own paired source before it can get a photo score.
+3. Map each stable ID to one or more exact Blender object names. Define separate manifests for whole objects and child parts if the labels overlap. Assign labels to the authored parts. Segmented scan faces may identify reference regions; keep the production ID pass sourced from the authored mesh. Unmapped room geometry stays visible as an occluder with ID zero. A modeled omission can have an empty object list.
+4. Render visible IDs with the same camera pose, lens, frame, view layer and resolution as the color render. Use raw integer labels. The bundled exporter uses the native Cycles Object Index pass and OpenImageIO in Blender (tested with 5.3). For a different renderer or an existing Cryptomatte workflow, supply the equivalent integer PNG. Check silhouettes before interpreting glass, cutouts, motion blur, depth of field and subpixel parts. Apply any post-render warp/crop to ID maps using nearest-neighbor sampling; opaque color and reference masks must share that image domain.
+
+For ambiguous parts, use the existing inventory to record the evidence view or crop, what it establishes, and the next angle that can distinguish the remaining alternatives. Mark geometry as observed, inferred or unresolved. Where a part hides a neighbor or rests on a support, check both in the integrated scene. For dense foliage with a registered splat, use coarse occupancy to propose clump extents and gaps. Check the actual branch anchors and gaps in photos from a complementary angle before instancing leaves.
+
+### Record provisional 3D placements
+
+When registered views are available, extend the existing part inventory before blockout for parts whose placement affects the result. Match the same visible instance across views. For SfM, collect shared 3D track IDs supported by reviewed masks in separated views. Use each track's observed pixel coordinates in the mask's image domain. Where the tracks are sparse, triangulate the same physical landmark in multiple views. Supported MVS or splat evidence can help estimate a visible extent.
+
+For each useful part, record the stable ID and name, a named anchor with XYZ if supported, its working frame and units, the method and source view or mask IDs, and the remaining uncertainty. Record an observed extent only where the evidence supports one. Reuse the existing record format and mark each placement as provisional.
+
+Keep all placements revisable. Even a small reprojection error can hide a wrong instance match, weak parallax or foreground contamination. If evidence is insufficient, leave XYZ or extent unset and record what is missing. Reproject the proposed anchor onto a complementary fitting or review photo and check identity and contact there. If evidence contradicts the estimate, update its position, sources and uncertainty before relying on it for the affected edit. Keep reserved test views for final verification.
+
+To generate track-based placement proposals, use [estimate_part_placements.py](../scripts/estimate_part_placements.py) with one pinhole COLMAP text reconstruction and the matching prepared camera bundles. Provide reviewed masks at the same segmentation level. Use different captures with parallax and omit reserved test views. Paths are relative to the input manifest.
+
+```json
+{
+  "alignment": "working-frame.json",
+  "units": "relative",
+  "parts": {"vase-01": {"label": "Vase", "uncertainty": "Lower rim partially hidden."}},
+  "views": [
+    {"camera": "front/camera.json", "masks": {"vase-01": "front/vase.png"}},
+    {"camera": "side/camera.json", "masks": {"vase-01": "side/vase.png"}}
+  ]
+}
+```
+
+```sh
+python scripts/estimate_part_placements.py sparse-text placement-input.json part-placements.json
+```
+
+The helper applies the prepared crop and resize in the pinhole domain. Convert distorted inputs to a matching rectified COLMAP workspace first. It discards tracks with competing labels and uses only tracks supported in at least two views. The reported median and extent summarize the supporting points on the visible surface. A named contact point, true center or full object bounds require separate evidence. Review the proposal before using it for placement.
+
+### Optional source-photo proposals on macOS
+
+With macOS 14+ and Swift, generate foreground instance masks locally. Run these commands from the skill directory, with an orientation-baked photo in the evaluation pixel domain:
+
+```sh
+xcrun swiftc scripts/photo_instances.swift -o ./photo_instances
+./photo_instances photo/front.png proposals/front
+```
+
+Pass an unused output directory. Each PGM contains a binary proposal at photo resolution. Inspect it on the original photo, assign a stable semantic ID, and refine or reject it before referencing it in `masks`. Instance numbers are local to each photo. A foreground model may identify a whole vehicle but miss a placemat or merge smaller components. Annotate such parts separately. Other platforms can supply reviewed masks from any segmentation model or manual annotation.
+
+## Run the audit
+
+Paths are relative to the manifest. A minimal manifest for an annotated camera:
+
+```json
+{
+  "parts": {"seat": {"index": 1, "objects": ["Seat", "Seat trim"]}},
+  "views": [{
+    "id": "front", "camera_bundle": "views/front/camera.json", "role": "review", "group": "front-low",
+    "photo": "photo/front.png", "render": "beauty/front.png",
+    "image_exclude": "photo/front-exclude.png",
+    "render_ids": "ids/front.png", "masks": {"seat": "masks/front-seat.png"}
+  }]
+}
+```
+
+For an appearance survey, each view needs `id`, `role`, `photo` and `render`. Include the eligible fitting and review views during iteration. Add the reserved views after freezing the model. A top-level `expected_views` list from the eligible camera inventory helps detect missing or duplicate entries. The PNG ID pass and reviewed photo masks are optional for the frame and grid SSIM scores.
+
+Supply a new `render_ids` PNG path for each ID export. Use `camera_bundle` with the same prepared calibration as the beauty pass. The exporter applies per-view pose, resolution, pixel aspect and principal point through the [camera pipeline](camera-registration.md#render-and-measure). Set a top-level `alignment` path when the working frame differs from the camera source. Supply per-view `frame`, `subframe` or `clip: [near, far]` when needed to match the beauty pass.
+
+The existing `camera` field selects a named camera and uses the scene's raster settings. Use one camera field per view. The exporter checks output dimensions against the bundle and any existing `photo` or `render` image. With precomputed IDs or an appearance-only survey, use the Python command alone.
+
+```sh
+blender -b --disable-autoexec scene.blend --python-exit-code 1 -P scripts/blender_part_ids.py -- audit.json
+python scripts/audit_parts.py audit.json --grid 4x3 --overlays review-overlays > scores.json
+```
+
+- **Camera-set coverage.** Read `full_frame` and `by_role` for the mean across equally weighted scored views, P10, worst view and coverage. Compare scores from the same camera set and mask settings.
+- **Individual frames.** Read `views[].ssim` to find the weak camera. Its `grid` gives pixel rectangles, SSIM and supported window counts from the same score map. Inspect a low-scoring rectangle in the paired photo and render. A grid is in image coordinates, so the same cell in different cameras can show different objects.
+- **Parts and surfaces.** When available, use photo-side masks for part-interior SSIM and visible silhouettes, and IDs for rendered surface error attribution. A low SSIM can come from illumination, material or framing. Verify shape using the silhouettes or geometric checks in a complementary view.
+
+The batch helper reuses the [single-view SSIM and contour definitions](comparison-loop.md#run-the-comparison). Use `image_exclude` for invalid image samples such as the prepared `exclude.png` from lens rectification. Use `motion_exclude` for reviewed capture motion. White pixels in either mask are excluded from frame, grid, part and residual scores. SSIM requires the whole window to be valid. Omit either field when it is unnecessary. A cell with no supported centers has a null score. The legacy `exclude` field continues to apply to part comparisons and surface attribution only. Use opaque color inputs and binary photo masks. The ID PNG stores integer part indices, with zero for background or unassigned surfaces.
+
+For a multi-camera correction, start with the fitting role in `surface_error_budget_by_role`. This sums each surface’s contribution to mean valid-frame error with equal weight per mapped camera. Read the mapped-view count and unassigned share before using its ranking. The worst contributing camera locates an example. Confirm it in another angle group. When geometry changes which surface is visible, compare both versions on the same reviewed photo region or the union of their footprints. Read the absolute error contribution as well as its share: changing coverage can move error from sky to foliage even as the image improves. Read `shape_order_by_role` alongside it for group-balanced IoU and the mean of per-view bidirectional P95 distances. State the mask definition (visible material, outer envelope, or partial ROI) and the number of contributing views. Keep test rankings for final evaluation.
+
+## Choose the next modeling change
+
+**Choose a change large enough for the goal.** When the whole-scene score stalls, compare the remaining SSIM gap with each region’s absolute error contribution on the fitting views. For example, raising 2% of a frame’s scored window centers from a mean SSIM of 0.50 to 1.00 adds 0.01 to the frame mean if the other centers stay fixed. Average the contributions across cameras with the same weights as the goal. A change in silhouette, shadow or reflection can affect centers outside that region. Inspect the wider footprint in a paired render. Keep a verified detail that matters to the brief, then spend the next iteration on a discrepancy large enough to affect the outstanding criterion.
+
+**Check which surface is visible.** When a replacement fits one view but looks doubled, too solid or misplaced from another, follow a few identifiable photo features across separated cameras. Compare their parallax with the first visible Blender part along each sightline. Keep the same sightlines for both versions and count misses as well as hits; a depth statistic computed only on hits can improve when difficult features disappear. If provisional geometry covers the new part, compare the original, the replacement added, and the replacement with the overlapping provisional pieces hidden. Keep the visibility change reversible and inspect another angle for newly exposed gaps. A single photo permits a visibility trial; depth behind the visible surface remains inferred.
+
+For a part with a nearly planar face, rectify several exterior photographs onto that face's plane and compare the openings, ribs and joints. Use the depth of the visible face when the part has thickness. Inspect repeated parts separately before sharing their design. Mark any edge hidden by an obstruction as uncertain. Rebuild a missing connection in the editable profile, check the resulting solid and compare it in the original camera crops. A filled outer silhouette can conceal an incorrect opening or a disconnected brace.
+
+For a weak survey frame with no photo masks yet, export its IDs and inspect `rendered_error_sources`. This assigns each valid window center’s nonnegative (1 − SSIM) to the frontmost rendered object; shares use total valid frame error, including unassigned pixels. A prominent object may be large, photometrically incorrect or occluding the expected subject. Follow up with source masks, a neutral render or a temporary visibility test. An entirely missing object has no render pixels and requires a photo-side label.
+
+Read the per-part review order, then open the worst and a complementary view. The order uses the mean silhouette IoU per camera group, with equal weight across groups; without `group`, each view counts once. Check the number of compared views/groups and the actual pixel area. Unscored parts, near-identical views, tiny masks and uncertain edges need more evidence. Ranking rows also summarize missing area, excess area and interior SSIM over the available groups. The missing fraction uses reference area; the excess fraction uses predicted area. Part SSIM uses only supported windows in the reference interior and can be null for thin parts. Compare RGB when outlines agree; inspect geometry and depth even with high SSIM when texture has captured the reference appearance.
+
+Orange-red across several distinct angles suggests missing extent or misplaced geometry; blue suggests excess extent, pose, or a mistaken ID. A silhouette mismatch can also arise from annotation, instance assignment, registration or an occluder. Check those before editing. For a one-sided mismatch, inspect contact, cross-section or a neutral render from the revealing angle. A single-view error is a lead to inspect, not proof of a missing 3D part. If a tested edit leaves that region unresolved, [consider a targeted reference search](comparison-loop.md#decide-whether-to-iterate).

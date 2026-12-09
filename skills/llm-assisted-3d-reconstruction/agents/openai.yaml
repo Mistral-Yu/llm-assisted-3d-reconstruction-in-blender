@@ -1,0 +1,4 @@
+interface:
+  display_name: "llm-assisted-3d-reconstruction"
+  short_description: "Reconstruct editable 3D archives from photographs"
+  default_prompt: "Use $llm-assisted-3d-reconstruction to reconstruct an editable 3D archive from my reference photographs."

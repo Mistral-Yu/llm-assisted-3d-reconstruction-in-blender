@@ -1,0 +1,275 @@
+"""Audit registered views and rank localized silhouette discrepancies by part."""
+
+import argparse
+import json
+from collections import defaultdict
+from pathlib import Path
+
+import numpy as np
+from compare_views import average, contour_metrics, grid_scores, grid_size, load_pixels, ssim_map, supported
+from PIL import Image
+
+
+def read_manifest(path):
+    data = json.loads(path.read_text())
+    parts, views = data["parts"], data["views"]
+    if not isinstance(parts, dict) or not isinstance(views, list) or not views:
+        raise ValueError("expected named parts and a nonempty views list")
+    indices = [part["index"] for part in parts.values()]
+    if any(type(i) is not int or not 1 <= i <= 32767 for i in indices):
+        raise ValueError("part indices must be integers from 1 to 32767")
+    if len(set(indices)) != len(indices):
+        raise ValueError("part indices must be unique")
+    names = [v["id"] for v in views]
+    if any(not isinstance(n, str) or not n for n in names) or len(set(names)) != len(
+        names
+    ):
+        raise ValueError("view IDs must be unique nonempty strings")
+    if "expected_views" in data:
+        expected = data["expected_views"]
+        if (
+            not isinstance(expected, list)
+            or len(expected) != len(names)
+            or set(expected) != set(names)
+        ):
+            raise ValueError("manifest views differ from the expected camera inventory")
+    return parts, views
+
+
+def load_ids(path, shape, allowed):
+    with Image.open(path) as image:
+        ids = np.array(image)
+    if ids.shape != shape or ids.dtype.kind not in "ui":
+        raise ValueError(
+            f"{path}: expected an integer single-channel ID image at photo resolution"
+        )
+    if not set(np.unique(ids)).issubset(allowed):
+        raise ValueError(f"{path}: undeclared render IDs")
+    return ids
+
+
+def summarize_frames(rows):
+    scored = [r for r in rows if r["ssim"] is not None]
+    scores = [r["ssim"] for r in scored]
+    scope = "full_frame"
+    if any(r["motion_exclude"] for r in rows):
+        scope = "stable_area"
+    elif any(r["image_exclude"] for r in rows):
+        scope = "valid_image_area"
+    return {
+        "views": len(rows),
+        "scored_views": len(scored),
+        "scope": scope,
+        "mean_ssim": float(np.mean(scores)) if scores else None,
+        "p10_ssim": float(np.percentile(scores, 10)) if scores else None,
+        "worst_view": min(scored, key=lambda r: r["ssim"])["id"] if scored else None,
+    }
+
+
+def mean_across_groups(groups, metric):
+    means = []
+    for scores in groups.values():
+        values = [s[metric] for s in scores if s[metric] is not None]
+        if values:
+            means.append(np.mean(values))
+    return float(np.mean(means)) if means else None
+
+
+def rank_parts(rows, role=None):
+    by_part = defaultdict(list)
+    for row in rows:
+        if role is None or row["role"] == role:
+            for name, score in row["parts"].items():
+                if score["iou"] is not None:
+                    by_part[name].append((row, score))
+    ranking = []
+    for name, observations in by_part.items():
+        groups = defaultdict(list)
+        for row, score in observations:
+            groups[row["group"]].append(score)
+        worst = min(observations, key=lambda pair: pair[1]["iou"])
+        ranking.append(
+            {
+                "part": name,
+                "compared_views": len(observations),
+                "view_groups": len(groups),
+                "mean_group_iou": mean_across_groups(groups, "iou"),
+                "mean_group_boundary_p95_px": mean_across_groups(groups, "boundary_p95_px"),
+                "views_with_boundary_distance": sum(
+                    score["boundary_p95_px"] is not None for _, score in observations
+                ),
+                "mean_missing_fraction": mean_across_groups(groups, "missing_fraction"),
+                "mean_excess_fraction": mean_across_groups(groups, "excess_fraction"),
+                "mean_interior_ssim": mean_across_groups(groups, "ssim"),
+                "worst_view": worst[0]["id"],
+                "worst_iou": worst[1]["iou"],
+            }
+        )
+    return sorted(ranking, key=lambda x: (x["mean_group_iou"], x["part"]))
+
+
+def surface_residuals(similarity, ids, valid, parts):
+    # Group registered image errors by the frontmost rendered surface at each window center.
+    error = np.where(valid, np.maximum(0, 1 - similarity), 0)
+    weights = np.bincount(ids.ravel(), weights=error.ravel())
+    counts = np.bincount(ids[valid].ravel(), minlength=len(weights))
+    total = weights.sum()
+    valid_pixels = int(valid.sum())
+    result = []
+    for name, part in parts.items():
+        index = part["index"]
+        if index < len(counts) and counts[index]:
+            result.append(
+                {
+                    "part": name,
+                    "visible_px": int(counts[index]),
+                    "error_per_frame_pixel": float(weights[index] / valid_pixels),
+                    "share_of_frame_error": float(weights[index] / total)
+                    if total
+                    else 0.0,
+                }
+            )
+    result.sort(key=lambda r: r["share_of_frame_error"], reverse=True)
+    return result, float(total / valid_pixels) if valid_pixels else None
+
+
+def rank_surfaces(rows):
+    """Allocate the mean image error over mapped views with equal weight per view."""
+    measured = [r for r in rows if r.get("valid_mean_error") is not None]
+    total = sum(r["valid_mean_error"] for r in measured)
+    observed = defaultdict(list)
+    for row in measured:
+        for part in row["rendered_error_sources"]:
+            observed[part["part"]].append((part["error_per_frame_pixel"], row["id"]))
+    ranking = []
+    assigned = 0.0
+    for name, contributions in observed.items():
+        mass = sum(value for value, _ in contributions)
+        assigned += mass
+        ranking.append({
+            "part": name,
+            "visible_views": len(contributions),
+            "mean_frame_error_contribution": mass / len(measured),
+            "share_of_error": mass / total if total else None,
+            "largest_contribution_view": max(contributions)[1] if mass else None,
+        })
+    return {
+        "measured_views": len(measured),
+        "unassigned_share": max(0.0, 1.0 - assigned / total) if total else None,
+        "regions": sorted(ranking, key=lambda p: (-(p["share_of_error"] or 0), p["part"])),
+    }
+
+
+def audit(manifest, overlays=None, *, grid=(4, 3)):
+    parts, views = read_manifest(manifest)
+    base = manifest.parent
+    allowed = {0, *(p["index"] for p in parts.values())}
+    if overlays is not None:
+        overlays.mkdir(parents=True, exist_ok=False)
+    rows = []
+    for n, view in enumerate(views):
+        role = view["role"]
+        if role not in ("fit", "review", "test", "unused"):
+            raise ValueError(f"{view['id']}: unknown photo role {role}")
+        photo = load_pixels(base / view["photo"])
+        height, width = photo.shape[:2]
+        render = load_pixels(base / view["render"], size=(width, height))
+        valid = np.ones((height, width), dtype=bool)
+        image_exclude = view.get("image_exclude")
+        motion = view.get("motion_exclude")
+        for mask in (image_exclude, motion):
+            if mask:
+                valid &= ~load_pixels(base / mask, mask=True, size=(width, height))
+        frame_support = supported(valid) if image_exclude or motion else valid.copy()
+        similarity = ssim_map(photo, render)
+        view_grid = min(grid[0], width), min(grid[1], height)
+        row = {
+            "id": view["id"],
+            "role": role,
+            "group": view.get("group", view["id"]),
+            "motion_exclude": motion,
+            "image_exclude": image_exclude,
+            "frame_pixels": int(valid.size),
+            "retained_pixels": int(valid.sum()),
+            **average(similarity, frame_support),
+            "grid_shape": list(view_grid),
+            "grid": grid_scores(similarity, frame_support, view_grid),
+            "parts": {},
+        }
+        rows.append(row)
+        masks = view.get("masks", {})
+        if not isinstance(masks, dict) or not masks.keys() <= parts.keys():
+            raise ValueError(f"{view['id']}: unknown part or invalid masks")
+        if not masks and "render_ids" not in view:
+            continue
+        ids = load_ids(base / view["render_ids"], (height, width), allowed)
+        if view.get("exclude"):
+            valid &= ~load_pixels(
+                base / view["exclude"], mask=True, size=(width, height)
+            )
+        row["rendered_error_sources"], row["valid_mean_error"] = surface_residuals(
+            similarity, ids, valid & frame_support, parts
+        )
+        for j, (name, filename) in enumerate(masks.items()):
+            reference = load_pixels(base / filename, mask=True, size=(width, height))
+            candidate = ids == parts[name]["index"]
+            score = contour_metrics(reference, candidate, valid)
+            score.update(average(similarity, supported(reference & valid)))
+            area = int((reference & valid).sum())
+            predicted = int((candidate & valid).sum())
+            score.update(
+                reference_px=area,
+                render_px=predicted,
+                missing_fraction=score["missing_px"] / area if area else None,
+                excess_fraction=score["excess_px"] / predicted if predicted else None,
+            )
+            row["parts"][name] = score
+            if overlays is not None:
+                pixels = photo // 2
+                pixels[~valid] = 0
+                pixels[valid & reference & ~candidate] = (255, 70, 40)
+                pixels[valid & candidate & ~reference] = (0, 180, 255)
+                filename = f"view-{n:04d}-part-{j:03d}.png"
+                Image.fromarray(pixels).save(overlays / filename)
+                score["overlay"] = filename
+    roles = sorted({r["role"] for r in rows})
+    ranking = rank_parts(rows)
+    return {
+        "full_frame": summarize_frames(rows),
+        "annotation_coverage": {
+            "views_with_reviewed_masks": sum(bool(r["parts"]) for r in rows),
+            "reviewed_view_part_pairs": sum(len(r["parts"]) for r in rows),
+        },
+        "by_role": {
+            role: summarize_frames([r for r in rows if r["role"] == role])
+            for role in roles
+        },
+        "surface_error_budget": rank_surfaces(rows),
+        "surface_error_budget_by_role": {
+            role: rank_surfaces([r for r in rows if r["role"] == role]) for role in roles
+        },
+        "shape_review_order": ranking,
+        "shape_order_by_role": {role: rank_parts(rows, role) for role in roles},
+        "unscored_parts": sorted(set(parts) - {p["part"] for p in ranking}),
+        "views": rows,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("manifest", type=Path)
+    parser.add_argument("--grid", type=grid_size, default=(4, 3), metavar="COLSxROWS",
+                        help="SSIM grid in each registered view (default: 4x3)")
+    parser.add_argument(
+        "--overlays", type=Path, help="new directory for missing/excess overlays"
+    )
+    args = parser.parse_args()
+    try:
+        result = audit(args.manifest, args.overlays, grid=args.grid)
+    except (KeyError, TypeError, ValueError, OSError) as exc:
+        parser.exit(2, f"audit_parts: {exc}\n")
+    print(json.dumps(result, indent=2, allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()

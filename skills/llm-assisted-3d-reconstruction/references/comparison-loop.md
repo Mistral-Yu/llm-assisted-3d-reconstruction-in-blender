@@ -1,0 +1,75 @@
+# Comparison and iteration
+
+## Align the comparison
+
+Work in one image domain with a recorded resolution, crop, lens treatment, exposure, and display transform. Keep the original photo. If highlights clip in the photograph while the render retains them, fit one shared exposure and display response using stable diffuse surfaces across fitting views. Check the result on other surfaces before changing their materials. JPEG compression, sharpening, clipped highlights, reflections in glass, or a change of exhibit may explain a difference. Model the physical cause when supported. Keep camera degradation experiments in a separate diagnostic image so they cannot degrade the asset to improve its score.
+
+## Check metric sensitivity
+
+Before agreeing numerical targets, try the proposed metric on a representative set of reference images. Compare each photo with itself and with diagnostic copies perturbed within plausible registration or imaging uncertainty, such as a small shift, blur or exposure change. Use the planned resolution, masks and edge settings. Record which perturbations move the score enough to affect the target. Use full-frame appearance scores for image fidelity and reviewed part masks and boundary distances for geometric fidelity. Whole-frame image edges include shadows, reflections and texture. Preserve any agreed benchmark and report this diagnostic separately.
+
+## Find a useful discrepancy
+
+Blink the images or overlay edges. Organize residuals by object or region; a grid can locate trouble before object masks exist. Hand-draw or use assisted segmentation for visible photo masks, inspect their boundaries and occlusions, and keep accepted masks fixed. Compare them to visible object IDs rendered at the same resolution. A false-color overlay of missing versus excess silhouette often explains what a single overlap score hides.
+
+For several registered photos, keep a common part vocabulary and use the [multi-view audit](multiview-parts.md#run-the-audit) to find which part needs inspection and retrieve the affected views.
+
+Use the [authored cage, photo texture and relighting checks](authored-surfaces.md) when a good beauty render could hide dense scan topology, captured illumination or an inactive material branch.
+
+## Choose the test
+
+If the comparison setup is uncertain, [align the images](#align-the-comparison) first. To locate an error, [inspect residuals](#find-a-useful-discrepancy).
+
+- Broad edge drift across several depths suggests camera or image registration. A single silhouette error after registration suggests shape, placement, or a foreground occluder. Use landmark residuals in pixels, mask IoU, or a bidirectional contour distance (such as its 95th percentile). Thin parts often benefit from distance as well as IoU.
+- For an isolated asset built in local coordinates, align it to the calibrated cameras with one shared placement and scale before scoring. Keep this transform fixed across views. With only an unmatched view of a planar face, four well-spaced point pairs on the same plane, with no three points collinear, can rectify a local comparison. Check unused features on that plane. The fitted points cannot validate its outer shape, relief or depth.
+- Where contours agree, compare display-matched images for local structure and color. For SSIM, record luminance or color convention, value range, window, resolution, and region aggregation. For excluded areas, average a score map only over windows supported inside the valid mask. For color differences, use a stated color space and comparable illumination. Compare primary and local results separately; thresholds depend on the input and brief.
+- When reliable depth is available, [compare it with the saved model](mvs-reference.md#compare-against-an-editable-model) to localize a placement or depth discrepancy.
+- For a suspected surface issue, separate geometry, material mapping, and light. If the specialist guidance available to you leaves the cause unclear, inspect the [attachment or cross-section](mesh-and-mapping.md#build-and-inspect-the-shape) or [active texture coordinates and final pattern](mesh-and-mapping.md#unwrap-and-verify-the-material). Inspect albedo, roughness, metalness, or normals only as needed; record the normal space (world, object, or tangent). An ordinary photograph shows their combined appearance. Judge a material pass against its own physical meaning and the lit render against the photo. Test a glass reflection by changing the reflected environment or view; inspect other angles before turning the reflected feature into geometry. For a narrow reflective part that disappears at some angles, compare its projected width and highlight against the same background at inspection resolution. Smooth normals shared with a flat end cap can tilt reflections along an otherwise straight sidewall.
+- Inspect details and wear at the likely viewing distance and in close-up. When a feature repeats, inspect a crop for a center, inner edge, side profile or interruption that distinguishes its construction. Confirm that the next region belongs to the same family before reusing the sample. Look for contact points, edge rolls, joins and the direction of scuffs. Use material detail supported by the photographs or independent documentation. Keep unsupported microdetail and hidden fasteners explicitly inferred.
+
+## Choose inspection views
+
+Choose a registered view where the feature is visible with enough pixels to judge it. Use a near head-on view for a face profile, an oblique view for depth, or a view that reveals the joint or contact for placement. If one view leaves the cause ambiguous, pick a complementary angle that could expose a wrong shape, overlap or depth. Use a close crop when the feature is small. Keep the chosen cameras, crops and render settings fixed across the before and after comparison. With no matching photo for a revealing angle, use a free Blender camera to inspect construction and report the photo match as unverified there.
+
+## Diagnose a stable part silhouette
+
+If a registered part outline differs, add `--shape-diagnostic` to the single-view comparison with `--part`. Inspect the registered overlay first. In a separate comparison the helper centers the bounding boxes and scales both silhouettes uniformly to the smaller native height, preserving aspect ratio and orientation. It reports the original center displacement (render minus photo, x right and y down), the render/photo height ratio, and the aligned IoU. With `--overlay-dir`, the additional shape overlay shows shared area in gray, missing area in red and excess in blue.
+
+If only the aligned masks agree, check placement, size and camera calibration in a complementary view. A persistent local mismatch suggests inspecting the part's shape, orientation or mask. Verify that the same extent is visible in both images: a different occluder, a few pixels of height or a thin detail can dominate this diagnostic. Border contact, empty part masks, or contact with the exclusion mask makes the comparison unavailable. Nearest-neighbor resampling rounds widths and centers to the pixel grid. Use registered IoU, boundary distance and SSIM for acceptance and comparisons between model versions. The aligned score only informs the next inspection.
+
+For a multi-view candidate, rank stable regions by their contribution to the full-frame error and parts by silhouette error across distinct camera angles. Inspect the worst view and a complementary view. Where an outline could come from an overlapping object, identify the first visible surface before editing its detail. Report the names of the parts, reviewed camera count, registered IoU and bidirectional P95 boundary distance in pixels. Report landmarks separately and mark any requested contour target without paired masks as unverified.
+
+## Decide whether to iterate
+
+Use the agreed brief to judge the result. Use scores to locate and measure discrepancies. From a registered view, name the affected part, a remaining defect that matters at the intended scale, and one plausible cause. Record the photographic evidence, the proposed change and its expected effect, and a nearby feature to preserve. Use [inspection views](#choose-inspection-views) that could disprove the change. With one photograph, inspect the visible evidence and use a free camera only to check plausible construction.
+
+- **Continue** when that test can distinguish competing explanations. Check changes to form with neutral shading, contours or contact measures as appropriate. For changes to appearance, hold geometry fixed when practical and vary material or light in separate trials. Compare the part and the feature to preserve, then use the full view to check effects outside the target. Hold cameras, crops, masks, seed and render settings fixed. Re-establish the baseline if comparison conditions change. When a small gain could be render variation, repeat the unchanged baseline before crediting it. Re-render promising changes at final quality. Record the hypothesis, evidence, decision and remaining uncertainty before continuing from the accepted version. Revert a candidate that raises SSIM by removing a real spoke or flattening a verified opening.
+- **Revisit references** when a specific source could change the next modeling decision. If a controlled edit leaves a substantial local SSIM or contour discrepancy, inspect that part’s overlay and check registration, visibility and mask quality. If its construction or finish is still ambiguous, you may [search for evidence about that feature](evidence-and-cameras.md#gather-independent-evidence), such as a same-variant side view of a hidden joint. Record the finding in the research index. Test any supported edit on the same patch under the original conditions and in a complementary view when available. If the search is inconclusive, retain the best verified version and mark the feature uncertain.
+- If fine detail still disagrees after checking registration, shape, materials and lighting, optionally [test the limits of the photograph](#test-the-limits-of-the-photograph) before another edit.
+- **Accept** when the agreed visual, structural and numerical requirements are met. Record an advisory score as a diagnostic. Reaching a numerical target still calls for checking required parts and views for visible regressions.
+- **Stop with the outcome stated** when no supported correction remains, repeated controlled trials are indistinguishable, or the work limit is reached. Retain the best verified version. If a required target is unmet or unmeasurable, report it as such, along with the remaining discrepancy and what new evidence would enable another trial. A changed mask, crop or camera starts a new baseline.
+
+## Test the limits of the photograph
+
+Choose the check that fits the residual:
+
+- **Fine texture.** Compare the same registered patch at source resolution and at a preset coarser scale (for example, half width and height). Downsample both images with the same antialiasing filter. Keep crop, display transform and valid region consistent. A smaller residual identifies scale sensitivity. Fine placement or material errors can give the same result.
+- **Unclear outline.** Independently retrace the uncertain edge on the source photo. Compare the spread between traces with the render's contour P95 in source-image pixels, alongside the original IoU and overlay. Keep the scoring mask fixed. A consistent offset in a sharper view warrants another geometry or camera check.
+- **Suspected optical blur.** If the photo contains a suitable static, sharp-edged feature, estimate blur there and apply it to a diagnostic render copy. Check a second edge at comparable depth without retuning.
+
+Retain the asset, textures and original scoring baseline. Label diagnostic scores with their scale or blur setting. When the available views cannot resolve a feature, report that uncertainty and any unmet target.
+
+## Run the comparison
+
+From the skill directory, install the optional [Python dependencies](../requirements.txt) and run:
+
+```sh
+python scripts/compare_views.py photo.png render.png --grid 4x3 \
+  --exclude occluded.png --region surface surface-mask.png \
+  --part body photo-body.png render-body.png --overlay-dir review-01 > scores.json
+```
+
+- Supply already registered, equal-size, opaque 8-bit display-sRGB RGB or grayscale images in their stored orientation. Apply any ICC conversion, alpha compositing, lens correction, crop, or EXIF rotation consistently beforehand. Masks are equal-size binary or 8-bit grayscale images; values 128–255 select pixels. Use a separate visible mask per part in each view. The helper consumes masks from your own annotation, segmentation, or Blender object IDs.
+- Omit any optional flag. Repeat `--region` for reference regions or `--part` for matched silhouettes. JSON goes to stdout. Grid boxes are [left, top, right, bottom) from the top left, in row-major order. A new overlay directory holds indexed images: orange-red means missing from the render, blue means excess, and excluded pixels are black.
+- The helper computes one native-resolution SSIM map on display luma (RGB weights 0.2126, 0.7152, 0.0722). It uses an 11×11 Gaussian window, sigma 1.5, population moments, mirrored image borders, unit data range, and constants K1=0.01, K2=0.03. Grid cells average map centers; a window may cross a grid line. Excluded pixels invalidate every window that touches them. Explicit regions and reference part interiors additionally require full window support within the mask. The count accompanies every mean; no support yields JSON null.
+- IoU uses valid visible-mask pixels; macro IoU averages equally over parts with a nonempty union. Distance uses four-connected inner boundary pixels, counts visible image-frame edges, and drops boundary pixels adjacent to exclusions. It reports the larger of the two directed 95th-percentile Euclidean nearest-boundary distances in pixels. If either contour is empty the distance is null. A one-sided mask still scores zero IoU. Inspect the overlays when two disconnected components could be matched to the wrong neighbor.

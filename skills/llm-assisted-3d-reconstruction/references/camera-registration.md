@@ -1,0 +1,114 @@
+# Register and verify a calibrated view
+
+Use this branch when a photograph has a corresponding calibrated camera. For a scan mesh, import it into a reference-only collection in the same coordinate system and units as the cameras. Exclude that collection from asset renders and exports. A single known transform can align both to a working frame. For large geographic coordinates, move both near the origin together before relying on Blender's floating-point precision.
+
+If lens parameters are missing, first check straight edges and held-out landmarks near the image borders. Estimate a lens from calibration images or well-distributed multi-view tracks when the residuals justify it. Record uncertainty when a single view cannot separate lens distortion from scene shape.
+
+For calibrated photo/render scoring, verify the camera actually used by the beauty and ID renders. Measure reprojection on source tracks when available and use independently identified landmarks when available for a stronger check. Use shared tracks to test the import and render projection. Use separate evidence for camera accuracy, physical scale, and mesh fidelity.
+
+## Choose the camera and reference workflow
+
+- **Overlapping photos without usable poses.** [Try sparse alignment](sparse-alignment.md) when there are stable features and useful parallax.
+- **Registered photos.** Use the [bundled camera pipeline](#use-the-bundled-camera-pipeline) with the matching photos and calibration. Before fitting, [choose fitting and reserved views](multiview-parts.md#choose-cameras-for-the-decision).
+
+[Collect complementary references](evidence-and-cameras.md#gather-independent-evidence) before choosing the camera setup. Where registration cannot be verified, record the missing observations and use the available views to check visible features. Reserve pixel scores for views with verified alignment.
+
+When a capture includes supplemental references, use each for the question it can answer. [Sparse points](#check-a-point-cloud-with-the-cameras) check the coordinate frame and projection. [A scan mesh](evidence-and-cameras.md#existing-photogrammetry-mesh) can constrain supported surfaces after registration. [MVS depth](mvs-reference.md) helps diagnose depth and placement. A [3DGS preview](splat-reference.md) shows layout and occlusion in complementary views.
+
+## Use the bundled camera pipeline
+
+For a supported calibrated source, execute the bundled Python scripts as the first camera run for a representative view. Use the resulting view bundle and camera to establish the baseline, then repeat the same pipeline for the remaining views.
+
+1. Run [`prepare_camera.py`](../scripts/prepare_camera.py) with the source format below. Use its `camera.json`, prepared photo and any exclusion mask as one view bundle.
+2. Run [`blender_camera.py`](../scripts/blender_camera.py) with that bundle's `camera.json` to create the Blender camera. In a batch renderer, import `apply_camera` from that same helper for each bundle. Keep format parsing and projection in the bundled code.
+3. If a point cloud is available, [inspect it with the imported cameras](#check-a-point-cloud-with-the-cameras) before blockout. Record the source image ID, the commands or function used, the bundle, and the resulting registered render or reprojection report. Use the camera created by this path for the comparison.
+
+When a helper fails, inspect its error, the input format and the runtime, then retry the bundled path with the corrected input or environment. For an unsupported export, use a supported re-export when available. If conversion remains blocked, record the exact input or runtime issue and continue only with work that can proceed independently of registration.
+
+## Check a point cloud with the cameras
+
+Import the cloud into a reference-only collection. Check the source frame, handedness, units and crop or resize. Apply the same source-to-working transform once to cameras and points. Check several separated camera positions with near and far features, including landmarks near the frame edges. Inspect camera direction, cloud placement, frustum counts and reprojection residuals before placing geometry. A matching import establishes consistency with the source reconstruction. Scale and physical shape require their own evidence.
+
+For a COLMAP pinhole workspace, the Blender helper can load the cloud and reproject its actual imported vertices using matching track IDs. Use all files from the same reconstruction. Repeat for representative fitting views and preserve the reports.
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/blender_camera.py -- \
+  views/front/camera.json --colmap-points capture/points3D.txt --colmap-tracks capture/images.txt \
+  --save checks/front-reference.blend --report checks/front-tracks.json
+```
+
+Add the same `--world-frame` used for the scene when needed. The saved point cloud is visible in the viewport and hidden from renders. Exclude its collection when exporting the production asset. For distorted original tracks, use a matching producer-undistorted COLMAP workspace or supply verified image coordinates in the prepared image with `--observations`. For other cloud formats, import them into the same working frame and use matching landmarks in the Blender report. If there are no track correspondences, record the limits of a visual alignment check.
+
+For dense depth or a reconstruction mesh, use the [optional MVS reference workflow](mvs-reference.md) to inspect its supported geometry or compare it with the authored model.
+
+## Prepare a view
+
+Run the helper with Python 3.10+ and the packages in `requirements.txt`. Choose the command for the source format. Each writes a new directory.
+
+```sh
+python scripts/prepare_camera.py colmap capture/sparse-text capture/frame.jpg views/front --name frame.jpg
+python scripts/prepare_camera.py metashape capture/cameras.xml capture/frame.jpg views/rig --name frame --metashape-frame export
+python scripts/prepare_camera.py realityscan capture/frame.xmp capture/frame.jpg views/aerial
+```
+
+- **COLMAP.** Supply `cameras.txt` and `images.txt` from the same reconstruction. Use the exact registered image name, including its relative directory. Convert binary models with COLMAP's converter if needed. The text format requires a POINTS2D row after each image pose. It can be empty for a pose with no observations. A pose-only export needs the intervening rows before this reader can process it. Supported lenses are SIMPLE_PINHOLE, PINHOLE, SIMPLE_RADIAL, RADIAL, OPENCV and FULL_OPENCV. [File format](https://colmap.github.io/format.html)
+- **Metashape.** Export one chunk with aligned cameras and adjusted frame-sensor calibrations. The helper reads radial, tangential and affine terms and composes rig sensor offsets where supplied. Use the default local frame for component-local geometry, or `--metashape-frame export` for geometry in the corresponding similarity-transformed frame. A projected/geographic CRS or a custom mesh export offset requires a separate, shared coordinate transformation. [Camera model and export conventions](https://www.agisoft.com/pdf/metashape-pro_2_2_en.pdf)
+- **RealityScan / RealityCapture.** Pair each image with its same-stem registration XMP. This reader supports perspective and Brown3 with square pixels and zero skew. XMP has no image dimensions. Use the original full sensor frame, or supply `--source-size WIDTH HEIGHT` for a known crop or nonuniform resize. Check that the mesh used the same export coordinate settings. [Registration XMP and undistortion options](https://rshelp.capturingreality.com/en-US/tools/xmpalign.htm)
+
+For binary COLMAP input:
+
+```sh
+mkdir -p capture/sparse-text
+colmap model_converter --input_path capture/sparse/0 --output_path capture/sparse-text --output_type TXT
+```
+
+## Choose the correct image domain
+
+- Pair raw camera images with the original lens parameters. Supply display-sRGB RGB or grayscale images at 8 bits per channel. The tool samples the image into an ideal pinhole frame only when distortion or skew is present. Pixels with no valid source samples are marked white in `exclude.png`.
+- For images already undistorted by the producer, use its matching pinhole calibration. The helper then copies decoded pixels to PNG without resampling. For another model, including a fisheye or division lens, export undistorted images **and their updated camera parameters together** in the source application. Unknown lens models stop with an error. A detected lens pole or fold on the sampled output grid also stops preparation: verify model, coefficient order and valid sensor coverage, or use a calibrated crop or the producer’s rectified export.
+- For a **known** crop or resize already applied to the input, use `--crop LEFT TOP WIDTH HEIGHT` in original calibration pixels and/or `--resized-input`. The helper adjusts focal lengths, skew, and principal point. With a nontrivial EXIF orientation, choose `--orientation stored` or `upright` according to the calibrated frame. Preserve the original. A resized or cropped copy without known geometry needs fresh registration.
+- `camera.json` records the rectified intrinsics, image and calibration dimensions, crop, scale, distortion terms, and Blender camera-to-world transform. Pixel coordinates use the top-left image corner as origin and the first pixel center is (0.5, 0.5). The photogrammetry world axes are preserved. Only the camera's local basis changes to Blender's convention.
+
+## Render and measure
+
+Use `scripts/blender_camera.py` to create the scored camera. For custom batch rendering, import and call its `apply_camera(scene, data, alignment=None)` for each bundle before both passes. A separate renderer needs an equivalent projection check using the camera and settings it actually renders with. Applying only the pose and horizontal focal length can omit vertical focal length, principal-point shift, image aspect, or crop. Save or log the applied camera settings per view. For beauty and ID passes, restore the same frame, pixel aspect, shifts, clipping and camera. Scene-level settings such as resolution and pixel aspect must also be applied per view when they vary.
+
+Run from the skill directory with paths to the scene, bundle, and new outputs. The scene must already contain geometry in the camera's world frame. Choose clip distances in its length units. The comparison camera uses the calibrated resolution and disables the render border, stereo, compositing, and sequencer to preserve image coordinates.
+
+```sh
+mkdir -p checks
+blender --background --disable-autoexec scene.blend --python-exit-code 1 --python scripts/blender_camera.py -- views/rig/camera.json --clip 0.01 1000 --save checks/registered.blend --render checks/render.png
+python scripts/compare_views.py views/rig/photo.png checks/render.png --exclude views/rig/exclude.png --grid 4x3
+```
+
+Omit `--exclude` when the bundle has no exclusion mask. With measured landmarks, add `--observations checks/landmarks.json --report checks/reprojection.json` to the Blender command. Each row in the JSON array is `[world_x, world_y, world_z, observed_u, observed_v]`. Supply observed points in the same rectified, cropped, scaled photo frame. Transform raw distorted labels with the calibrated model or mark them on the rectified image. Select distributed points independently of their residual. The report gives counts, behind-camera points, median, P95, and maximum pixel error for points in front. With known visible landmarks, add `--max-p95-px <tolerance>` to write the report and fail before saving or rendering if any supplied landmark is outside the frustum or the P95 exceeds the chosen pixel tolerance. Choose tolerance from source resolution and landmark uncertainty. Diagnose a failed control before tuning geometry. If measured features are unavailable, report the remaining camera uncertainty and compare stable image landmarks manually before using a pixel score as acceptance.
+
+Inspect photo and render side by side and overlay the landmarks. Spatially consistent edge drift suggests an image transform or lens mismatch. For a stronger test, triangulate from two photographed views and measure on a third whose image coordinates were held out. Label camera-validation error separately from coverage, geometric fidelity, texture fidelity, and reconstruction quality. When source features reproject accurately and modeled edges still differ, test the frame transform on labeled controls and compare the modeled shape, support contacts, and occlusion before changing individual camera poses. Use an explicit `mathutils.Matrix` for Blender pose assignment. Read back rotation and translation after saving when applying a world-frame transform.
+
+## Diagnose scene placement
+
+Start by comparing stationary landmarks across the frame, at more than one depth and, where available, in two or more views. Use fresh checks after any adjustment. Record the evidence, proposed cause, action or decision to preserve the frame, and the before/after errors. The observations option reports signed median (u,v) offsets, points behind the camera, points outside the image, points outside clipping depth, and points inside the frustum. Frustum counts do not test occlusion. Errors include every front-facing measurement, even if clipped or off-image.
+
+| Observation | Discriminating check | Agent action |
+| --- | --- | --- |
+| Camera or subject far from Blender's origin; image looks correct | Reprojection agrees across views, points are in the frustum, and no world anchor was specified | Preserve the reconstruction frame. Frame the subject in the viewport for inspection. Off-center framing in a photo can be intentional. |
+| View is empty despite small pixel errors | Compare positive depth, off-image and near/far clip counts. Check visibility flags and mesh coverage when the frustum contains the points. | Change clipping in the scene's units when supported by point depths. Inspect pose direction, axes and scene frame when points are behind or off-image. |
+| All landmarks shift, stretch, rotate 90° or mirror in one image | Verify exact file, calibrated width/height, stored/upright EXIF pixels, crop, resize and principal point. Inspect asymmetric features to detect reflections. | Correct the image/calibration pair and remeasure. Alter pose only if the image domain is confirmed and independent pose evidence supports it. |
+| Center agrees and edges drift, or displacement changes with depth | Check edge residuals in several quadrants against radial/tangential distortion, focal length and pixel aspect. Separate near and far tracks to test parallax. | Change one hypothesis at a time. Reuse the correct distortion coefficients or producer-rectified pair. Evaluate at held-out features before accepting. |
+| Every view disagrees with an imported mesh, but the camera set agrees with its own survey points | Compare labeled 3D controls, units, handedness, export axes, the mesh import matrix, and component/export origins. A single switched or mirrored axis is not a proper rotation. | Resolve any axis convention first. If controls support it, map the camera set into the mesh world with one proper, uniform similarity. If only one view fails, check that view's inputs first. |
+| Size, up direction or height looks wrong even though all projections agree | Images alone leave a common translation, rotation and uniform scale undetermined. Find a known distance, gravity/up cue, and physical support or survey controls. | Apply only the constraints supported by evidence. Use a known length to set scale, a supported floor plane and the observed up direction to level, and a chosen contact point for height. Yaw needs a heading or equivalent anchor. With no anchor, retain relative units and mark the missing constraints. |
+| Object appears to float | Check the actual support surface and contact points in side views. The camera can legitimately be above ground; outliers, stairs, shelves or a sloping floor make the lowest mesh vertex unreliable. | Level the whole registered assembly only for a supported world-frame change. Adjust an individual object's contact only when its local geometry is wrong across evidence views. |
+| World coordinates are very large relative to scene detail | Repeat with the same local origin subtracted from both cameras and geometry in double precision before Blender import. | Keep the local frame when residuals improve. Record the reversible transform to the survey frame. Recenter the source mesh before single-precision import if fine detail has already been lost. |
+
+### Apply a measured world frame
+
+If a scan is already in the desired working frame and camera poses are in another frame, provide corresponding **3D positions** in both frames. Use several distinct fixed landmarks spread through the volume, including a point above or below the fit plane when possible. Reserve separate controls for checking. Pick their tolerance in working units from the measurement precision and resolution. With only 2D labels, physical scale and gravity remain ambiguous unless other evidence constrains them.
+
+Put rows of `[source_x, source_y, source_z, working_x, working_y, working_z]` in two JSON arrays named `fit` and `check`. Use at least three noncollinear fit points and one distinct check point. The least-squares fit uses every supplied control; inspect individual errors to catch wrong labels and unmodeled distortions. A plane alone cannot discriminate reflection through that plane. Test known distances, signed up, contact heights and noncoplanar held-out controls as appropriate.
+
+```sh
+python scripts/fit_world_frame.py controls.json frame.json
+blender --background --disable-autoexec working-scene.blend --python-exit-code 1 --python scripts/blender_camera.py -- views/front/camera.json --world-frame frame.json --observations working-landmarks.json --report checks/aligned.json
+```
+
+Inspect `fit_errors` and `check_errors` before applying the file. The matrix maps source coordinates to the working world: `X_work = s R X_source + t`. Camera centers follow this rule; camera orientations take only the rotation. Provide landmark XYZ in the working frame and pixel UV in the rectified photo. Set clip distances in working units. The option places the new camera; the scene geometry must already be in that frame. When transforming an entire reconstruction, apply the same mapping once to all geometry, cameras and world-space tracks, retain the inverse, and compare the same images again. Preserve the original frame when control identities, held-out errors or floor/scale evidence remain inconclusive.

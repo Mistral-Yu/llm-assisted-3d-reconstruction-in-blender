@@ -1,0 +1,5 @@
+# Film and offline-render topology
+
+For a close-up curved surface, build an editable Catmull-Clark cage from the main profiles and changes of section. Carry mostly quad strips along the bend and around visible openings. Set the radius with the spacing of support loops or a crease. Inspect the limit surface before adding another ring. Place poles and loop terminations on quieter, flatter areas away from moving highlights. Planar manufactured parts can retain simpler construction when the shot supports it.
+
+In a working copy, adjust one profile on the source cage and confirm that the final shell and its openings update or can be regenerated. Preserve the modifier stack or a reproducible build through any Boolean or subdivision applied to a derivative. Inspect the actual control edges beside the subdivided result in the closest shot and a grazing light. Look for pinching at openings, ripples in the highlight and loss of the intended corner radius. Label the base cage and the evaluated surface separately.
