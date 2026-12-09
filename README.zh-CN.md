@@ -16,16 +16,17 @@
 
 ## 重建案例
 
-<p align="center">
-  <a href="docs/examples/counter/README.md"><img src="docs/examples/counter/counter-room.jpg" alt="从用餐区一端观察 Counter 厨房的 Blender 重建结果" width="760"></a>
-</p>
-
 **Counter** 使用 [Mip-NeRF 360 的配准照片](https://jonbarron.info/mipnerf360/) 重建厨房全景，覆盖岛台、水槽、灶具、凸窗和用餐区。 [制作案例、可编辑 Blender 样例与资料](docs/examples/counter/README.md)
+
+[![从四个方向对比 Counter 厨房，左侧是原始照片，右侧是最终 Blender 渲染](docs/examples/counter/counter-photo-final.jpg)](docs/examples/counter/counter-photo-final.jpg)
+
+[材质与线框](docs/examples/counter/README.md#materials-and-wireframes) · [全景与剖视图](docs/examples/counter/README.md#room-overview) · [建模过程](docs/examples/counter/README.md#modeling-progression) · [照片来源](NOTICE.md#counter-example)
 
 ## 可以做什么
 
 | 任务 | 技能提供的流程 |
 | --- | --- |
+| 调研对象和设计资料 | 让 Codex 等智能体联网查找补充照片、型号、不同版本及厂商资料和图纸。将来源链接与推断的尺寸、材质记录在 `research/` 中。 |
 | 根据互补的参考照片重建 | 收集不同角度的照片，并从多个视角拟合场景及部件。可使用已配准相机、点云、MVS 深度和 3DGS 作为参考。 |
 | 制作可编辑的数字档案 | 先搭建主要形体，再细化 UV 和材质。检查保存后的 Blender 场景能否继续编辑，以及移除参考几何体后能否渲染。 |
 | 与原照片核对 | 从多个配准视角核对照片和渲染图。有蒙版时，也可检查部件轮廓。 |
@@ -50,6 +51,8 @@
 使用 $llm-assisted-3d-reconstruction，将 [对象和制作范围] 重建为
 可编辑的 Blender 场景。参考资料位于 [照片目录或附件]，
 已配准相机、图纸和实测数据位于 [资料路径]。
+请联网查找其他角度的照片、型号、厂商手册和图纸。
+把调研结果、来源的直接网址和推断的尺寸或材质记录在 research/ 中。
 用途为 [数字档案 / UE5 / Three.js]，输出到 [目标目录]。
 使用多个视角核对形状，并保留部分视角用于最终检查。
 交付 .blend、代表性渲染与线框、UV 检查和仍需推断的部位。

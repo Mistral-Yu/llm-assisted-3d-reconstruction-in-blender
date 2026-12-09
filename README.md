@@ -16,16 +16,17 @@ This project uses Codex and Blender to reconstruct editable geometry and materia
 
 ## Reconstructions
 
-<p align="center">
-  <a href="docs/examples/counter/README.md"><img src="docs/examples/counter/counter-room.jpg" alt="Blender reconstruction of the Counter kitchen, viewed from the dining end" width="760"></a>
-</p>
-
 **Counter** uses registered [Mip-NeRF 360 photographs](https://jonbarron.info/mipnerf360/) to reconstruct the kitchen from the island and sink to the range, window and dining area. [Case study, editable Blender sample and source index](docs/examples/counter/README.md)
+
+[![Four viewpoints around the Counter kitchen, with the source photograph on the left and the final Blender render on the right](docs/examples/counter/counter-photo-final.jpg)](docs/examples/counter/counter-photo-final.jpg)
+
+[Materials and wireframes](docs/examples/counter/README.md#materials-and-wireframes) · [Room overview](docs/examples/counter/README.md#room-overview) · [Modeling progression](docs/examples/counter/README.md#modeling-progression) · [Photo credits](NOTICE.md#counter-example)
 
 ## What you can do
 
 | Task | What the skill provides |
 | --- | --- |
+| Research the subject | Ask Codex or another agent to search online for additional photos, identify models or variants, and look for manufacturer documents and drawings. The agent records source URLs and any inferred dimensions or materials in `research/`. |
 | Reconstruct from complementary photographs | Gather reference views, then fit the scene and parts across useful angles. Available cameras, point clouds, MVS depth, and 3DGS can support the reconstruction. |
 | Build an editable archive | Model the main shapes first, then refine UVs and materials. Check the saved Blender scene for editability and verify that it can render without the reference geometry. |
 | Verify the reconstruction | Compare registered renders and photographs across views and review visible part silhouettes where masks are available. |
@@ -50,6 +51,9 @@ environment. Tell me the skill name, install location and validation result.
 ```text
 Use $llm-assisted-3d-reconstruction. My references are [photo folder or
 attachments], and optional camera data, drawings and measurements are [paths].
+Search online for useful additional photos, model identifiers, manuals and
+drawings. Save your findings, direct source URLs and any dimension or material
+estimates in research/.
 Reconstruct [subject and coverage] in Blender as an editable scene. Save it in
 [output directory]. The target is [archive / UE5 / Three.js]. Keep a few distinct
 views for final checks, verify scale when supported, and deliver the blend,

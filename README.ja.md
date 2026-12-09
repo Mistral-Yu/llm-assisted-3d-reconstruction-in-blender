@@ -16,16 +16,17 @@
 
 ## 制作事例
 
-<p align="center">
-  <a href="docs/examples/counter/README.md"><img src="docs/examples/counter/counter-room.jpg" alt="ダイニング側から見たCounterキッチンのBlender再構築" width="760"></a>
-</p>
-
 **Counter** は、[Mip-NeRF 360の登録写真](https://jonbarron.info/mipnerf360/)から、島・シンク・コンロ・出窓・ダイニングまでキッチン全体を再構築した事例です。 [制作事例・編集用Blenderサンプル・資料一覧](docs/examples/counter/README.md)
+
+[![Counterのキッチンを異なる4方向から比較。左が元写真、右が最終Blenderレンダー](docs/examples/counter/counter-photo-final.jpg)](docs/examples/counter/counter-photo-final.jpg)
+
+[材質・ワイヤーフレーム](docs/examples/counter/README.md#materials-and-wireframes) · [全景と断面](docs/examples/counter/README.md#room-overview) · [制作の変遷](docs/examples/counter/README.md#modeling-progression) · [写真の出典](NOTICE.md#counter-example)
 
 ## できること
 
 | 作業 | スキルの内容 |
 | --- | --- |
+| 被写体と設計資料を調べる | Codexなどに、別角度の写真、型番や仕様違い、メーカー資料や図面をネットで探させます。出典URLと、寸法・材質の推定を `research/` に残します。 |
 | 複数の参照写真から再構築 | 角度の異なる資料を集め、空間と部品を複数視点で合わせます。必要に応じて登録カメラ、点群、MVS深度、3DGSを参照します。 |
 | 編集できるアーカイブを制作 | 大まかな形状から作り、UVと材質を詰めます。保存したBlenderシーンで編集できることと、参照用の形状を外した状態でレンダリングできることを確認します。 |
 | 写真と照合 | 登録写真とレンダーを複数視点で照合します。マスクがあれば部品の輪郭も確認できます。 |
@@ -51,6 +52,8 @@
 $llm-assisted-3d-reconstruction を使って、[被写体と制作範囲] を
 編集できるBlenderシーンにして。資料は [写真の場所・添付]、
 利用できる登録カメラ・図面・実測値は [資料の場所]。
+別角度の写真、型番、メーカーの資料や図面をネットで探して。
+調査結果、出典の直URL、寸法や材質の推定を research/ に記録して。
 用途は [アーカイブ／UE5／Three.js]、保存先は [出力先]。
 複数視点で形状を合わせ、いくつかの視点を最終検品用に確保して。
 .blend、代表のレンダーとワイヤーフレーム、UVの検品、

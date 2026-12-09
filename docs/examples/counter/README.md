@@ -1,19 +1,38 @@
 # Counter kitchen reconstruction
 
-<p>
-  <a href="counter-room.jpg"><img src="counter-room.jpg" width="49%" alt="The full Counter kitchen from the dining end, showing the island, range and refrigerator"></a>
-  <a href="counter-rear.jpg"><img src="counter-rear.jpg" width="49%" alt="The reverse aisle with the island, bay window and dining area"></a>
-</p>
+[![Four matching camera views, source photographs on the left and the final Blender renders on the right](counter-photo-final.jpg)](counter-photo-final.jpg)
+
+[Photo credits](../../../NOTICE.md#counter-example)
 
 Open [the compact Blender scene](counter-geometry.blend) to inspect the final editable geometry and UVs. The inspection scene uses a neutral material and four survey cameras. [Full-room wireframe](counter-wire.jpg) · [UV checker](counter-uv.jpg) · [Results by camera](metrics.json)
 
 ## Reconstruction and evidence
+
+[Production observations and design identifications (Japanese)](research/README.md)
 
 The scene covers the island and its contents, the rear aisle, the sink and range, cabinets, the refrigerator, the bay window and the dining area. The camera set was prepared from 240 registered photographs. The island height of 0.90 m was assumed. Occluded details and the exterior beyond the windows are partly inferred.
 
 - **Structure** The three-dimensional layout was fitted from complementary views. Floor height was refined with sparse tracks and checked against 102 withheld tracks. Cabinets, work surfaces and openings were kept as editable pieces.
 - **Objects** Pots, translucent containers, packaging, food and leaves were separated by attachment and surface. The reveal of each major object was checked from another direction.
 - **Appearance** Observed material and lighting were fitted from the designated fitting photographs. The full work used a locally authored UV atlas with registered photo patches on selected surfaces. The inspection file uses neutral shading to let reviewers inspect the geometry and UVs independently.
+
+## Materials and wireframes
+
+Five registered views compare the photograph, Cycles render, wireframe, albedo, metalness, and roughness.
+
+[![Five viewpoints showing each photo, render, wireframe, and material passes](counter-material-views.jpg)](counter-material-views.jpg)
+
+## Room overview
+
+Three interior perspectives and an overhead section show how the island, work surfaces, and aisles fit together.
+
+[![Three views of the complete reconstructed kitchen and an overhead section](counter-room-overview.jpg)](counter-room-overview.jpg)
+
+## Modeling progression
+
+The same camera view compares the source photograph with intermediate and finished renders from a recorded production run.
+
+[![Reference photograph and three stages of reconstruction from the same camera](counter-progression.jpg)](counter-progression.jpg)
 
 ## Saved result
 
