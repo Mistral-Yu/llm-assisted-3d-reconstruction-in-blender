@@ -11,7 +11,7 @@ from PIL import Image
 
 
 def read_manifest(path):
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_bytes())
     parts, views = data["parts"], data["views"]
     if not isinstance(parts, dict) or not isinstance(views, list) or not views:
         raise ValueError("expected named parts and a nonempty views list")

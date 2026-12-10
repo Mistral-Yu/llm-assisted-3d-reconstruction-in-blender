@@ -65,8 +65,8 @@ def main():
     )
     args = p.parse_args()
     try:
-        result = fit_frame(json.loads(args.controls.read_text()))
-        with args.output.open("x") as f:
+        result = fit_frame(json.loads(args.controls.read_bytes()))
+        with args.output.open("x", encoding="utf-8") as f:
             json.dump(result, f, indent=2, allow_nan=False)
             f.write("\n")
     except (ValueError, KeyError, OSError, TypeError) as exc:

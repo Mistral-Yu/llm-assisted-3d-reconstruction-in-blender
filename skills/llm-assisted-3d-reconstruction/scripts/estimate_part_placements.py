@@ -13,7 +13,7 @@ from compare_views import load_pixels
 
 def image_tracks(path, names):
     found = {}
-    with path.open() as stream:
+    with path.open(encoding="utf-8-sig") as stream:
         for line in stream:
             if not line.strip() or line.lstrip().startswith("#"):
                 continue
@@ -60,7 +60,7 @@ def read_points(path, wanted):
     points = {}
     if not wanted:
         return points
-    with path.open() as stream:
+    with path.open(encoding="utf-8-sig") as stream:
         for line in stream:
             row = line.split()
             if not row or row[0].startswith("#"):
@@ -78,7 +78,7 @@ def read_points(path, wanted):
 def working_frame(base, alignment):
     if alignment is None:
         return np.eye(4)
-    frame = np.asarray(json.loads((base / alignment).read_text())["world_from_source"], dtype=float)
+    frame = np.asarray(json.loads((base / alignment).read_bytes())["world_from_source"], dtype=float)
     if frame.shape != (4, 4) or not np.isfinite(frame).all() or not np.allclose(frame[3], [0, 0, 0, 1]):
         raise ValueError("expected a finite homogeneous world_from_source matrix")
     linear = frame[:3, :3]
@@ -92,13 +92,13 @@ def working_frame(base, alignment):
 
 
 def estimate(manifest, colmap):
-    data = json.loads(manifest.read_text())
+    data = json.loads(manifest.read_bytes())
     base = manifest.parent
     parts = data["parts"]
     frame = working_frame(base, data.get("alignment"))
     views = {}
     for row in data["views"]:
-        camera = json.loads((base / row["camera"]).read_text())
+        camera = json.loads((base / row["camera"]).read_bytes())
         name = camera["name"]
         if (camera["schema"] != 1 or camera["source_format"] != "colmap"
                 or any(camera.get("lens_terms", {}).values())):
@@ -181,7 +181,7 @@ def main():
     try:
         report = estimate(args.manifest, args.colmap)
         payload = json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
-        with args.output.open("x") as stream:
+        with args.output.open("x", encoding="utf-8") as stream:
             stream.write(payload)
     except (KeyError, TypeError, ValueError, OSError) as exc:
         parser.exit(2, f"estimate_part_placements: {exc}\n")

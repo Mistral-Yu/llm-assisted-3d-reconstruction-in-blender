@@ -131,13 +131,13 @@ def check_projected_rows(scene, camera, rows):
 
 
 def check_points(scene, camera, path):
-    return check_projected_rows(scene, camera, json.loads(path.read_text()))
+    return check_projected_rows(scene, camera, json.loads(path.read_bytes()))
 
 
 def import_colmap_points(scene, path, alignment):
     """Load a COLMAP text cloud into a viewport-only reference collection."""
     indices, coordinates = {}, []
-    with path.open() as source:
+    with path.open(encoding="utf-8-sig") as source:
         for line in source:
             row = line.split()
             if not row or row[0].startswith('#'):
@@ -179,7 +179,7 @@ def check_colmap_tracks(scene, camera, camera_data, path, cloud, indices):
     if (camera_data['source_format'] != 'colmap' or camera_data['rectified']
             or any(camera_data['lens_terms'].values())):
         raise ValueError('direct COLMAP track checks require matching pinhole photos and calibration')
-    with path.open() as source:
+    with path.open(encoding="utf-8-sig") as source:
         for line in source:
             if not line.strip() or line.lstrip().startswith('#'):
                 continue
@@ -264,8 +264,8 @@ def main():
         if path and (path.exists() or path.suffix.lower() != ext):
             parser.error(f"expected a fresh {ext} path: {path}")
     scene = bpy.context.scene
-    alignment = json.loads(args.world_frame.read_text()) if args.world_frame else None
-    camera_data = json.loads(args.camera.read_text())
+    alignment = json.loads(args.world_frame.read_bytes()) if args.world_frame else None
+    camera_data = json.loads(args.camera.read_bytes())
     obj = apply_camera(scene, camera_data, alignment)
     if args.colmap_points:
         cloud, indices = import_colmap_points(scene, args.colmap_points, alignment)
@@ -287,7 +287,7 @@ def main():
                 and report["p95_px"] is not None
                 and report["p95_px"] <= args.max_p95_px
             )
-        args.report.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+        args.report.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
         if report.get("accepted") is False:
             parser.exit(1, f"Camera reprojection did not meet the tolerance. See {args.report}\n")
     if args.save:

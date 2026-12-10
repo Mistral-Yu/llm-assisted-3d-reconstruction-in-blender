@@ -103,7 +103,7 @@ def expected_view_size(base, view, bundle):
 def run(path, view_layer):
     if not bpy.app.background:
         raise ValueError("run in background mode")
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_bytes())
     scene = bpy.context.scene
     layer = scene.view_layers[view_layer] if view_layer else bpy.context.view_layer
     allowed = {0}
@@ -132,7 +132,7 @@ def run(path, view_layer):
         bundle = None
         camera = None
         if view.get("camera_bundle"):
-            bundle = json.loads((base / view["camera_bundle"]).read_text())
+            bundle = json.loads((base / view["camera_bundle"]).read_bytes())
             if any(bundle.get("lens_terms", {}).values()) and not bundle.get("rectified"):
                 raise ValueError(f"{view['id']}: use a prepared pinhole camera bundle")
         else:
@@ -152,7 +152,7 @@ def run(path, view_layer):
         raise ValueError("manifest contains no render_ids destinations")
     if scene.render.use_multiview and any(bundle is None for _, bundle, *_ in jobs):
         raise ValueError("supply single-view cameras")
-    alignment = json.loads((base / data["alignment"]).read_text()) if data.get("alignment") else None
+    alignment = json.loads((base / data["alignment"]).read_bytes()) if data.get("alignment") else None
     saved_raster = {
         key: getattr(scene.render, key)
         for key in ("resolution_x", "resolution_y", "resolution_percentage",

@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import shutil
 import struct
 import subprocess
 import sys
@@ -66,7 +67,7 @@ def inset_mask(mask, pixels):
 
 def prepare_views(manifest, base, folder, boundary_margin):
     alignment = manifest.get("alignment")
-    frame = json.loads((base / alignment).read_text()) if alignment else None
+    frame = json.loads((base / alignment).read_bytes()) if alignment else None
     views = []
     mask_coverage = {}
     names = set()
@@ -74,7 +75,7 @@ def prepare_views(manifest, base, folder, boundary_margin):
         if row["role"] != "fit":
             continue
         camera_path = base / row["camera"]
-        data = json.loads(camera_path.read_text())
+        data = json.loads(camera_path.read_bytes())
         if data["schema"] != 1 or (any(data.get("lens_terms", {}).values()) and not data["rectified"]):
             raise ValueError(f"{camera_path}: requires a prepared pinhole image")
         if data["name"] in names:
@@ -99,12 +100,21 @@ def prepare_views(manifest, base, folder, boundary_margin):
         row_values = [translation, rotation.ravel(), (focal, 0, 0, pixel_aspect, cx / width, cy / height)]
         (folder / f"{prefix}.cam").write_text(
             " ".join(format(v, ".17g") for values in row_values[:2] for v in values) + "\n"
-            + " ".join(format(v, ".17g") for v in row_values[2]) + "\n"
+            + " ".join(format(v, ".17g") for v in row_values[2]) + "\n",
+            encoding="ascii", newline="\n",
         )
         photo = camera_path.parent / data["photo"]
         if photo.suffix.lower() != ".png":
             raise ValueError("use the photo.png from prepare_camera.py")
-        (folder / f"{prefix}.png").symlink_to(photo.resolve())
+        photo = photo.resolve(strict=True)
+        staged_photo = folder / f"{prefix}.png"
+        try:
+            staged_photo.symlink_to(photo)
+        except FileExistsError:
+            raise
+        except OSError:
+            # Windows can deny symlink creation to ordinary users.
+            shutil.copyfile(photo, staged_photo)
         mask = read_image(base / row["mask"], size, 1)[:, :, 0] > .5
         if data.get("exclude"):
             mask &= read_image(camera_path.parent / data["exclude"], size, 1)[:, :, 0] < .5
@@ -164,7 +174,7 @@ def select_views(binary, folder, points, faces, view_count, threads):
         for face in faces:
             stream.write(struct.pack("<Biii", 3, *face))
     prefix = folder / "result"
-    with (folder / "texrecon.log").open("w") as log:
+    with (folder / "texrecon.log").open("wb") as log:
         subprocess.run([str(binary), str(folder / "views"), str(mesh), str(prefix),
                         f"--num_threads={threads}", "--data_term=area", "--keep_unseen_faces", "--skip_hole_filling",
                         "--skip_global_seam_leveling", "--skip_local_seam_leveling"],
@@ -292,7 +302,7 @@ def main():
         parser.error("--boundary-margin must be nonnegative")
     if not (args.size > 0 and args.threads > 0 and 0 < args.max_color_difference <= 1 and 0 < args.min_view_angle < 90):
         parser.error("invalid resolution, thread count or agreement thresholds")
-    manifest = json.loads(args.manifest.read_text())
+    manifest = json.loads(args.manifest.read_bytes())
     names = [manifest["target"], *manifest.get("occluders", [])]
     if len(set(names)) != len(names):
         parser.error("target and occluders must be distinct")
@@ -318,7 +328,7 @@ def main():
         "boundary_margin_pixels": args.boundary_margin, "source_mask_coverage": mask_coverage,
         "accepted_pixels": accepted, "conflicting_pixels": conflict_count, "target_triangles": len(uvs),
         "recommended_view_per_triangle": [sources[int(n) - 1] if n else None for n in labels[:len(uvs)]],
-    }, ensure_ascii=False, indent=2) + "\n")
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"{accepted} of {covered} target UV pixels passed agreement; {conflict_count} had conflicts")
 
 

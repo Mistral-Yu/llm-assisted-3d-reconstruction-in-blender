@@ -1,0 +1,80 @@
+name: Blender helpers on macOS and Windows
+
+on:
+  push:
+    paths:
+      - 'skills/**'
+      - 'tests/**'
+      - '.github/workflows/platform-validation.yml'
+      - '.github/requirements-platform-validation.txt'
+  pull_request:
+    paths:
+      - 'skills/**'
+      - 'tests/**'
+      - '.github/workflows/platform-validation.yml'
+      - '.github/requirements-platform-validation.txt'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            blender: blender-5.3.0-macos-arm64.dmg
+            sha256: 2d802b54766741e612cead50b03ebbc8eb64dadc71eda932573d256b8a784720
+          - runner: windows-2025
+            blender: blender-5.3.0-windows-x64.zip
+            sha256: 3ac567a63d59d9934f7b9213bfb27ba05760e1fb366f8f55c381573ec3eabfa8
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    env:
+      BLENDER_ARCHIVE: ${{ matrix.blender }}
+      BLENDER_SHA256: ${{ matrix.sha256 }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12.13'
+      - name: Install test dependencies
+        run: >-
+          python -m pip install --require-hashes --only-binary=:all:
+          -r .github/requirements-platform-validation.txt
+      - name: Prepare Blender on macOS
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          archive="$RUNNER_TEMP/$BLENDER_ARCHIVE"
+          curl --fail --silent --show-error --location --retry 3 --max-time 300 \
+            "https://download.blender.org/release/Blender5.3/$BLENDER_ARCHIVE" --output "$archive"
+          printf '%s  %s\n' "$BLENDER_SHA256" "$archive" | shasum -a 256 --check
+          mount="$RUNNER_TEMP/blender"
+          mkdir -p "$mount"
+          hdiutil attach "$archive" -readonly -nobrowse -mountpoint "$mount"
+          test -x "$mount/Blender.app/Contents/MacOS/Blender"
+          printf 'BLENDER_BIN=%s\n' "$mount/Blender.app/Contents/MacOS/Blender" >> "$GITHUB_ENV"
+      - name: Prepare Blender on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $Archive = Join-Path $env:RUNNER_TEMP $env:BLENDER_ARCHIVE
+          $Uri = "https://download.blender.org/release/Blender5.3/$env:BLENDER_ARCHIVE"
+          curl.exe --fail --silent --show-error --location --retry 3 --max-time 300 $Uri --output $Archive
+          if ($LASTEXITCODE -ne 0) { throw 'Could not download Blender' }
+          if ((Get-FileHash $Archive -Algorithm SHA256).Hash -ne $env:BLENDER_SHA256) {
+            throw 'Blender archive checksum mismatch'
+          }
+          $Install = Join-Path $env:RUNNER_TEMP 'blender'
+          Expand-Archive -LiteralPath $Archive -DestinationPath $Install
+          $Executable = Join-Path $Install 'blender-5.3.0-windows-x64/blender.exe'
+          if (-not (Test-Path -LiteralPath $Executable -PathType Leaf)) { throw 'Blender executable missing' }
+          "BLENDER_BIN=$Executable" >> $env:GITHUB_ENV
+      - name: Exercise Blender and the Python helpers
+        run: python -m unittest discover -s tests -v

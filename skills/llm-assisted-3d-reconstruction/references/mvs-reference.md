@@ -39,7 +39,7 @@ With `reference_geometry` and `reference_frame` declared, `--save-reference` cre
 
 ## Generate a reference when existing depth lacks coverage
 
-Use a known-good OpenMVS build, including upstream maintenance fixes. Prepare a rectified COLMAP workspace using the [OpenMVS import instructions](https://github.com/cdcseacave/openMVS/wiki/Usage). Keep the camera/image pairing and coordinates of the original capture. For camera models that are already pinhole, the matching full images and COLMAP model can be staged as `images/` and `sparse/`; no pose refit is required. For classic COLMAP dense stereo on a compatible host, its [dense reconstruction documentation](https://colmap.github.io/tutorial.html#dense-reconstruction) describes another producer.
+Use a known-good OpenMVS build for the host OS and CPU architecture. Pass the folder containing the programs to `--openmvs-bin`. The helper uses the `.exe` names on Windows. Prepare a rectified COLMAP workspace using the [OpenMVS import instructions](https://github.com/cdcseacave/openMVS/wiki/Usage). Keep the camera/image pairing and coordinates of the original capture. For camera models that are already pinhole, the matching full images and COLMAP model can be staged as `images/` and `sparse/`; no pose refit is required. For classic COLMAP dense stereo on a compatible host, its [dense reconstruction documentation](https://colmap.github.io/tutorial.html#dense-reconstruction) describes another producer.
 
 ```sh
 python scripts/build_mvs_reference.py rectified checks/mvs-reference \

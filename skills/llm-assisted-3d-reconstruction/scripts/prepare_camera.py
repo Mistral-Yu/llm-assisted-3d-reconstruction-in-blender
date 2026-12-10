@@ -36,7 +36,7 @@ def pose(rotation, center):
 
 def colmap(folder, name):
     """Read COLMAP text output without materializing all observations."""
-    with (folder / "images.txt").open() as stream:
+    with (folder / "images.txt").open(encoding="utf-8-sig") as stream:
         for line in stream:
             if not line.strip() or line.lstrip().startswith("#"):
                 continue
@@ -59,7 +59,7 @@ def colmap(folder, name):
     row = next(
         (
             l.split()
-            for l in (folder / "cameras.txt").read_text().splitlines()
+            for l in (folder / "cameras.txt").read_text(encoding="utf-8-sig").splitlines()
             if l.split() and l.split()[0] == record[8]
         ),
         None,
@@ -375,7 +375,7 @@ def prepare(args):
                 "exclude": "exclude.png" if warped else None,
             }
             (bundle / "camera.json").write_text(
-                json.dumps(record, indent=2, allow_nan=False) + "\n"
+                json.dumps(record, indent=2, allow_nan=False) + "\n", encoding="utf-8"
             )
             bundle.rename(args.out)
 

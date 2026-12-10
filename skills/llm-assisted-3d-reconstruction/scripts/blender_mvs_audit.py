@@ -133,7 +133,7 @@ def cast_depth(tree, camera, intrinsics, xs, ys):
 
 
 def load_camera(path):
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_bytes())
     if any(data.get("lens_terms", {}).values()) and not data.get("rectified"):
         raise ValueError(f"{data['name']}: use a matching rectified depth map and camera")
     pose = np.asarray(data["camera_to_world_blender"])
@@ -220,14 +220,14 @@ def main():
     if args.output.exists() or not args.output.parent.is_dir():
         parser.error("supply a fresh output directory under an existing parent")
     base = args.manifest.resolve().parent
-    manifest = json.loads(args.manifest.read_text())
+    manifest = json.loads(args.manifest.read_bytes())
     rows = manifest.get("views", [])
     if not rows or len({row["camera"] for row in rows}) != len(rows):
         parser.error("supply a nonempty list of distinct camera bundles")
     cameras = [load_camera(base / row["camera"]) for row in rows]
     if len({data["name"] for data in cameras}) != len(rows):
         parser.error("camera names must be distinct")
-    alignment = json.loads((base / manifest["alignment"]).read_text()) if manifest.get("alignment") else None
+    alignment = json.loads((base / manifest["alignment"]).read_bytes()) if manifest.get("alignment") else None
     scale = alignment_scale(alignment)
     reference_path = manifest.get("reference_geometry")
     save_scene = args.save_reference or args.reference_only
@@ -273,7 +273,7 @@ def main():
         "delta_convention": "model minus reference; positive means model farther",
         "stride": args.stride, "views": results,
         "inspection_cameras": [data["name"] for data in cameras],
-    }, indent=2) + "\n")
+    }, indent=2) + "\n", encoding="utf-8")
     if args.reference_only:
         print(f"Saved reference geometry with {len(cameras)} cameras")
     elif status == "unmeasurable":

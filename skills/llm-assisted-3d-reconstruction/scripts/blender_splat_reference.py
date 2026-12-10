@@ -75,10 +75,10 @@ def render_reference(args, asset):
         raise ValueError("render requires Blender 5.3+ in background mode")
     if not asset["standard_3dgs_fields"]:
         raise ValueError("this reference renderer expects an original-style 3DGS PLY")
-    alignment = json.loads(args.camera_to_splat.read_text()) if args.camera_to_splat else None
+    alignment = json.loads(args.camera_to_splat.read_bytes()) if args.camera_to_splat else None
     views = []
     for path in args.cameras:
-        data = json.loads(path.read_text())
+        data = json.loads(path.read_bytes())
         if data["schema"] != 1 or (any(data.get("lens_terms", {}).values()) and not data["rectified"]):
             raise ValueError(f"{path}: use the prepared pinhole camera and photo")
         photo = path.parent / data["photo"]
@@ -127,7 +127,7 @@ def render_reference(args, asset):
         "asset": asset, "source": args.source, "blender": bpy.app.version_string,
         "engine": scene.render.engine, "camera_to_splat": alignment,
         "registration_verified": False, "views": rows,
-    }, indent=2) + "\n")
+    }, indent=2) + "\n", encoding="utf-8")
 
 
 def main():

@@ -13,13 +13,14 @@ def model_count(folder):
     for suffix in ("bin", "txt"):
         if not all((folder / f"{name}.{suffix}").is_file() for name in ("cameras", "images", "points3D")):
             continue
-        with (folder / f"images.{suffix}").open("rb") as stream:
-            if suffix == "bin":
+        if suffix == "bin":
+            with (folder / "images.bin").open("rb") as stream:
                 return int.from_bytes(stream.read(8), "little")
+        with (folder / "images.txt").open(encoding="utf-8-sig") as stream:
             count = 0
             while line := stream.readline():
-                if line.strip() and not line.lstrip().startswith(b"#"):
-                    if not re.match(rb"\d+\s", line.lstrip()) or not stream.readline():
+                if line.strip() and not line.lstrip().startswith("#"):
+                    if not re.match(r"\d+\s", line.lstrip()) or not stream.readline():
                         raise ValueError("images.txt must pair each image pose with a POINTS2D row")
                     count += 1
             return count
@@ -62,22 +63,22 @@ def main():
     if args.mesh:
         commands.append(("ReconstructMesh", ["-i", "dense.mvs", "-p", "dense.ply", "-o", "reference.mvs",
                                              "--max-threads", str(args.threads)]))
-    for name, _ in commands:
-        tool = tools / name
-        if not args.dry_run and (not tool.is_file() or not os.access(tool, os.X_OK)):
-            parser.error(f"missing executable: {tool}")
+    executable_suffix = ".exe" if sys.platform == "win32" else ""
     plan = {
         "registered_images": count, "workspace": str(workspace), "output": str(output),
-        "commands": [[str(tools / name), *values] for name, values in commands],
+        "commands": [[str(tools / f"{name}{executable_suffix}"), *values] for name, values in commands],
     }
     if args.dry_run:
         print(json.dumps(plan, indent=2))
         return
+    for executable, *_ in plan["commands"]:
+        if not Path(executable).is_file() or not os.access(executable, os.X_OK):
+            parser.error(f"missing executable: {executable}")
     output.mkdir()
-    (output / "plan.json").write_text(json.dumps(plan, indent=2) + "\n")
+    (output / "plan.json").write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
     for name, command in zip((name for name, _ in commands), plan["commands"]):
         log_path = output / f"{name}.log"
-        with log_path.open("w") as log:
+        with log_path.open("wb") as log:
             try:
                 subprocess.run(command, check=True, cwd=output, timeout=args.timeout, stdin=subprocess.DEVNULL,
                                stdout=log, stderr=subprocess.STDOUT)
@@ -91,7 +92,7 @@ def main():
         parser.exit(1, f"OpenMVS finished without the expected outputs: {', '.join(missing)}\n")
     report = {"registered_images": count, "depth_files_saved": len(list(output.rglob("*.dmap"))),
               "artifacts": artifacts, "reference_frame": "source"}
-    (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+    (output / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"Reference output: {output / 'report.json'}")
 
 

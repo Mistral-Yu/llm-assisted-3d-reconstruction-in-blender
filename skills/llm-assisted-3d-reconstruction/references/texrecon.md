@@ -2,7 +2,7 @@
 
 Use this after the camera, geometry, UVs and authored PBR material are verified. Provide a reviewed local `texrecon` executable ([BSD-3-Clause upstream](https://github.com/nmoehrle/mvs-texturing)). Use Blender's background Python with NumPy and OpenImageIO. The helper gives texrecon a triangulated copy for projected-area view selection. It uses the face labels to choose a source view and checks the selected pixels against distinct masked fitting views. It retains the original `.blend` and its UVs.
 
-Pass the absolute path to your local executable with `--texrecon`.
+Pass the absolute path to your local executable with `--texrecon` (typically `texrecon.exe` on Windows). The helper copies prepared photos when symbolic links are unavailable, so allow space for the fitting images in the output directory.
 
 Use an existing non-overlapping 0–1 UV map for one target mesh. List genuine occluders in the saved scene, and supply a per-camera grayscale mask of the visible target surface (white is eligible). Exclude reflections, captured shadows and uncertain pixels when reviewing these masks. Use a prepared photo and camera per view. The default `--boundary-margin 2` insets the combined eligibility mask by two source pixels, including around foreground objects, holes and image edges. All four bilinear neighbors must pass. Use `--boundary-margin 0` for a comparable baseline, or adjust the inset for thin features and image resolution. Paths are relative to the manifest unless absolute.
 

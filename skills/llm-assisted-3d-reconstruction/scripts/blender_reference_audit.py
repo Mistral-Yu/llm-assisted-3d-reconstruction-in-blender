@@ -142,7 +142,7 @@ def main():
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
     if not bpy.app.background or not bpy.data.filepath:
         parser.error("open a saved scene in a disposable Blender background process")
-    with args.out.open("x") as output:
+    with args.out.open("x", encoding="utf-8") as output:
         result = audit(dict.fromkeys(args.asset), dict.fromkeys(args.reference))
         json.dump(result, output, indent=2)
         output.write("\n")

@@ -7,7 +7,7 @@ metadata:
 
 # LLM-Assisted 3D Reconstruction in Blender for Digital Preservation
 
-Start at the first unfinished stage. Build editable geometry and relightable materials. Keep raw scan, point-cloud and splat references out of production renders and export.
+Start at the first unfinished stage. Build editable geometry and relightable materials. Keep raw scan, point-cloud and splat references out of production renders and export. Use the [tool setup for macOS and Windows](references/platform-tools.md) when running the helpers.
 
 1. **Define the archive.** Identify the subject, configuration, deliverable and acceptance criteria. Before blockout, [collect complementary photographs and other evidence](references/evidence-and-cameras.md#gather-independent-evidence) for the required parts and surfaces. Use the primary photo to anchor framing. Separate fitting from reserved test views and [verify scale](references/evidence-and-cameras.md#verify-metric-scale) when real dimensions matter.
 2. **Prepare the views.** [Choose the camera and reference workflow](references/camera-registration.md#choose-the-camera-and-reference-workflow) for the photographs and camera data available. Verify registration before using pixel scores. Before relying on a supplied scan or a new dense reconstruction, [inspect scan quality by region and choose a production route](references/evidence-and-cameras.md#inspect-scan-quality-before-using-it).

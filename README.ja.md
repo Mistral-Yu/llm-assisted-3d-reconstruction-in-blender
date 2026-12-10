@@ -40,7 +40,7 @@
 
 角括弧内を埋め、ローカルファイルを扱えるCodexなどにプロンプトを貼り付けます。
 
-Blenderはバックグラウンドで起動できるものを使います。Counterサンプルと補助ツールの確認環境はBlender 5.3です。単独で実行するPython補助ツールにはPython 3.10以降と[依存パッケージ](skills/llm-assisted-3d-reconstruction/requirements.txt)が必要です。カメラ姿勢の推定やCOLMAPデータ形式の変換にはCOLMAPを、任意の深度生成やテクスチャ仕上げには必要に応じてOpenMVSやtexreconを追加します。
+Blenderはバックグラウンドで起動できるものを使います。Counterサンプルと補助ツールの確認環境はBlender 5.3です。単独で実行するPython補助ツールにはPython 3.10以降と[依存パッケージ](skills/llm-assisted-3d-reconstruction/requirements.txt)が必要です。カメラ姿勢の推定やCOLMAPデータ形式の変換にはCOLMAPを、任意の深度生成やテクスチャ仕上げには必要に応じてOpenMVSやtexreconを追加します。 macOS・Windowsでのコマンド実行は[環境別の手順](skills/llm-assisted-3d-reconstruction/references/platform-tools.md)。
 
 ### スキルを導入する
 

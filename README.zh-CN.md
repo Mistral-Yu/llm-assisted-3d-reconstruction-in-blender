@@ -40,7 +40,7 @@
 
 填写方括号中的内容，并将提示词粘贴到能够访问本地文件的 Codex 或其他智能体。
 
-Blender 需要能在后台启动。Counter 样例和辅助工具在 Blender 5.3 上验证。独立运行 Python 辅助工具需要 Python 3.10 或更高版本及[所列依赖](skills/llm-assisted-3d-reconstruction/requirements.txt)。需要估计相机位姿或转换 COLMAP 格式时再安装 COLMAP，使用可选的深度生成或纹理流程时再安装 OpenMVS 或 texrecon。
+Blender 需要能在后台启动。Counter 样例和辅助工具在 Blender 5.3 上验证。独立运行 Python 辅助工具需要 Python 3.10 或更高版本及[所列依赖](skills/llm-assisted-3d-reconstruction/requirements.txt)。需要估计相机位姿或转换 COLMAP 格式时再安装 COLMAP，使用可选的深度生成或纹理流程时再安装 OpenMVS 或 texrecon。 macOS 和 Windows 的命令行用法请参阅[平台说明](skills/llm-assisted-3d-reconstruction/references/platform-tools.md)。
 
 ### 安装技能
 

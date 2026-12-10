@@ -59,6 +59,8 @@ The helper applies the prepared crop and resize in the pinhole domain. Convert d
 
 ### Optional source-photo proposals on macOS
 
+On Windows, use the manual masks or segmentation model described above and supply the same reviewed PNG masks.
+
 With macOS 14+ and Swift, run these commands from a writable project directory. Set the skill directory path and use an orientation-baked photo in the evaluation pixel domain:
 
 ```sh

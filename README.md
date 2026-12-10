@@ -40,7 +40,7 @@ The index in `research/README.md` links to notes by subject, assembly, or area. 
 
 Copy a prompt into Codex or another agent that can work with local files. Fill in the bracketed values.
 
-Blender must be available in background mode. The Counter sample and helpers were checked with Blender 5.3. Use Python 3.10 or later with the [listed packages](skills/llm-assisted-3d-reconstruction/requirements.txt) for the standalone Python helpers. Add COLMAP when reconstructing camera poses or converting COLMAP models, and OpenMVS or texrecon for their optional workflows.
+Blender must be available in background mode. The Counter sample and helpers were checked with Blender 5.3. Use Python 3.10 or later with the [listed packages](skills/llm-assisted-3d-reconstruction/requirements.txt) for the standalone Python helpers. Add COLMAP when reconstructing camera poses or converting COLMAP models, and OpenMVS or texrecon for their optional workflows. See [tool setup for macOS and Windows](skills/llm-assisted-3d-reconstruction/references/platform-tools.md).
 
 ### Install the skill
 
