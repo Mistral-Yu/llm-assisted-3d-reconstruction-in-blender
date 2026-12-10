@@ -59,11 +59,13 @@ The helper applies the prepared crop and resize in the pinhole domain. Convert d
 
 ### Optional source-photo proposals on macOS
 
-With macOS 14+ and Swift, generate foreground instance masks locally. Run these commands from the skill directory, with an orientation-baked photo in the evaluation pixel domain:
+With macOS 14+ and Swift, run these commands from a writable project directory. Set the skill directory path and use an orientation-baked photo in the evaluation pixel domain:
 
 ```sh
-xcrun swiftc scripts/photo_instances.swift -o ./photo_instances
-./photo_instances photo/front.png proposals/front
+skill_dir=/path/to/llm-assisted-3d-reconstruction
+mkdir -p checks
+xcrun swiftc "$skill_dir/scripts/photo_instances.swift" -o checks/photo_instances
+checks/photo_instances photo/front.png proposals/front
 ```
 
 Pass an unused output directory. Each PGM contains a binary proposal at photo resolution. Inspect it on the original photo, assign a stable semantic ID, and refine or reject it before referencing it in `masks`. Instance numbers are local to each photo. A foreground model may identify a whole vehicle but miss a placemat or merge smaller components. Annotate such parts separately. Other platforms can supply reviewed masks from any segmentation model or manual annotation.
@@ -95,7 +97,7 @@ blender -b --disable-autoexec scene.blend --python-exit-code 1 -P scripts/blende
 python scripts/audit_parts.py audit.json --grid 4x3 --overlays review-overlays > scores.json
 ```
 
-- **Camera-set coverage.** Read `full_frame` and `by_role` for the mean across equally weighted scored views, P10, worst view and coverage. Compare scores from the same camera set and mask settings.
+- **Camera-set coverage.** Read `full_frame` and `by_role` for the mean across equally weighted scored views, P10, worst view and coverage. When no view has a supported SSIM window, the CLI still writes JSON and exits with status 1. Check the scored and expected counts for the required role, such as `test`, before evaluating thresholds.
 - **Individual frames.** Read `views[].ssim` to find the weak camera. Its `grid` gives pixel rectangles, SSIM and supported window counts from the same score map. Inspect a low-scoring rectangle in the paired photo and render. A grid is in image coordinates, so the same cell in different cameras can show different objects.
 - **Parts and surfaces.** When available, use photo-side masks for part-interior SSIM and visible silhouettes, and IDs for rendered surface error attribution. A low SSIM can come from illumination, material or framing. Verify shape using the silhouettes or geometric checks in a complementary view.
 

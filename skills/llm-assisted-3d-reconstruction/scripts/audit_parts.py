@@ -269,6 +269,8 @@ def main():
     except (KeyError, TypeError, ValueError, OSError) as exc:
         parser.exit(2, f"audit_parts: {exc}\n")
     print(json.dumps(result, indent=2, allow_nan=False))
+    if result["full_frame"]["scored_views"] == 0:
+        parser.exit(1, "audit_parts: no views have a supported SSIM window\n")
 
 
 if __name__ == "__main__":

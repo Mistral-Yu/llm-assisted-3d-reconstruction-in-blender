@@ -1,5 +1,6 @@
 import json
 from argparse import Namespace
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -146,6 +147,20 @@ class MultiViewAuditTest(unittest.TestCase):
         self.assertIsNone(row["parts"]["seat"]["iou"])
         self.assertIsNone(row["valid_mean_error"])
         self.assertEqual(row["window_centers"], 0)
+
+    def test_cli_reports_zero_scored_views_as_unsuccessful(self):
+        Image.new("L", (48, 36), 255).save(self.root / "exclude.png")
+        manifest = self.root / "audit.json"
+        command = [sys.executable, str(SKILL_SCRIPTS / "audit_parts.py"), str(manifest)]
+        unscored = dict(self.view, image_exclude="exclude.png")
+        for views, expected_count in (([unscored], 0), ([unscored, dict(self.view, id="b")], 1)):
+            with self.subTest(scored_views=expected_count):
+                manifest.write_text(json.dumps(dict(parts=self.parts, views=views)))
+                result = subprocess.run(command, capture_output=True, text=True, check=False)
+                self.assertEqual(result.returncode, int(expected_count == 0))
+                self.assertEqual(json.loads(result.stdout)["full_frame"]["scored_views"], expected_count)
+                if expected_count == 0:
+                    self.assertIn("no views have a supported SSIM window", result.stderr)
 
     def test_duplicate_angles_and_holdout_roles(self):
         views = [dict(self.view, id=n, group="near") for n in ("a", "b", "c")]

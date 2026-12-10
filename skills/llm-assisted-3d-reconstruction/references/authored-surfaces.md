@@ -18,11 +18,9 @@ Identify the material and the surface features visible in the references. Set th
 
 ## Author texture details from multiple views
 
-Keep an editable base material per part. Decide which visible cues belong to geometry, base color, roughness, transmission or relief. Use procedural patterns, painting or decals to build the base. Use repeatable features in registered photos to place grain, wear, markings or mottling on that base.
+Compare the same surface locations across complementary fitting photos. Look for persistent grain, wear and markings. Changes with viewpoint or illumination help identify reflections and shadows. If exposure makes this ambiguous, compare normalized observations or a render with matched camera and lighting.
 
-1. **Register the detail to the surface.** Sample complementary fitting photographs at the same points in the authored UV or on a verified surface plane. Use reviewed masks, forward visibility and view angle. Reject occlusions, grazing or poorly resolved samples, motion, glare and clipped or deeply shadowed pixels. Keep reserved test images out of the source set.
-2. **Separate repeatable detail from capture appearance.** Compare samples after a justified exposure correction or local normalization. A rendered baseline with the same camera and lighting can help locate residual detail. Remove broad shading only when the evidence supports that interpretation. Use support counts and a robust statistic such as the median to retain markings or pigment changes consistent across views. Keep a mask of accepted texels and leave gaps or conflicts on the authored base.
-3. **Apply separate material channels.** Blend stable local color or markings into base color or a decal. Use supported wear and fine relief to guide independently editable roughness and bump controls. Treat these as authored estimates when calibrated material measurements are unavailable. Check seams, unsupported areas and the response to changed light from another view.
+Recreate the supported detail with painted or procedural textures and authored decals. Put markings and pigment in base color, and keep supported wear or relief editable in roughness and bump. Check the material under changed light and from another view. Apply photo pixels only in the [optional projection step](#recover-detail-with-multi-view-projection).
 
 ## Recover detail with multi-view projection
 

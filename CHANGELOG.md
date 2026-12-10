@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Clarified setup, the research handoff, and the stage for optional photo projection. Added the tested CPU COLMAP flags and the pinhole export steps for Blender track checks.
+- Multiview audit writes a diagnostic JSON report and exits nonzero when no views can be scored. OpenMVS planning works before the output parent is created, and the 3DGS PLY inspector runs on Python 3.10.
+- Clarified licensing of the project-authored Counter assets and corrected the UV and progression figures.
+
 ## 0.1.0
 
 First release of **LLM-Assisted 3D Reconstruction in Blender for Digital Preservation**.

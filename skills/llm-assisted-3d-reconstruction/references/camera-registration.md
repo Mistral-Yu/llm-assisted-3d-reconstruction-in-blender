@@ -39,6 +39,18 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/
 
 Add the same `--world-frame` used for the scene when needed. The saved point cloud is visible in the viewport and hidden from renders. Exclude its collection when exporting the production asset. For distorted original tracks, use a matching producer-undistorted COLMAP workspace or supply verified image coordinates in the prepared image with `--observations`. For other cloud formats, import them into the same working frame and use matching landmarks in the Blender report. If there are no track correspondences, record the limits of a visual alignment check.
 
+For a sparse COLMAP model with lens distortion, create a matching pinhole workspace. Run from the project directory and use the selected sparse component in place of `alignment/sparse/0`:
+
+```sh
+colmap image_undistorter --image_path images --input_path alignment/sparse/0 \
+  --output_path alignment/undistorted --output_type COLMAP
+mkdir -p alignment/pinhole-text
+colmap model_converter --input_path alignment/undistorted/sparse \
+  --output_path alignment/pinhole-text --output_type TXT
+```
+
+Prepare the views using the images under `alignment/undistorted/images/` and use `alignment/pinhole-text` for the camera calibration, tracks and points. For viewport inspection, assign the prepared photo to the matching Blender camera’s [Background Images](https://docs.blender.org/manual/en/latest/render/cameras.html#background-images), fit it to the camera frame, and adjust foreground opacity when comparing it with the mesh or points.
+
 For dense depth or a reconstruction mesh, use the [optional MVS reference workflow](mvs-reference.md) to inspect its supported geometry or compare it with the authored model.
 
 ## Prepare a view

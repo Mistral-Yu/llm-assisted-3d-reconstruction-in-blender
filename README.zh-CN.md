@@ -1,12 +1,12 @@
 <h1 align="center">LLM-Assisted 3D Reconstruction in Blender for Digital Preservation</h1>
 
-<p align="center">使用 Codex 和 Blender 从照片重建可编辑的 3D 场景，并从多个视角核对结果。</p>
+<p align="center">借助 Codex 和 Blender，根据照片和扫描资料重建实物与场景，并将其保存为可编辑的 3D 档案。</p>
 
 <p align="center"><a href="#重建案例">重建案例</a> · <a href="#快速开始">快速开始</a> · <a href="#流程指南">工作流程</a> · <a href="#3d-重建基准测试">基准测试</a> · <a href="#引用与参考资料">参考资料</a></p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <strong>简体中文</strong></p>
 
-<p align="center"><a href="CHANGELOG.md#010"><strong>v0.1.0</strong> · 发行说明</a> · <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#010"><img src="docs/images/release-notes.png" alt="v0.1.0 发行说明" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
 
 ## 项目目的
 
@@ -16,24 +16,31 @@
 
 ## 重建案例
 
-**Counter** 使用 [Mip-NeRF 360 的配准照片](https://jonbarron.info/mipnerf360/) 重建厨房全景，覆盖岛台、水槽、灶具、凸窗和用餐区。 [制作案例、可编辑 Blender 样例与资料](docs/examples/counter/README.md)
+**Counter** 使用 [Mip-NeRF 360 的配准照片](https://jonbarron.info/mipnerf360/) 重建厨房全景，覆盖岛台、水槽、灶具、凸窗和用餐区。 [重建结果与可编辑的 Blender 样例](docs/examples/counter/README.md)
 
 [![从四个方向对比 Counter 厨房，左侧是原始照片，右侧是最终 Blender 渲染](docs/examples/counter/counter-photo-final.jpg)](docs/examples/counter/counter-photo-final.jpg)
 
-[材质与线框](docs/examples/counter/README.md#materials-and-wireframes) · [全景与剖视图](docs/examples/counter/README.md#room-overview) · [建模过程](docs/examples/counter/README.md#modeling-progression) · [照片来源](NOTICE.md#counter-example)
+[材质与线框](docs/examples/counter/README.md#materials-and-wireframes) · [全景与剖视图](docs/examples/counter/README.md#room-overview) · [照片来源](NOTICE.md#counter-example)
 
 ## 可以做什么
 
 | 任务 | 技能提供的流程 |
 | --- | --- |
-| 调研对象和设计资料 | 让 Codex 等智能体联网查找补充照片、型号、不同版本及厂商资料和图纸。将来源链接与推断的尺寸、材质记录在 `research/` 中。 |
 | 根据互补的参考照片重建 | 收集不同角度的照片，并从多个视角拟合场景及部件。可使用已配准相机、点云、MVS 深度和 3DGS 作为参考。 |
 | 制作可编辑的数字档案 | 先搭建主要形体，再细化 UV 和材质。检查保存后的 Blender 场景能否继续编辑，以及移除参考几何体后能否渲染。 |
 | 与原照片核对 | 从多个配准视角核对照片和渲染图。有蒙版时，也可检查部件轮廓。 |
 
+## 对象调研与记录
+
+使用该技能时，智能体会查找其他角度的照片，辨认型号及其版本，并查阅相关图纸和说明书。在重建过程中，它会分别记录观察结果、对尺寸或材质的推断，以及这些发现如何影响模型。
+
+`research/README.md` 是索引，链接到按对象、组件或区域整理的笔记。笔记直接链接到相关照片或资料页面，方便读者核查。 [调研指南](skills/llm-assisted-3d-reconstruction/references/evidence-and-cameras.md#gather-independent-evidence)
+
 ## 快速开始
 
 填写方括号中的内容，并将提示词粘贴到能够访问本地文件的 Codex 或其他智能体。
+
+Blender 需要能在后台启动。Counter 样例和辅助工具在 Blender 5.3 上验证。独立运行 Python 辅助工具需要 Python 3.10 或更高版本及[所列依赖](skills/llm-assisted-3d-reconstruction/requirements.txt)。需要估计相机位姿或转换 COLMAP 格式时再安装 COLMAP，使用可选的深度生成或纹理流程时再安装 OpenMVS 或 texrecon。
 
 ### 安装技能
 
@@ -172,7 +179,7 @@ flowchart TD
     classify --> uv
     uv --> materials
     materials --> lights
-    lights --> texture["从已配准视角提取反复可见的纹理细节"]
+    lights --> texture["重现多个制作视角都能确认的表面细节"]
     texture --> relight
     relight -->|响应已核对| finish
     relight -->|调整实际起作用的材质或灯光| materials
@@ -182,7 +189,7 @@ flowchart TD
 ```
 
 - 分别判断形体、微小起伏、颜色和照明。识别金属、非金属及透光部件，参考照片中的高光与边缘调整粗糙度和其他材质属性。
-- 以可编辑材质为基础。比较多个制作视角在同一 UV 位置的样本，利用曝光归一化或同条件渲染的差异提取稳定的色斑、磨损和纹理。颜色、粗糙度和凹凸保持独立可调。
+- 以可编辑材质为基础。对照多个制作视角中的同一表面位置，参考曝光归一化后的照片或同条件渲染，通过绘制或程序化方式重现色差、磨损和纹理。颜色、粗糙度和凹凸保持独立可调。
 - 使用自制材质进入第 4 节的照片对照。可选的照片投影条件见第 5 节的收尾环节。
 
 [表面与照明](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md) · [UV 展开](skills/llm-assisted-3d-reconstruction/references/mesh-and-mapping.md) · [从多视角制作纹理细节](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#author-texture-details-from-multiple-views)
@@ -261,7 +268,7 @@ flowchart TD
 ```
 
 - 确认用于交付的网格和材质可以编辑。对于扫描、点云或 3DGS 参考，可额外检查移除参考数据后，求值后的几何体和实例是否改变。
-- 提供代表视角的照片、渲染图和线框图，并在需要时附上细节图。记录证据链接、重要指标、已达成的标准和剩余差异，标明估计尺寸与未能观察到的表面。
+- 提供代表视角的渲染图和线框图，在允许共享时附上源照片，并在需要时附上细节图。记录可访问的证据链接、重要指标、已达成的标准和剩余差异，标明估计尺寸与未能观察到的表面。
 - 核对几何体、相机、UV 和自制材质后，可使用已配准的制作照片做局部投影。可靠的 MVS 深度可用于检查遮挡，也可以从带纹理的 MVS 参考网格中提取局部。只将一致的区域混合到可编辑的 UV，再换视角和光照检查。
 - 固定交付版本后再使用预留视角做最终检查。如果这些照片已参与来源相机或扫描的估计，在报告中记录这一依赖关系。
 
@@ -283,7 +290,7 @@ flowchart TD
 
 ## 许可证
 
-本项目的代码和文档采用 [MIT 许可证](LICENSE)。Counter 附件和外部资料见[来源与许可说明](NOTICE.md)。
+本项目原创的代码、文档及 Counter Blender 样例等素材采用 [MIT 许可证](LICENSE)。对比图中所用照片等第三方素材见[来源与许可说明](NOTICE.md)。
 
 ## 引用与参考资料
 
@@ -299,4 +306,3 @@ flowchart TD
 - 相机、特征点和深度资料参见 [COLMAP 模型格式](https://colmap.github.io/format.html) 和 [稠密重建流程](https://colmap.github.io/tutorial.html#dense-reconstruction)。可选的 MVS 重建和贴图视角选择参见 [OpenMVS](https://github.com/cdcseacave/openMVS/wiki/Usage) 与 [MVS-Texturing / texrecon](https://github.com/nmoehrle/mvs-texturing)。
 - 可编辑几何体、材质与植被参见 Blender Studio 的 [建模指南](https://studio.blender.org/tools/pipeline-overview/asset-creation/modeling)、[着色指南](https://studio.blender.org/tools/pipeline-overview/asset-creation/shading) 和 [Tree Generator](https://studio.blender.org/training/geometry-nodes-from-scratch/example-tree-generator/)。区分灌木与草坪的做法参见 [基于 3DGS 的 Garden 重建](https://github.com/gokayfem/gaussian-splat-to-blender-nodes/blob/main/prompts/garden/README.md)，材质约定参见 [OpenPBR](https://academysoftwarefoundation.github.io/OpenPBR/)。
 - 资产交换和纹理交付参见 [glTF 2.0 规范](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html)、[Blender glTF 导出](https://docs.blender.org/manual/en/5.1/addons/import_export/scene_gltf2.html) 和 [Khronos KTX2 指南](https://github.com/KhronosGroup/3D-Formats-Guidelines/blob/main/KTXArtistGuide.md)。实例布局和渲染参见 [Three.js InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) 和 [UE5 Electric Dreams PCG 实例](https://dev.epicgames.com/documentation/unreal-engine/procedural-content-generation-in-electric-dreams)。
-- 厨房场景专用的摄影、建模和验证资料见 [Counter 资料索引](docs/examples/counter/README.md#source-index)。

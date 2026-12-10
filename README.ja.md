@@ -1,12 +1,12 @@
 <h1 align="center">LLM-Assisted 3D Reconstruction in Blender for Digital Preservation</h1>
 
-<p align="center">CodexとBlenderで、写真から編集可能な3Dシーンを作り、複数の視点で照合するスキルです。</p>
+<p align="center">写真やスキャンをもとに、CodexとBlenderで実物や空間を再構築し、編集できる3D記録として残します。</p>
 
 <p align="center"><a href="#制作事例">制作事例</a> · <a href="#はじめ方">はじめ方</a> · <a href="#工程別ガイド">ワークフロー</a> · <a href="#3d再構築ベンチマーク">ベンチマーク</a> · <a href="#引用参考資料">参考資料</a></p>
 
 <p align="center"><a href="README.md">English</a> · <strong>日本語</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#010"><strong>v0.1.0</strong> · リリースノート</a> · <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#010"><img src="docs/images/release-notes.png" alt="v0.1.0のリリースノート" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
 
 ## プロジェクトの目的
 
@@ -16,24 +16,31 @@
 
 ## 制作事例
 
-**Counter** は、[Mip-NeRF 360の登録写真](https://jonbarron.info/mipnerf360/)から、島・シンク・コンロ・出窓・ダイニングまでキッチン全体を再構築した事例です。 [制作事例・編集用Blenderサンプル・資料一覧](docs/examples/counter/README.md)
+**Counter** は、[Mip-NeRF 360の登録写真](https://jonbarron.info/mipnerf360/)から、島・シンク・コンロ・出窓・ダイニングまでキッチン全体を再構築した事例です。 [制作結果と編集用Blenderサンプル](docs/examples/counter/README.md)
 
 [![Counterのキッチンを異なる4方向から比較。左が元写真、右が最終Blenderレンダー](docs/examples/counter/counter-photo-final.jpg)](docs/examples/counter/counter-photo-final.jpg)
 
-[材質・ワイヤーフレーム](docs/examples/counter/README.md#materials-and-wireframes) · [全景と断面](docs/examples/counter/README.md#room-overview) · [制作の変遷](docs/examples/counter/README.md#modeling-progression) · [写真の出典](NOTICE.md#counter-example)
+[材質・ワイヤーフレーム](docs/examples/counter/README.md#materials-and-wireframes) · [全景と断面](docs/examples/counter/README.md#room-overview) · [写真の出典](NOTICE.md#counter-example)
 
 ## できること
 
 | 作業 | スキルの内容 |
 | --- | --- |
-| 被写体と設計資料を調べる | Codexなどに、別角度の写真、型番や仕様違い、メーカー資料や図面をネットで探させます。出典URLと、寸法・材質の推定を `research/` に残します。 |
 | 複数の参照写真から再構築 | 角度の異なる資料を集め、空間と部品を複数視点で合わせます。必要に応じて登録カメラ、点群、MVS深度、3DGSを参照します。 |
 | 編集できるアーカイブを制作 | 大まかな形状から作り、UVと材質を詰めます。保存したBlenderシーンで編集できることと、参照用の形状を外した状態でレンダリングできることを確認します。 |
 | 写真と照合 | 登録写真とレンダーを複数視点で照合します。マスクがあれば部品の輪郭も確認できます。 |
 
+## 被写体の調査と記録
+
+スキルを使うと、エージェントは別角度の写真を探し、型番や仕様違いを調べ、関連する図面や説明書を確認します。制作中は、観察できたこと、寸法や材質の推定、その結果をモデルにどう反映したかを記録します。
+
+`research/README.md` を索引にして、被写体・部品・エリアごとのノートをまとめます。根拠をたどれるよう、該当する写真や資料のページに直接リンクします。[調査ガイド](skills/llm-assisted-3d-reconstruction/references/evidence-and-cameras.md#gather-independent-evidence)
+
 ## はじめ方
 
 角括弧内を埋め、ローカルファイルを扱えるCodexなどにプロンプトを貼り付けます。
+
+Blenderはバックグラウンドで起動できるものを使います。Counterサンプルと補助ツールの確認環境はBlender 5.3です。単独で実行するPython補助ツールにはPython 3.10以降と[依存パッケージ](skills/llm-assisted-3d-reconstruction/requirements.txt)が必要です。カメラ姿勢の推定やCOLMAPデータ形式の変換にはCOLMAPを、任意の深度生成やテクスチャ仕上げには必要に応じてOpenMVSやtexreconを追加します。
 
 ### スキルを導入する
 
@@ -174,7 +181,7 @@ flowchart TD
     classify --> uv
     uv --> materials
     materials --> lights
-    lights --> texture["登録写真から再現する模様や摩耗を抽出"]
+    lights --> texture["複数の写真で確認できる模様や摩耗を描く"]
     texture --> relight
     relight -->|反応を確認| finish
     relight -->|反応を生む材質や照明を修正| materials
@@ -184,7 +191,7 @@ flowchart TD
 ```
 
 - 形状・微細な凹凸・色・照明を分けて考えます。金属、非金属、透過する素材を部位ごとに見分け、写真のハイライトや輪郭から粗さや材質の反応を詰めます。
-- 編集できる材質を土台にします。複数の制作写真を同じUV位置で照合し、露出を補正した画像や条件をそろえたレンダーとの差から、繰り返し見える色むら・摩耗・木目などを拾います。色、粗さ、凹凸は独立に調整できる形で残します。
+- 編集できる材質を土台にします。複数の制作写真で同じ表面を見比べ、露出を補正した画像や条件をそろえたレンダーを参考に、色むら・摩耗・木目などを手描きやノードで作ります。色、粗さ、凹凸は独立に調整できる形で残します。
 - 自前の材質で4章の写真照合に進みます。写真投影を使う条件は、5章の任意の仕上げにまとめています。
 
 [材質と照明](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md) · [UV展開](skills/llm-assisted-3d-reconstruction/references/mesh-and-mapping.md) · [複数視点からのテクスチャ制作](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#author-texture-details-from-multiple-views)
@@ -263,7 +270,7 @@ flowchart TD
 ```
 
 - 本番メッシュと材質を編集できることを確認します。スキャン・点群・3DGSを参照した場合は、参照を外しても評価後の形状やインスタンスに差が生じないかを確認できます。
-- 代表視点の写真・完成レンダー・ワイヤーフレームを揃え、細部は必要に応じて拡大します。資料へのリンク、達成基準と計測値、推定の寸法や未確認の面、残った差を記録します。
+- 代表視点の完成レンダーとワイヤーフレームを揃え、共有できる場合は元写真も添えます。細部は必要に応じて拡大し、参照可能な資料へのリンク、達成基準と計測値、推定の寸法や未確認の面、残った差を記録します。
 - 形状・カメラ・UV・自前材質を確認してから、登録済みの制作写真を局所的に投影します。信頼できるMVS深度で見え方を検証したり、MVS由来のテクスチャから一部を取り出したりできます。一致する箇所だけ編集用UVに重ね、別視点と再照明で確認します。
 - 最終検品用に取っておいた視点は採用版を固定してから使います。元のカメラやスキャンの推定にその写真が使われていた場合は、検品結果にその関係を記録します。
 
@@ -286,7 +293,7 @@ $llm-assisted-3d-reconstruction を使い、各モデルで [課題一覧] を
 
 ## ライセンス
 
-本プロジェクトのコードと文書は [MIT](LICENSE) です。Counterの添付データと外部資料については [出典・ライセンス注記](NOTICE.md) を参照してください。
+本プロジェクトが制作したコード、文書、CounterのBlenderサンプルなどの素材は [MIT](LICENSE) です。比較画像に使った元写真などの条件は [出典・ライセンス注記](NOTICE.md) を参照してください。
 
 ## 引用・参考資料
 
@@ -302,4 +309,3 @@ $llm-assisted-3d-reconstruction を使い、各モデルで [課題一覧] を
 - カメラ・観測点・深度は [COLMAPのモデル形式](https://colmap.github.io/format.html) と [密な再構成の手順](https://colmap.github.io/tutorial.html#dense-reconstruction)。任意のMVS処理やテクスチャの視点選択は [OpenMVS](https://github.com/cdcseacave/openMVS/wiki/Usage) と [MVS-Texturing / texrecon](https://github.com/nmoehrle/mvs-texturing)。
 - 編集できる形状・材質・植生はBlender Studioの [モデリング](https://studio.blender.org/tools/pipeline-overview/asset-creation/modeling)、[シェーディング](https://studio.blender.org/tools/pipeline-overview/asset-creation/shading)、[Tree Generator](https://studio.blender.org/training/geometry-nodes-from-scratch/example-tree-generator/)。低木と芝を分ける設計は [3DGSからのGarden再構築例](https://github.com/gokayfem/gaussian-splat-to-blender-nodes/blob/main/prompts/garden/README.md)、材質の規約は [OpenPBR](https://academysoftwarefoundation.github.io/OpenPBR/)。
 - アセットの移植とテクスチャ配布は [glTF 2.0仕様](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html)、[BlenderのglTF書き出し](https://docs.blender.org/manual/en/5.1/addons/import_export/scene_gltf2.html)、[KhronosのKTX2ガイド](https://github.com/KhronosGroup/3D-Formats-Guidelines/blob/main/KTXArtistGuide.md)。インスタンス配置と描画は [Three.js InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) と [UE5 Electric DreamsのPCG実例](https://dev.epicgames.com/documentation/unreal-engine/procedural-content-generation-in-electric-dreams)。
-- キッチン固有の撮影資料・造形・検品の出典は [Counter資料一覧](docs/examples/counter/README.md#source-index)。

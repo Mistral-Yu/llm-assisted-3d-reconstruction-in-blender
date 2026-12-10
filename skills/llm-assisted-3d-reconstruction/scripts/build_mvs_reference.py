@@ -41,8 +41,10 @@ def main():
     parser.add_argument("--dry-run", action="store_true", help="print the plan without writing or running OpenMVS")
     args = parser.parse_args()
     workspace, output, tools = args.workspace.resolve(), args.output.resolve(), args.openmvs_bin.resolve()
-    if not (workspace / "images").is_dir() or output.exists() or not output.parent.is_dir():
-        parser.error("need a rectified images directory and a new output under an existing parent")
+    if not (workspace / "images").is_dir() or output.exists():
+        parser.error("need a rectified images directory and a new output path")
+    if not args.dry_run and not output.parent.is_dir():
+        parser.error("create the output parent directory before running OpenMVS")
     if args.max_resolution < 64 or min(args.threads, args.timeout) < 1:
         parser.error("use positive threads and timeout and a maximum resolution of at least 64")
     try:
