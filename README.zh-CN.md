@@ -134,7 +134,9 @@ flowchart TD
     chapter2["2. 建立布局与<br/>可编辑几何体"] --> parts
     parts["整理部件、支撑关系和参考视角"]
     layout["确定场景轮廓和主要比例"]
-    blockout["搭建场景与部件的基本形体"]
+    scan_ready{"该区域的扫描表面是否可用？"}
+    scan_surface["简化并检查扫描表面"]
+    blockout["新建或重建部件"]
     multiview["用多个视角拟合布局与形体<br/>大型场景按区域补充视角"]
     shade["保存并重新打开当前版本<br/>用中性光渲染"]
     inspect["核对轮廓、深度与接触关系"]
@@ -143,7 +145,10 @@ flowchart TD
     topology["选择适合交付的拓扑"]
 
     parts --> layout
-    layout --> blockout
+    layout --> scan_ready
+    scan_ready -->|使用扫描表面| scan_surface
+    scan_ready -->|新建或重建| blockout
+    scan_surface --> multiview
     blockout --> multiview
     multiview --> shade
     shade --> inspect
@@ -156,6 +161,7 @@ flowchart TD
     class chapter2 chapter
 ```
 
+- 逐区域判断是否可简化并保留合格的扫描表面，在扫描证据不足的位置构建可编辑几何体。
 - 记录各部件的辨识特征、邻接关系和参考视角。如果多个已配准视角看到同一点，可估计三维位置，并记录估计的不确定性。
 - 选择能看清差异的视角，核对比例、开口、厚度、接缝和接触关系。有蒙版时，可比较部件的可见轮廓。侧视图和剖面可用于检查悬空、穿插和支撑。
 - 按交付目的选择拓扑，例如便于编辑的细分控制网格或符合面数预算的游戏网格。证据足以支持下一步时继续。后续发现结构差异时，再回到建模阶段。
@@ -241,7 +247,7 @@ flowchart TD
     patch["换视角和光照核对<br/>只保留一致的细节"]
     saved["保存可编辑的 .blend 文件"]
     reopen["重新打开并检查依赖路径"]
-    references["禁用参考几何体"]
+    references["使用已移除交付范围外参考的隔离副本"]
     reproduce["复现约定视角<br/>检查预留的最终验收视角"]
     dependencies["必要时检查参考数据依赖"]
     package["打包模型和纹理"]

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added a per-region choice between reducing qualified scan geometry and modeling unsupported areas. Included scan-derived production surfaces in part checks and clarified the reference-free render check for delivery.
+- Fixed MVS depth checks at the camera near plane. Added evaluated UVs to the reference dependency audit and excluded contradictory texels from photo patches. The texture helper now reports conflicts and writes a conflict mask when needed.
+
 - Clarified setup, the research handoff, and the stage for optional photo projection. Added the tested CPU COLMAP flags and the pinhole export steps for Blender track checks.
 - Multiview audit writes a diagnostic JSON report and exits nonzero when no views can be scored. OpenMVS planning works before the output parent is created, and the 3DGS PLY inspector runs on Python 3.10.
 - Clarified licensing of the project-authored Counter assets and corrected the UV and progression figures.

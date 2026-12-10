@@ -219,6 +219,7 @@ def bake(points, faces, uvs, labels, views, size, max_difference, min_angle):
     patch = np.zeros((size, size, 4), np.float32)
     occupied = np.zeros((size, size), bool)
     interiors = np.zeros_like(occupied)
+    conflicts = np.zeros_like(occupied)
     tolerance = max(float(np.linalg.norm(np.ptp(points, axis=0))) * 1e-6, 1e-8)
     min_cos = np.cos(np.deg2rad(65))
     angle_cos = np.cos(np.deg2rad(min_angle))
@@ -252,16 +253,21 @@ def bake(points, faces, uvs, labels, views, size, max_difference, min_angle):
         preferred = int(labels[face_id]) - 1
         color, direction = sample(views[preferred], xyz, normal / norm, bvh, min_cos, tolerance)
         verified = np.zeros(len(x), bool)
+        contradicted = np.zeros(len(x), bool)
         for i, view in enumerate(views):
             if i == preferred:
                 continue
             candidate, other_ray = sample(view, xyz, normal / norm, bvh, min_cos, tolerance)
             distinct = np.sum(direction * other_ray, axis=1) < angle_cos
-            close = np.max(np.abs(candidate - color), axis=1) <= max_difference
-            verified |= distinct & close
-        patch[y[verified], x[verified], :3] = color[verified]
-        patch[y[verified], x[verified], 3] = 1
-    return patch, int(occupied.sum())
+            difference = np.max(np.abs(candidate - color), axis=1)
+            comparable = distinct & np.isfinite(difference)
+            verified |= comparable & (difference <= max_difference)
+            contradicted |= comparable & (difference > max_difference)
+        accepted = verified & ~contradicted
+        patch[y[accepted], x[accepted], :3] = color[accepted]
+        patch[y[accepted], x[accepted], 3] = 1
+        conflicts[y[contradicted], x[contradicted]] = True
+    return patch, int(occupied.sum()), conflicts
 
 
 def main():
@@ -298,17 +304,22 @@ def main():
         manifest, args.manifest.resolve().parent, folder / "views", args.boundary_margin,
     )
     labels = select_views(args.texrecon, folder, points, faces, len(views), args.threads)
-    patch, covered = bake(points, faces, uvs, labels, views, args.size, args.max_color_difference, args.min_view_angle)
+    patch, covered, conflicts = bake(
+        points, faces, uvs, labels, views, args.size, args.max_color_difference, args.min_view_angle,
+    )
     accepted = int(patch[:, :, 3].sum())
+    conflict_count = int(conflicts.sum())
     save_png(folder / "patch.png", patch)
+    if conflict_count:
+        save_png(folder / "conflicts.png", conflicts[:, :, None])
     sources = [v[0]["name"] for v in views]
     (folder / "coverage.json").write_text(json.dumps({
         "target": names[0], "fitting_views": sources, "target_uv_pixels": covered,
         "boundary_margin_pixels": args.boundary_margin, "source_mask_coverage": mask_coverage,
-        "accepted_pixels": accepted, "target_triangles": len(uvs),
+        "accepted_pixels": accepted, "conflicting_pixels": conflict_count, "target_triangles": len(uvs),
         "recommended_view_per_triangle": [sources[int(n) - 1] if n else None for n in labels[:len(uvs)]],
     }, ensure_ascii=False, indent=2) + "\n")
-    print(f"{accepted} of {covered} target UV pixels passed agreement")
+    print(f"{accepted} of {covered} target UV pixels passed agreement; {conflict_count} had conflicts")
 
 
 if __name__ == "__main__":

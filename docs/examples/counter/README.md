@@ -2,7 +2,7 @@
 
 [![Four matching camera views, source photographs on the left and the final Blender renders on the right](counter-photo-final.jpg)](counter-photo-final.jpg)
 
-[Photo credits](../../../NOTICE.md#counter-example)
+[Counter photograph credits and CC BY 4.0 reuse terms](../../../NOTICE.md#counter-example)
 
 Open [the compact Blender scene](counter-geometry.blend) to inspect the final editable geometry and UVs. The sample was checked in Blender 5.3 and includes a neutral material and four survey cameras. The scene scale assumes a 0.90 m island height. [Full-room wireframe](counter-wire.jpg) · [UV checker](counter-uv.jpg) · [Results by camera](metrics.json)
 

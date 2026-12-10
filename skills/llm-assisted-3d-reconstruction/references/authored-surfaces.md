@@ -34,7 +34,7 @@ The optional [texrecon helper](texrecon.md) uses its face-level view choice and 
 
 ### Use an MVS texture reference
 
-When MVS adds reliable depth or coverage, [verify its depth and mesh](mvs-reference.md#choose-the-depth-source) in the same camera frame as the editable asset. Use depth for visibility checks, or generate a textured reference mesh with the registered fitting photos and a multi-view texturing tool such as [MVS-Texturing](https://github.com/nmoehrle/mvs-texturing) or [COLMAP mesh texturing](https://colmap.github.io/tutorial.html#dense-reconstruction).
+When MVS adds reliable depth or coverage, [verify the relevant region of its depth or mesh](evidence-and-cameras.md#inspect-scan-quality-before-using-it) in the same camera frame as the editable asset. Exclude weak or conflicting regions from texture transfer and depth-based occlusion checks. Use depth for visibility checks, or generate a textured reference mesh with the registered fitting photos and a multi-view texturing tool such as [MVS-Texturing](https://github.com/nmoehrle/mvs-texturing) or [COLMAP mesh texturing](https://colmap.github.io/tutorial.html#dense-reconstruction).
 
 For a textured reference mesh, transfer a selected region of its atlas into the matching authored UV by baking or reprojection. Before blending a patch, check surface correspondence, depth separation, facing direction, occlusion, and agreement in the registered source photos. Preserve holes and mismatches as unverified texture areas. Compare the patch in a different registered view and under changed lighting. Record the source views, part, mask, coverage and retained material channels.
 

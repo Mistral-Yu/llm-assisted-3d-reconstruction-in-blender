@@ -116,15 +116,19 @@ def cast_depth(tree, camera, intrinsics, xs, ys):
     center = pose.translation
     orientation = pose.to_3x3()
     axis = -orientation.col[2]
+    near, far = camera.data.clip_start, camera.data.clip_end
     depth = np.full((len(ys), len(xs)), np.nan, dtype=np.float32)
     for iy, y in enumerate(ys):
         for ix, x in enumerate(xs):
             ray = orientation @ Vector(((x + .5 - cx) / fx, (cy - y - .5) / fy, -1))
-            position, _, _, _ = tree.ray_cast(center, ray.normalized())
+            direction = ray.normalized()
+            axial_per_unit = direction.dot(axis)
+            # Clip planes are perpendicular to the camera axis, including off-axis pixels.
+            origin = center + direction * (near / axial_per_unit)
+            distance = (far - near) / axial_per_unit
+            position, _, _, _ = tree.ray_cast(origin, direction, distance)
             if position is not None:
-                axial_depth = (position - center).dot(axis)
-                if camera.data.clip_start <= axial_depth <= camera.data.clip_end:
-                    depth[iy, ix] = axial_depth
+                depth[iy, ix] = (position - center).dot(axis)
     return depth
 
 

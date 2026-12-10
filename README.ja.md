@@ -136,7 +136,9 @@ flowchart TD
     chapter2["2. 配置と<br/>編集可能な形状を作る"] --> parts
     parts["部品・支持関係・根拠視点を整理"]
     layout["空間の外形・主要な比率を合わせる"]
-    blockout["空間と部品の概形を作る"]
+    scan_ready{"この領域のスキャン表面は使えるか"}
+    scan_surface["スキャン表面を軽量化して確認"]
+    blockout["部品を作る・作り直す"]
     multiview["複数の視点で配置と形状を合わせる<br/>大きなシーンは領域ごとに確認"]
     shade["変更版を保存・再読込<br/>中立条件でレンダー"]
     inspect["輪郭・奥行き・接地を照合"]
@@ -145,7 +147,10 @@ flowchart TD
     topology["納品用途に合うトポロジーを選ぶ"]
 
     parts --> layout
-    layout --> blockout
+    layout --> scan_ready
+    scan_ready -->|スキャン表面を使う| scan_surface
+    scan_ready -->|作る・作り直す| blockout
+    scan_surface --> multiview
     blockout --> multiview
     multiview --> shade
     shade --> inspect
@@ -158,6 +163,7 @@ flowchart TD
     class chapter2 chapter
 ```
 
+- 領域ごとに、品質を確認できたスキャン表面を軽量化して使うか、根拠が不足する箇所を編集可能な形状として作ります。
 - 部品ごとに見分ける特徴、隣の部品との関係、確認した視点を記録します。登録済みの複数視点で同じ箇所を観測できれば、3D位置の初期値に使えます。位置の推定には不確かさも残します。
 - 比率、開口、厚み、接合部、接地を、違いが見える角度から確認します。マスクがあれば部品の可視輪郭を比較し、側面や断面から浮き・めり込み・支持関係を確認します。
 - 編集用の制御メッシュやゲーム向けの三角形数など、用途に応じてトポロジーを選びます。次に検品する内容に対して形状の根拠が十分なら先へ進み、後の照合で構造の差が判明したら造形へ戻ります。
@@ -243,7 +249,7 @@ flowchart TD
     patch["別視点・再照明で照合<br/>整合する箇所だけ採用"]
     saved["編集用の.blendを保存"]
     reopen["再読込して依存ファイルを確認"]
-    references["参照用の形状を無効化"]
+    references["納品対象外の参照を除いたコピーを使う"]
     reproduce["合意した視点で再現<br/>確保した最終検品視点も確認"]
     dependencies["必要なら参照依存性を監査"]
     package["モデルとテクスチャをまとめる"]

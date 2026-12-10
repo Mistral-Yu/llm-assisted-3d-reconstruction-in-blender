@@ -136,7 +136,9 @@ flowchart TD
     chapter2["2. Scene layout<br/> and editable geometry"] --> parts
     parts["Inventory major parts and their supports"]
     layout["Build the scene shell and set proportions"]
-    blockout["Block out the scene and parts"]
+    scan_ready{"Qualified scan surface for this region?"}
+    scan_surface["Reduce and check the scan surface"]
+    blockout["Block out or rebuild the parts"]
     multiview["Fit the layout across several views<br/>Add local coverage for large scenes"]
     shade["Save and reopen the current form<br/>Render under neutral light"]
     inspect["Check silhouettes, depth, and contacts"]
@@ -145,7 +147,10 @@ flowchart TD
     topology["Choose topology for delivery"]
 
     parts --> layout
-    layout --> blockout
+    layout --> scan_ready
+    scan_ready -->|Use scan surface| scan_surface
+    scan_ready -->|Build or rebuild| blockout
+    scan_surface --> multiview
     blockout --> multiview
     multiview --> shade
     shade --> inspect
@@ -158,6 +163,7 @@ flowchart TD
     class chapter2 chapter
 ```
 
+- For each region, retain and reduce qualified scan surfaces or build editable geometry where the scan lacks support.
 - For each part, record a visible feature, its relation to nearby parts, and the views supporting it. Use corresponding observations in registered views to estimate a location when useful. Keep the result provisional.
 - Check proportions, openings, thickness, joints, and contact from views that reveal them. Compare part outlines with masks when available. Use side or section views to check gaps, intersections, and support.
 - Choose topology for the purpose, such as editable subdivision controls or a game-ready triangle budget. Continue when the shape is supported well enough for the next decision. Reopen geometry decisions if later evidence changes them.
@@ -243,7 +249,7 @@ flowchart TD
     patch["Check another angle and lighting<br/>Keep only consistent detail"]
     saved["Save the editable .blend"]
     reopen["Reopen and check dependency paths"]
-    references["Disable reference geometry"]
+    references["Use an isolated copy with omitted references removed"]
     reproduce["Reproduce agreed views<br/>Check reserved views when available"]
     dependencies["Optional geometry dependency audit"]
     package["Package the model and textures"]

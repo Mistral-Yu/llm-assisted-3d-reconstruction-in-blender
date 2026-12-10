@@ -1,4 +1,4 @@
-"""Check evaluated Blender geometry before and after removing known references."""
+"""Check evaluated Blender geometry and UVs before and after removing known references."""
 
 import argparse
 import hashlib
@@ -17,10 +17,10 @@ def matrix_rows(matrix):
     return [list(row) for row in matrix]
 
 
-def mesh_signature(obj):
+def mesh_signature(obj, depsgraph):
     if obj.type in TRANSFORM_ONLY_TYPES:
         return None
-    mesh = obj.to_mesh()
+    mesh = obj.to_mesh(preserve_all_data_layers=True, depsgraph=depsgraph)
     if mesh is None:
         return None
     try:
@@ -34,8 +34,18 @@ def mesh_signature(obj):
             values = array(kind, [0]) * (len(items) * width)
             items.foreach_get(prop, values)
             digest.update(values)
+        uv_digest = hashlib.sha256()
+        uv_digest.update(json.dumps([
+            (layer.name, layer.active, layer.active_render, len(layer.uv))
+            for layer in mesh.uv_layers
+        ]).encode())
+        for layer in mesh.uv_layers:
+            coordinates = array("f", [0]) * (2 * len(layer.uv))
+            layer.uv.foreach_get("vector", coordinates)
+            uv_digest.update(coordinates)
         return {
-            "sha256": digest.hexdigest(), "vertices": len(mesh.vertices),
+            "sha256": digest.hexdigest(), "uv_sha256": uv_digest.hexdigest(),
+            "vertices": len(mesh.vertices),
             "faces": len(mesh.polygons),
             "materials": [material.name_full if material else None for material in mesh.materials],
         }
@@ -54,7 +64,7 @@ def snapshot(assets):
         if current is None:
             untested.append(obj.name_full)
             continue
-        mesh = mesh_signature(current)
+        mesh = mesh_signature(current, depsgraph)
         if mesh is None and obj.type not in TRANSFORM_ONLY_TYPES:
             untested.append(obj.name_full)
         objects[obj.name_full] = {"mesh": mesh, "matrix": matrix_rows(current.matrix_world)}
@@ -68,7 +78,7 @@ def snapshot(assets):
         obj = instance.object
         key = obj.as_pointer()
         if key not in cache:
-            cache[key] = mesh_signature(obj)
+            cache[key] = mesh_signature(obj, depsgraph)
         mesh = cache[key]
         if mesh is None and obj.type not in TRANSFORM_ONLY_TYPES:
             unsupported_instances.add(obj.name_full)
