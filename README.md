@@ -12,7 +12,7 @@
 
 A 3D archive gives people more ways to examine a subject. Registered photographs, scans, and an editable reconstruction let a reviewer change viewpoint, inspect a section, or compare parts in space. This can bring out joints, depth relationships, wear, or occluded features that are easy to miss when viewing photographs individually.
 
-This project uses Codex and Blender to reconstruct editable geometry and materials from photographs and available 3D evidence, then checks the result against corresponding views.
+This project uses Codex and Blender to reconstruct editable geometry and materials from photographs and available 3D evidence, then checks the result against corresponding views. As we reconstruct, we explore whether LLM assistance can lead to different observations from those people make when examining photographs and scans.
 
 ## Reconstructions
 
