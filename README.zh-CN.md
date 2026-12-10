@@ -45,7 +45,8 @@ Blender 需要能在后台启动。Counter 样例和辅助工具在 Blender 5.3 
 ### 安装技能
 
 ```text
-从 [GitHub 仓库地址或本地目录] 安装 llm-assisted-3d-reconstruction。
+从下面的 GitHub 仓库安装 llm-assisted-3d-reconstruction。
+https://github.com/Mistral-Yu/llm-assisted-3d-reconstruction-in-blender
 将仓库中的 skills/llm-assisted-3d-reconstruction 目录安装到智能体的技能目录，
 作用范围为 [当前项目 / 当前用户]。确认智能体可以识别该技能，
 并确认 Blender 可以在后台启动。仅为当前任务在隔离的项目环境中

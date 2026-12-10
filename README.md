@@ -45,8 +45,9 @@ Blender must be available in background mode. The Counter sample and helpers wer
 ### Install the skill
 
 ```text
-Install the llm-assisted-3d-reconstruction skill from [GitHub repository URL or
-local checkout]. Install the folder skills/llm-assisted-3d-reconstruction
+Install the llm-assisted-3d-reconstruction skill from this GitHub repository.
+https://github.com/Mistral-Yu/llm-assisted-3d-reconstruction-in-blender
+Install the folder skills/llm-assisted-3d-reconstruction
 into this agent's skill directory for [current project / my user account].
 Verify that the skill is discoverable and Blender can open in background mode.
 Set up only the dependencies needed for my workflow in an isolated project

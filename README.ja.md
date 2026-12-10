@@ -45,7 +45,8 @@ Blenderはバックグラウンドで起動できるものを使います。Coun
 ### スキルを導入する
 
 ```text
-[GitHubリポジトリのURLまたはローカルの場所] から llm-assisted-3d-reconstruction を導入して。
+次のGitHubリポジトリから llm-assisted-3d-reconstruction を導入して。
+https://github.com/Mistral-Yu/llm-assisted-3d-reconstruction-in-blender
 リポジトリ内の skills/llm-assisted-3d-reconstruction フォルダーを、
 [このプロジェクト／ユーザー全体] で使えるスキル置き場に配置して。
 スキルが認識され、Blenderをバックグラウンドで起動できるか確認して。
