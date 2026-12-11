@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <strong>日本語</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#020"><img src="docs/images/release-notes.png" alt="v0.2.0のリリースノート" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#021"><img src="docs/images/release-notes.png" alt="v0.2.1のリリースノート" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
 
 ## プロジェクトの目的
 
@@ -311,6 +311,7 @@ $llm-assisted-3d-reconstruction を使い、各モデルで [課題一覧] を
 - [Structure-from-Motion Revisited](https://openaccess.thecvf.com/content_cvpr_2016/papers/Schonberger_Structure-From-Motion_Revisited_CVPR_2016_paper.pdf) · Schönberger and Frahm, CVPR 2016. SfMによるカメラ登録。
 - [3D Gaussian Splatting for Real-Time Radiance Field Rendering](https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/) · Kerbl et al., SIGGRAPH 2023. 配置や遮蔽の確認に使う3DGSの手法。
 - [Image Quality Assessment: From Error Visibility to Structural Similarity](https://ece.uwaterloo.ca/~z70wang/publications/ssim.pdf) · Wang et al., IEEE TIP 2004. レンダー比較で用いる構造的類似度の原論文。
+- [Let There Be Color! Large-Scale Texturing of 3D Reconstructions](https://download.mmag.hrz.tu-darmstadt.de/media/FB20/GCC/paper/Waechter-2014-LTB.pdf) · Waechter, Moehrle and Goesele, ECCV 2014. 任意で使うMVS-Texturing / texreconの原論文。
 
 ### 制作手法とツール
 

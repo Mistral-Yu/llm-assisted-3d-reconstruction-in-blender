@@ -6,7 +6,7 @@
 
 <p align="center"><strong>English</strong> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#020"><img src="docs/images/release-notes.png" alt="Release notes for v0.2.0" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT license" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#021"><img src="docs/images/release-notes.png" alt="Release notes for v0.2.1" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT license" width="80" height="20"></a></p>
 
 ## Project purpose
 
@@ -313,6 +313,7 @@ timeouts, and elapsed time for every run.
 - [Structure-from-Motion Revisited](https://openaccess.thecvf.com/content_cvpr_2016/papers/Schonberger_Structure-From-Motion_Revisited_CVPR_2016_paper.pdf) · Schönberger and Frahm, CVPR 2016. Structure-from-motion and registered camera poses.
 - [3D Gaussian Splatting for Real-Time Radiance Field Rendering](https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/) · Kerbl et al., SIGGRAPH 2023. A method and reference representation for checking layout and occlusion.
 - [Image Quality Assessment: From Error Visibility to Structural Similarity](https://ece.uwaterloo.ca/~z70wang/publications/ssim.pdf) · Wang et al., IEEE TIP 2004. The structural similarity measure used in the render comparisons.
+- [Let There Be Color! Large-Scale Texturing of 3D Reconstructions](https://download.mmag.hrz.tu-darmstadt.de/media/FB20/GCC/paper/Waechter-2014-LTB.pdf) · Waechter, Moehrle and Goesele, ECCV 2014. The paper behind the optional MVS-Texturing / texrecon tool.
 
 ### Workflow and tools
 

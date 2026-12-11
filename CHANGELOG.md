@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- Keep research citations in the README references, including the AHa-3D inspiration and the original texrecon paper.
+- Align the skill's version metadata with the release version.
+- Add a bounded support-plane fitting helper with outlier rejection. Document checkpointing under memory pressure and how to report provisional blockouts.
+
 ## 0.2.0
 
 - Added support-plane checks before blockout and a part-review helper that suggests registered views and shows silhouette or depth discrepancies.

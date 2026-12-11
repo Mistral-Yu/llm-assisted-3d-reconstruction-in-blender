@@ -125,8 +125,6 @@ Open the part and view order in `review.json`. The helper ranks discrepancies us
 
 Each sheet uses the same padded pixel rectangle for the photo, the render and the missing/excess mask. Red indicates absent geometry and blue indicates excess in the rendered silhouette, subject to the mask and registration. For supported depth, a view may reference `review_depth` from [the MVS audit](mvs-reference.md#compare-against-an-editable-model) and a positive `depth_tolerance` in the same axial depth units. Supply matching camera, raster and working units. Paired depth samples inside the overlapping visible part are marked amber for the render nearer than the reference and violet for farther. Missing or invalid samples do not vote. The sheets guide inspection and do not change the score or release held-out views for fitting.
 
-Method inspiration: [AHa-3D: 3D-Based Feedback and Refinement Loop for Agentic Real2Sim](https://arxiv.org/abs/2612.15487), frame proposals and discrepancy overlays.
-
 ## Choose the next modeling change
 
 **Choose a change large enough for the goal.** When the whole-scene score stalls, compare the remaining SSIM gap with each region’s absolute error contribution on the fitting views. For example, raising 2% of a frame’s scored window centers from a mean SSIM of 0.50 to 1.00 adds 0.01 to the frame mean if the other centers stay fixed. Average the contributions across cameras with the same weights as the goal. A change in silhouette, shadow or reflection can affect centers outside that region. Inspect the wider footprint in a paired render. Keep a verified detail that matters to the brief, then spend the next iteration on a discrepancy large enough to affect the outstanding criterion.
