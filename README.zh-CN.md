@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <strong>简体中文</strong></p>
 
-<p align="center"><a href="CHANGELOG.md#022"><img src="docs/images/release-notes.png" alt="v0.2.2 发行说明" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#023"><img src="docs/images/release-notes.png" alt="v0.2.3 发行说明" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
 
 ## 项目目的
 
@@ -64,7 +64,10 @@ https://github.com/Mistral-Yu/llm-assisted-3d-reconstruction-in-blender
 用途为 [数字档案 / UE5 / Three.js]，输出到 [目标目录]。
 使用多个视角核对形状。有适用的未使用照片时，用于最终检查。
 交付 .blend、代表性渲染与线框、UV 检查和仍需推断的部位。
+请在 [时间上限] 内完成。在每轮对照照片、检查和修订后，保留已验证的最佳版本。
 ```
+
+更充足的时间可以让智能体多做几轮建模、渲染和照片对照，从而逐步贴近参考照片。改善幅度取决于参考照片的视角覆盖和当前版本仍存在的偏差。继续制作时，请指定已验证的最佳版本，以及下一轮要完善的部件或视角。
 
 ## 仓库结构
 

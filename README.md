@@ -6,7 +6,7 @@
 
 <p align="center"><strong>English</strong> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#022"><img src="docs/images/release-notes.png" alt="Release notes for v0.2.2" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT license" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#023"><img src="docs/images/release-notes.png" alt="Release notes for v0.2.3" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT license" width="80" height="20"></a></p>
 
 ## Project purpose
 
@@ -67,7 +67,11 @@ Reconstruct [subject and coverage] in Blender as an editable scene. Save it in
 unused views for final checks when available, verify scale when supported, and
 deliver the blend, representative render and wireframe views, UV checks and
 unresolved details.
+Work within [time budget]. Save the best verified version after each
+comparison and refinement pass.
 ```
+
+A longer work budget gives the agent room for more passes of modeling, rendering, and comparison with the photographs. The gains depend on the reference coverage and the remaining discrepancies. When resuming, start from the best verified version and name the parts or views to improve.
 
 ## Repository layout
 

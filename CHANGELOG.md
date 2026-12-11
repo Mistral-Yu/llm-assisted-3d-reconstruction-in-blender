@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.3
+
+- Import prepared camera bundles from RealityScan calibration CSV files and inspect mesh export sidecars for recorded units and transforms.
+- Align the end-to-end and chapter workflow diagrams with the skill's camera, modeling, and verification steps.
+- Add a work budget and checkpoint guidance to the three localized reconstruction prompts.
+- Document the macOS Vision dependency and the licenses of the separate Python packages used for silhouette comparison.
+
 ## 0.2.2
 
 - Prepare pinhole camera bundles and inspect sparse tracks without requiring SciPy. Report the dependency when lens rectification needs it.

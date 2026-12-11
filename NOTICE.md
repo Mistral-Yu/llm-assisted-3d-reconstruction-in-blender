@@ -20,6 +20,12 @@ Some renders in the comparison figures also incorporate material details adapted
 
 For the full photo set and camera data, use the authors’ dataset page. The photo-derived texture atlases, source scan and splat files, and full textured scene are outside this distribution.
 
+## Segmentation and silhouette metrics
+
+The project's MIT-licensed `photo_instances.swift` helper calls [Apple Vision](https://developer.apple.com/documentation/vision/vngenerateforegroundinstancemaskrequest) and uses Core Video on macOS. These system frameworks and Apple's foreground model are supplied by macOS under the [applicable Apple terms](https://www.apple.com/legal/sla/). The repository distributes the helper source and does not bundle Apple's framework binaries or model weights. Masks can also be prepared manually or with a separately installed segmentation tool under its own terms.
+
+The project's MIT-licensed `audit_parts.py` and `compare_views.py` implement silhouette IoU and contour distances, and compute SSIM as described in the [referenced paper](https://ece.uwaterloo.ca/~z70wang/publications/ssim.pdf). The tools use separately installed [NumPy](https://numpy.org/doc/stable/license.html), [SciPy](https://github.com/scipy/scipy/blob/main/LICENSE.txt), and [Pillow](https://github.com/python-pillow/Pillow/blob/main/LICENSE); their upstream licenses apply.
+
 ## External tools
 
 Install Blender, COLMAP, OpenMVS, MVS-Texturing, and the packages listed in the skill's requirements separately as needed. Their respective license terms apply. This distribution ships the project's helper scripts.

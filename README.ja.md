@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <strong>日本語</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#022"><img src="docs/images/release-notes.png" alt="v0.2.2のリリースノート" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#023"><img src="docs/images/release-notes.png" alt="v0.2.3のリリースノート" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
 
 ## プロジェクトの目的
 
@@ -66,7 +66,11 @@ $llm-assisted-3d-reconstruction を使って、[被写体と制作範囲] を
 複数視点で形状を合わせ、最終検品では役立つ未使用の写真があれば使って。
 .blend、代表のレンダーとワイヤーフレーム、UVの検品、
 推定が残る箇所をまとめて。
+作業時間は [制限時間]。写真との照合・修正を繰り返し、
+検品で最も写真に近かった版を残して。
 ```
+
+作業時間に余裕があると、モデル制作・レンダー・写真との照合を繰り返し、写真への一致を詰められます。改善幅は資料の視点や残っているズレによって変わります。続けて作業を頼む場合は、検品済みの最良版を指定し、次に詰めたい部位や視点を伝えてください。
 
 ## リポジトリの構成
 
