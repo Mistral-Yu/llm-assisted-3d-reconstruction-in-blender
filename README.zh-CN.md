@@ -76,18 +76,27 @@ https://github.com/Mistral-Yu/llm-assisted-3d-reconstruction-in-blender
 
 ```mermaid
 flowchart TD
-    photos["收集参考照片"] --> chapter1["1. 整理资料并校验相机"]
-    chapter1 --> chapter2["2. 建立布局与<br/>可编辑几何体"]
-    chapter2 --> chapter3["3. 细化 UV、材质和灯光"]
-    chapter3 --> chapter4["4. 比较渲染与照片<br/>并迭代"]
-    chapter4 -->|保存已验证的最佳版本| chapter5["5. 重新打开并交付"]
-    chapter4 -->|回到第 1–3 节修正并复查| chapter4
+    chapter1["1. 整理资料并校验相机"]
+    chapter2["2. 建立布局与<br/>可编辑几何体"]
+    chapter3["3. 细化 UV、材质和灯光"]
+    chapter4["4. 比较渲染与照片<br/>并迭代"]
+    chapter5["5. 重新打开并交付"]
+    cause{"需要复查哪个环节？"}
+
+    chapter1 --> chapter2
+    chapter2 --> chapter3
+    chapter3 --> chapter4
+    chapter4 -->|保留已验证的最佳版本| chapter5
+    chapter4 -->|有依据继续修正| cause
+    cause -->|资料或相机| chapter1
+    cause -->|形状或布局| chapter2
+    cause -->|表面或照明| chapter3
 
     classDef chapter stroke-width:2px
     class chapter1,chapter2,chapter3,chapter4,chapter5 chapter
 ```
 
-第 1 节可使用点云、深度或 3DGS 补充照片资料。第 4 节发现差异时，请回到第 1–3 节中相关的步骤修正，然后重新渲染并比对。
+从尚未完成的步骤开始。第 1 节可使用点云、深度或 3DGS 补充照片资料。第 4 节发现差异时，请回到第 1–3 节中相关的步骤修正，然后重新渲染并比对。
 
 智能体或审阅者选择参考资料与检查视角，判断差异的原因并决定是否采纳修改。输入条件充分时，可用工具计算重投影误差、图像相似度、轮廓重合度、边界和深度差异。
 
@@ -95,36 +104,47 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    chapter1["1. 整理资料并校验相机"] --> brief
-    brief["确定范围、成果和验收条件"]
-    inventory["收集互补角度和近景照片"]
-    cameras{"有哪些可用的相机信息？"}
-    import_cameras["准备照片并导入已配准相机"]
-    align["用稀疏 SfM 估计相机位姿"]
-    gaps["记录证据缺口和未验证视角"]
-    check{"相机配准是否准确？"}
-    roles["建模前分配制作和检查视角"]
-    repair["修正内参、裁剪或坐标系"]
+    chapter1["1. 整理资料并校验相机"]
+    brief["确定范围、交付物和验收标准"]
+    inventory["收集互补角度的照片与其他资料"]
+    route{"这个视角有哪些<br/>可用的相机依据？"}
+    sparse["尝试稀疏 SfM"]
+    manual["按地标或尺寸匹配 Blender 相机"]
+    prepare["准备并导入配套的照片与相机"]
+    import_fix["检查输入格式和运行环境<br/>重试或重新导出"]
+    registration{"投影与照片一致吗？"}
+    alignment_fix["复查镜头、裁剪、位姿或坐标"]
+    visual["用于目视参考<br/>记录未确认的部分"]
+    roles["区分拟合与复核视角<br/>预留适合的最终检验视角"]
 
+    chapter1 --> brief
     brief --> inventory
-    inventory --> cameras
-    cameras -->|已有配准| import_cameras
-    cameras -->|有重叠照片| align
-    align --> import_cameras
-    import_cameras --> check
-    check -->|已对齐| roles
-    check -->|检查输入| repair
-    repair -->|重新检查输入和照片覆盖| cameras
-    repair -->|无法配准| gaps
-    gaps --> roles
+    inventory --> route
+    route -->|已配准的相机| prepare
+    route -->|有共同特征与有效视差| sparse
+    route -->|有可用于匹配的地标或尺寸| manual
+    route -->|缺少可用的相机标定| visual
+    sparse -->|估计结果稳定| prepare
+    sparse -->|可用地标或尺寸手动匹配| manual
+    sparse -->|估计不稳定且缺少手动匹配依据| visual
+    manual --> registration
+    prepare -->|导入成功| registration
+    prepare -->|准备或导入失败| import_fix
+    import_fix -->|已修正条件| prepare
+    import_fix -->|仍无法导入| visual
+    registration -->|确认一致| roles
+    registration -->|存在偏差| alignment_fix
+    alignment_fix -->|按修正后的条件重新选择相机流程| route
+    alignment_fix -->|偏差无法解决| visual
+    visual --> roles
 
     classDef chapter stroke-width:2px
     class chapter1 chapter
 ```
 
 - 尽量收集同一对象、同一状态下不同角度的有效照片。先获得全景，再补充判断遮挡面、接触关系或材质所需的局部照片、图纸和尺寸。有实测尺寸时，用它确定尺度。
-- 将同一视角的照片、排除蒙版、内参、裁剪和 Blender 相机成组保存。有匹配点时检查重投影。如果拍摄覆盖充分，单独预留一些视角用于最终检查。
-- 稀疏点云可帮助检查对齐，MVS 深度适合有观测支撑的表面，3DGS 可辅助检查布局和遮挡。透明物、反光金属和移动的枝叶容易出现深度缺失或异常，需要对照照片确认。
+- 将同一视角的照片、排除蒙版、内参、裁剪和 Blender 相机成组保存。有匹配点或地标时检查重投影。未经验证的照片用于目视参考。如果拍摄覆盖充分，单独预留一些视角用于最终检查。
+- 稀疏点云可帮助检查对齐，MVS 深度适合有观测支撑的表面，3DGS 可辅助检查布局和遮挡。用这些资料确定布局前，从不同位置的已配准视角核对支撑面。透明物、反光金属和移动的枝叶容易出现深度缺失或异常，需要对照照片确认。
 
 [资料与实际尺度](skills/llm-assisted-3d-reconstruction/references/evidence-and-cameras.md) · [相机配准](skills/llm-assisted-3d-reconstruction/references/camera-registration.md) · [稀疏对齐](skills/llm-assisted-3d-reconstruction/references/sparse-alignment.md) · [MVS 深度](skills/llm-assisted-3d-reconstruction/references/mvs-reference.md) · [3DGS 参考](skills/llm-assisted-3d-reconstruction/references/splat-reference.md)
 
@@ -132,31 +152,39 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    chapter2["2. 建立布局与<br/>可编辑几何体"] --> parts
-    parts["整理部件、支撑关系和参考视角"]
-    layout["确定场景轮廓和主要比例"]
-    scan_ready{"该区域的扫描表面是否可用？"}
-    scan_surface["简化并检查扫描表面"]
-    blockout["新建或重建部件"]
-    multiview["用多个视角拟合布局与形体<br/>大型场景按区域补充视角"]
-    shade["保存并重新打开当前版本<br/>用中性光渲染"]
-    inspect["核对轮廓、深度与接触关系"]
-    decision{"形体依据是否充分？"}
-    refine["修正有差异的几何体"]
-    topology["选择适合交付的拓扑"]
+    chapter2["2. 建立布局与<br/>可编辑几何体"]
+    parts["梳理部件与支撑关系<br/>用三维资料定布局时校验支撑面"]
+    layout["搭建空间轮廓与主要比例"]
+    scan{"这一局部的扫描表面可用吗？"}
+    reduce["简化并对照原扫描表面"]
+    model["搭建或重建部件"]
+    fit["从互补视角调整布局与形状<br/>按需补充局部覆盖"]
+    inspect["保存并重新打开<br/>隐藏参考，在中性着色下检查形状"]
+    ready{"形状与接触是否足以<br/>支持下一步判断？"}
+    alignment{"该对照的配准是否可靠？"}
+    review_camera["回到第1章复查相机与配准"]
+    repair["修复或重建相关部件"]
+    gaps["查找有用的视角或尺寸<br/>把证据不足的形状标为暂定"]
+    topology["选择适合交付目标的拓扑"]
 
+    chapter2 --> parts
     parts --> layout
-    layout --> scan_ready
-    scan_ready -->|使用扫描表面| scan_surface
-    scan_ready -->|新建或重建| blockout
-    scan_surface --> multiview
-    blockout --> multiview
-    multiview --> shade
-    shade --> inspect
-    inspect --> decision
-    decision -->|修正差异| refine
-    refine --> shade
-    decision -->|证据充分| topology
+    layout --> scan
+    scan -->|有证据支持| reduce
+    scan -->|覆盖或质量不足| model
+    reduce --> fit
+    model --> fit
+    fit --> inspect
+    inspect --> ready
+    ready -->|形状与证据不符| alignment
+    alignment -->|配准需要修正| review_camera
+    review_camera --> inspect
+    alignment -->|差异来自几何形状| repair
+    repair --> fit
+    ready -->|证据不足| gaps
+    gaps -->|新证据能解决疑问| fit
+    gaps -->|在已验证的范围内推进| topology
+    ready -->|足以支持下一步| topology
 
     classDef chapter stroke-width:2px
     class chapter2 chapter
@@ -164,7 +192,7 @@ flowchart TD
 
 - 逐区域判断是否可简化并保留合格的扫描表面，在扫描证据不足的位置构建可编辑几何体。
 - 记录各部件的辨识特征、邻接关系和参考视角。如果多个已配准视角看到同一点，可估计三维位置，并记录估计的不确定性。
-- 选择能看清差异的视角，核对比例、开口、厚度、接缝和接触关系。有蒙版时，可比较部件的可见轮廓。侧视图和剖面可用于检查悬空、穿插和支撑。
+- 选择能看清差异的视角，核对比例、开口、厚度、接缝和接触关系。隐藏参考几何体和照片纹理，在中性着色下检查形状。有蒙版时，可比较部件的可见轮廓。侧视图和剖面可用于检查悬空、穿插和支撑。
 - 按交付目的选择拓扑，例如便于编辑的细分控制网格或符合面数预算的游戏网格。证据足以支持下一步时继续。后续发现结构差异时，再回到建模阶段。
 - 利用互补视角拟合场景轮廓、主要部件的轮廓、深度和接触关系。大型场景先保留概览，再按区域补齐缺少的视角和近景。搜集资料后仍无法确认的深度、尺寸和表面需要记录。
 - 如果能帮助判断形体，可以提前做小范围、可撤回的材质或灯光试验，再回到建模环节验证推测。
@@ -175,21 +203,28 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    chapter3["3. 细化 UV、材质和灯光"] --> classify
-    classify["判断各部件的材质类型"]
-    uv["布置 UV 并确定纹理尺度"]
-    materials["制作底色和表面响应"]
-    lights["估计拍摄时的照明"]
-    relight{"改变光照后响应合理吗？"}
-    finish["保留已检查的自制材质"]
+    chapter3["3. 细化 UV、材质和灯光"]
+    classify["按部件判断材质类别"]
+    mapping["选择并验证映射与纹理尺度<br/>按需展开 UV"]
+    materials["制作基础色与表面响应"]
+    texture["根据拟合视角重建稳定的纹理细节"]
+    light["估计并布置拍摄时的照明"]
+    relight{"改变照明后表面响应是否合理？"}
+    edit["修正相关的映射、材质、纹理或照明"]
+    shape["回到第2章复查形状<br/>复核受影响的映射"]
+    finish["保留通过检查的自制材质"]
 
-    classify --> uv
-    uv --> materials
-    materials --> lights
-    lights --> texture["重现多个制作视角都能确认的表面细节"]
-    texture --> relight
-    relight -->|响应已核对| finish
-    relight -->|调整实际起作用的材质或灯光| materials
+    chapter3 --> classify
+    classify --> mapping
+    mapping --> materials
+    materials --> texture
+    texture --> light
+    light --> relight
+    relight -->|响应通过验证| finish
+    relight -->|外观需要修正| edit
+    edit --> relight
+    relight -->|试验发现形状问题| shape
+    shape --> relight
 
     classDef chapter stroke-width:2px
     class chapter3 chapter
@@ -205,25 +240,36 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    chapter4["4. 比较渲染与照片<br/>并迭代"] --> baseline
-    baseline["让基准渲染与比较条件一致"]
-    compare["目视核对照片与渲染图<br/>已对齐视角可计量"]
-    cause{"差异的主要原因是什么？"}
-    setup["第 1 节<br/>检查相机配准或比较条件"]
-    edit["形状差异回到第 2 节<br/>外观差异回到第 3 节"]
-    rerender["按相同条件重新渲染候选版本"]
-    retest["与基准比较<br/>保留已验证的改进"]
-    record["保存已验证的最佳版本并进入第 5 节"]
+    chapter4["4. 比较渲染与照片并迭代"]
+    baseline["统一对照条件<br/>用已采纳版本建立基线"]
+    compare["目视对照照片与渲染<br/>对已验证配准的视角进行测量"]
+    decision{"当前证据支持什么决定？"}
+    investigate{"应该调整哪个环节？"}
+    setup["回到第1章复查相机与资料<br/>按需更新对照条件"]
+    edit["形状回到第2章<br/>外观回到第3章"]
+    render["在相同条件下渲染并对照候选版本"]
+    result{"有证据支持的特征是否保留<br/>且改善通过验证？"}
+    adopt["采纳候选并保存为新基线"]
+    restore["回到上次采纳的版本"]
+    gaps["记录剩余差异及无法测量的标准"]
+    record["将已验证的最佳版本交给第5章"]
 
+    chapter4 --> baseline
     baseline --> compare
-    compare -->|达标或停止| record
-    compare -->|有依据可修正| cause
-    cause --> setup
+    compare --> decision
+    decision -->|达到标准| record
+    decision -->|达到工作或证据上限| gaps
+    gaps --> record
+    decision -->|值得进一步验证| investigate
+    investigate -->|相机、资料或对照条件| setup
     setup --> baseline
-    cause --> edit
-    edit --> rerender
-    rerender --> retest
-    retest --> compare
+    investigate -->|几何或外观| edit
+    edit --> render
+    render --> result
+    result -->|验证改善| adopt
+    result -->|退步或证据不足| restore
+    adopt --> compare
+    restore --> compare
 
     classDef chapter stroke-width:2px
     class chapter4 chapter
@@ -241,43 +287,49 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    chapter5["5. 重新打开并交付"] --> detail
-    detail{"还有可由照片补足的细节吗？"}
-    mvs["检查 MVS 深度或网格<br/>需要时生成参考纹理"]
-    project["将选定区域重新投影或烘焙到 UV"]
-    patch["换视角和光照核对<br/>只保留一致的细节"]
-    saved["保存可编辑的 .blend 文件"]
-    reopen["重新打开并检查依赖路径"]
-    references["使用已移除交付范围外参考的隔离副本"]
-    reproduce["复现约定视角<br/>检查预留的最终验收视角"]
-    dependencies["必要时检查参考数据依赖"]
-    package["打包模型和纹理"]
-    notes["记录来源、测量值和不确定性"]
+    chapter5["5. 重新打开并交付"]
+    detail{"互补的已配准拟合视角<br/>能否确认同一表面的细节？"}
+    mvs["检查可用的 MVS 深度或网格<br/>按需生成参考纹理"]
+    project["将选定局部重投影或烘焙到 UV"]
+    check{"换角度和照明后仍然一致吗？"}
+    freeze["保存、冻结并重新打开交付候选版本"]
+    verify["核对与原始资料的一致性<br/>有合适且未使用的视角时用其检验"]
+    evidence{"是否有证据支持修正？"}
+    rework["返回第1至3章的相关步骤<br/>再用第4章复核"]
+    package["组装交付包<br/>记录验证范围与未解决问题"]
+    reopen["在隔离环境中重新打开交付包<br/>检查依赖并复现约定视角"]
+    ready{"交付包能独立复现吗？"}
+    handoff["交付已验证的包<br/>附上来源与局限"]
 
-    detail -->|保留自制材质| saved
-    detail -->|证据充分| project
-    mvs -.-> project
-    project --> patch
-    patch --> saved
-    saved --> reopen
-    reopen --> references
-    references --> reproduce
-    references -.-> dependencies
-    dependencies -.-> ready
-    reproduce --> ready{"移除参考后能复现吗？"}
-    ready -->|已确认复现| package
-    ready -->|需要修正| repair["修复依赖，必要时返回第 2–3 节"]
-    repair --> saved
-    package --> notes
+    chapter5 --> detail
+    detail -->|保留自制材质| freeze
+    detail -->|照片支持直接投影| project
+    detail -->|MVS 能提供可靠的补充证据| mvs
+    mvs --> project
+    project --> check
+    check -->|保留一致的局部| freeze
+    check -->|投影局部可修复| project
+    check -->|局部仍不一致| fallback["恢复自制材质基线"]
+    fallback --> freeze
+    freeze --> verify
+    verify --> evidence
+    evidence -->|有依据修正| rework
+    rework --> detail
+    evidence -->|达到标准或已记录局限| package
+    package --> reopen
+    reopen --> ready
+    ready -->|通过验证| handoff
+    ready -->|修复依赖后重新打包| package
+    ready -->|移除参考后形状或外观发生变化| rework
 
     classDef chapter stroke-width:2px
     class chapter5 chapter
 ```
 
-- 确认用于交付的网格和材质可以编辑。对于扫描、点云或 3DGS 参考，可额外检查移除参考数据后，求值后的几何体和实例是否改变。
+- 确认交付的网格与材质可编辑。如果场景使用了扫描、点云或 3DGS 参考，检查移除参考后求值几何体、UV 和实例是否改变。可用依赖检查工具辅助。 如果交付包省略参考资料，应对照工作版与隔离交付包在同视角下的渲染，检查材质、阴影与照明。
 - 提供代表视角的渲染图和线框图，在允许共享时附上源照片，并在需要时附上细节图。记录可访问的证据链接、重要指标、已达成的标准和剩余差异，标明估计尺寸与未能观察到的表面。
 - 核对几何体、相机、UV 和自制材质后，可使用已配准的制作照片做局部投影。可靠的 MVS 深度可用于检查遮挡，也可以从带纹理的 MVS 参考网格中提取局部。只将一致的区域混合到可编辑的 UV，再换视角和光照检查。
-- 固定交付版本后再使用预留视角做最终检查。如果这些照片已参与来源相机或扫描的估计，在报告中记录这一依赖关系。
+- 冻结候选版本后使用适合的预留视角做最终检查。记录视角不足和上游依赖，例如这些照片曾用来估计相机或扫描。若用检验照片决定修改，更新它的用途，有其他适合且未用过的视角时用其复核。主要部件缺少证据或仍与证据矛盾时，将结果标为暂定。
 
 [可选的多视角投影](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#recover-detail-with-multi-view-projection) · [用 MVS 参考做局部纹理转移](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#use-an-mvs-texture-reference) · [texrecon](skills/llm-assisted-3d-reconstruction/references/texrecon.md) · [交付检查](skills/llm-assisted-3d-reconstruction/references/delivery.md) · [参考依赖检查命令行工具](skills/llm-assisted-3d-reconstruction/scripts/blender_reference_audit.py)
 

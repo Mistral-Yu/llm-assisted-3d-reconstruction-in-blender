@@ -79,18 +79,27 @@ unresolved details.
 
 ```mermaid
 flowchart TD
-    photos["Gather reference photographs"] --> chapter1["1. Evidence and cameras"]
-    chapter1 --> chapter2["2. Scene layout<br/> and editable geometry"]
-    chapter2 --> chapter3["3. UVs, materials, and lighting"]
-    chapter3 --> chapter4["4. Render comparison<br/> and refinement"]
-    chapter4 -->|Save best verified version| chapter5["5. Archive and handoff"]
-    chapter4 -->|Fix in 1–3 and recheck| chapter4
+    chapter1["1. Evidence and cameras"]
+    chapter2["2. Scene layout<br/>and editable geometry"]
+    chapter3["3. UVs, materials, and lighting"]
+    chapter4["4. Render comparison<br/>and refinement"]
+    chapter5["5. Archive and handoff"]
+    cause{"What needs revision?"}
+
+    chapter1 --> chapter2
+    chapter2 --> chapter3
+    chapter3 --> chapter4
+    chapter4 -->|Keep the best verified version| chapter5
+    chapter4 -->|Further revision is supported| cause
+    cause -->|Evidence or camera| chapter1
+    cause -->|Shape or layout| chapter2
+    cause -->|Surface or light| chapter3
 
     classDef chapter stroke-width:2px
     class chapter1,chapter2,chapter3,chapter4,chapter5 chapter
 ```
 
-In chapter 1, point clouds, depth, and 3DGS can supplement the photographs. If chapter 4 reveals a discrepancy, revisit the relevant step in chapters 1–3, then render again and compare.
+Start at the first unfinished step. In chapter 1, point clouds, depth, and 3DGS can supplement the photographs. If chapter 4 reveals a discrepancy, revisit the relevant step in chapters 1–3, then render again and compare.
 
 The agent or reviewer selects evidence, interprets discrepancies, and decides which changes to accept. Camera and comparison tools compute reprojection error, image similarity, silhouette overlap, and boundary or depth differences where the inputs support those measurements.
 
@@ -98,36 +107,47 @@ The agent or reviewer selects evidence, interprets discrepancies, and decides wh
 
 ```mermaid
 flowchart TD
-    chapter1["1. Evidence and cameras"] --> brief
+    chapter1["1. Evidence and cameras"]
     brief["Define scope, deliverables, and criteria"]
-    inventory["Collect complementary angles and close-ups"]
-    cameras{"What camera data is available?"}
-    import_cameras["Prepare and import registered cameras"]
-    align["Estimate poses with sparse SfM"]
-    gaps["Record gaps and unverified views"]
-    check{"Registration verified?"}
-    roles["Assign view roles before fitting the model"]
-    repair["Correct intrinsics, crop, or frame"]
+    inventory["Gather complementary photos and other evidence"]
+    route{"Which camera evidence is available<br/>for this view?"}
+    sparse["Try sparse SfM"]
+    manual["Fit a Blender camera to landmarks"]
+    prepare["Prepare matching image and camera"]
+    import_fix["Check input or runtime<br/>and retry or re-export"]
+    registration{"Does the projection match the photo?"}
+    alignment_fix["Check lens, crop, pose, or frame"]
+    visual["Use as visual reference<br/>Record gaps"]
+    roles["Assign fitting and review views<br/>Reserve suitable test views"]
 
+    chapter1 --> brief
     brief --> inventory
-    inventory --> cameras
-    cameras -->|Registered views| import_cameras
-    cameras -->|Overlapping photos| align
-    align --> import_cameras
-    import_cameras --> check
-    check -->|Aligned| roles
-    check -->|Check inputs| repair
-    repair -->|Recheck inputs and photo coverage| cameras
-    repair -->|Registration unavailable| gaps
-    gaps --> roles
+    inventory --> route
+    route -->|Registered camera| prepare
+    route -->|Shared features and useful parallax| sparse
+    route -->|Landmarks or dimensions support a fit| manual
+    route -->|Usable calibration unavailable| visual
+    sparse -->|Stable estimate| prepare
+    sparse -->|Try a supported manual fit| manual
+    sparse -->|Unstable and no supported fit| visual
+    manual --> registration
+    prepare -->|Imported| registration
+    prepare -->|Preparation or import failed| import_fix
+    import_fix -->|Corrected| prepare
+    import_fix -->|Still blocked| visual
+    registration -->|Verified| roles
+    registration -->|Discrepancy| alignment_fix
+    alignment_fix -->|Re-select the corrected camera path| route
+    alignment_fix -->|Unresolved| visual
+    visual --> roles
 
     classDef chapter stroke-width:2px
     class chapter1 chapter
 ```
 
 - Collect as many distinct, useful views of the same configuration as the task can support. Cover the whole subject, then fill gaps with complementary angles, close-ups, drawings, or measurements. Use measured dimensions to establish scale where possible.
-- Keep the prepared image, any exclusion mask, intrinsics, crop, and Blender camera paired. Check reprojection against the reconstructed tracks when they exist. Select complementary fitting views and reserve separate views for final checks where coverage permits.
-- Use sparse points to check alignment, MVS depth for supported surfaces, and 3DGS for layout and occlusion. Check for gaps or outliers on glass, reflective metal, and moving foliage before trusting depth.
+- Keep the prepared image, any exclusion mask, intrinsics, crop, and Blender camera paired. Use tracks or independent landmarks to check reprojection when available. Use unverified photos for visual review. Select complementary fitting views and reserve separate views for final checks where coverage permits.
+- Use sparse points to check alignment, MVS depth for supported surfaces, and 3DGS for layout and occlusion. If these guide the layout, check the support planes in separated registered views before using them. Check for gaps or outliers on glass, reflective metal, and moving foliage before trusting depth.
 
 [Evidence and scale](skills/llm-assisted-3d-reconstruction/references/evidence-and-cameras.md) · [Camera registration](skills/llm-assisted-3d-reconstruction/references/camera-registration.md) · [Sparse alignment](skills/llm-assisted-3d-reconstruction/references/sparse-alignment.md) · [MVS depth](skills/llm-assisted-3d-reconstruction/references/mvs-reference.md) · [3DGS](skills/llm-assisted-3d-reconstruction/references/splat-reference.md)
 
@@ -135,31 +155,39 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    chapter2["2. Scene layout<br/> and editable geometry"] --> parts
-    parts["Inventory major parts and their supports"]
-    layout["Build the scene shell and set proportions"]
-    scan_ready{"Qualified scan surface for this region?"}
-    scan_surface["Reduce and check the scan surface"]
-    blockout["Block out or rebuild the parts"]
-    multiview["Fit the layout across several views<br/>Add local coverage for large scenes"]
-    shade["Save and reopen the current form<br/>Render under neutral light"]
-    inspect["Check silhouettes, depth, and contacts"]
-    decision{"Form ready for refinement?"}
-    refine["Revise the affected geometry"]
+    chapter2["2. Scene layout<br/>and editable geometry"]
+    parts["Inventory parts and supports<br/>Verify planes when 3D evidence drives layout"]
+    layout["Block out the scene shell and proportions"]
+    scan{"Qualified scan surface for this region?"}
+    reduce["Reduce and compare the scan surface"]
+    model["Block out or rebuild the parts"]
+    fit["Fit the layout in complementary views<br/>Extend coverage by region as needed"]
+    inspect["Save and reopen, then check form<br/>in neutral shading with references hidden"]
+    ready{"Are shape and support clear enough<br/>for the next decision?"}
+    alignment{"Is registration sound for this check?"}
+    review_camera["Review the camera in chapter 1"]
+    repair["Repair or rebuild the affected part"]
+    gaps["Seek a useful view or measurement<br/>Record unresolved geometry as provisional"]
     topology["Choose topology for delivery"]
 
+    chapter2 --> parts
     parts --> layout
-    layout --> scan_ready
-    scan_ready -->|Use scan surface| scan_surface
-    scan_ready -->|Build or rebuild| blockout
-    scan_surface --> multiview
-    blockout --> multiview
-    multiview --> shade
-    shade --> inspect
-    inspect --> decision
-    decision -->|Fix the discrepancy| refine
-    refine --> shade
-    decision -->|Enough evidence| topology
+    layout --> scan
+    scan -->|Supported by evidence| reduce
+    scan -->|Coverage or quality insufficient| model
+    reduce --> fit
+    model --> fit
+    fit --> inspect
+    inspect --> ready
+    ready -->|Evidence shows a mismatch| alignment
+    alignment -->|Registration needs correction| review_camera
+    review_camera --> inspect
+    alignment -->|Mismatch is in the geometry| repair
+    repair --> fit
+    ready -->|Evidence is incomplete| gaps
+    gaps -->|New evidence resolves the question| fit
+    gaps -->|Proceed within verified scope| topology
+    ready -->|Sufficient for the next decision| topology
 
     classDef chapter stroke-width:2px
     class chapter2 chapter
@@ -167,7 +195,7 @@ flowchart TD
 
 - For each region, retain and reduce qualified scan surfaces or build editable geometry where the scan lacks support.
 - For each part, record a visible feature, its relation to nearby parts, and the views supporting it. Use corresponding observations in registered views to estimate a location when useful. Keep the result provisional.
-- Check proportions, openings, thickness, joints, and contact from views that reveal them. Compare part outlines with masks when available. Use side or section views to check gaps, intersections, and support.
+- Check proportions, openings, thickness, joints, and contact from views that reveal them. Use neutral shading with reference geometry and photo textures hidden. Compare part outlines with masks when available. Use side or section views to check gaps, intersections, and support.
 - Choose topology for the purpose, such as editable subdivision controls or a game-ready triangle budget. Continue when the shape is supported well enough for the next decision. Reopen geometry decisions if later evidence changes them.
 - Use complementary views to match the scene shell and major parts. For a large scene, keep an overview and fill coverage gaps by region. Record any consequential depth, dimensions, or surfaces still unverified after the search.
 - Use a small, reversible material or lighting trial if it can clarify the shape. Check the resulting shape hypothesis before refining the appearance.
@@ -178,21 +206,28 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    chapter3["3. UVs, materials, and lighting"] --> classify
+    chapter3["3. UVs, materials, and lighting"]
     classify["Classify materials by part"]
-    uv["Lay out UVs and choose texture scale"]
+    mapping["Choose and check mapping<br/>Unwrap UVs as needed"]
     materials["Author base color and surface response"]
-    lights["Estimate the capture lighting"]
-    relight{"Response plausible under changed light?"}
+    texture["Recreate stable details from fitting views"]
+    light["Set up an estimate of capture lighting"]
+    relight{"Is the response plausible<br/>under changed light?"}
+    edit["Revise the affected mapping,<br/>material, texture, or light"]
+    shape["Recheck shape in chapter 2<br/>Review affected mapping"]
     finish["Keep the checked authored material"]
 
-    classify --> uv
-    uv --> materials
-    materials --> lights
-    lights --> texture["Recreate repeatable surface details<br/>observed across fitting views"]
-    texture --> relight
+    chapter3 --> classify
+    classify --> mapping
+    mapping --> materials
+    materials --> texture
+    texture --> light
+    light --> relight
     relight -->|Response verified| finish
-    relight -->|Correct the active material or light| materials
+    relight -->|Appearance needs correction| edit
+    edit --> relight
+    relight -->|Test reveals a shape problem| shape
+    shape --> relight
 
     classDef chapter stroke-width:2px
     class chapter3 chapter
@@ -208,25 +243,36 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    chapter4["4. Render comparison<br/> and refinement"] --> baseline
-    baseline["Match the baseline render to the comparison settings"]
-    compare["Inspect photos and renders<br/>Measure aligned views"]
-    cause{"What explains the discrepancy?"}
-    setup["Chapter 1<br/>Check alignment or comparison settings"]
-    edit["Form → Chapter 2<br/>Appearance → Chapter 3"]
-    rerender["Render the candidate under the same conditions"]
-    retest["Compare with the baseline<br/>Keep the verified improvement"]
-    record["Save the best verified version for chapter 5"]
+    chapter4["4. Render comparison and refinement"]
+    baseline["Set comparison conditions<br/>and render the accepted version"]
+    compare["Compare photos and renders visually<br/>Measure verified aligned views"]
+    decision{"What does the current evidence support?"}
+    investigate{"What should change?"}
+    setup["Check cameras and evidence in chapter 1<br/>Reset comparison conditions as needed"]
+    edit["Shape in chapter 2<br/>Appearance in chapter 3"]
+    render["Render and compare the candidate<br/>under the same conditions"]
+    result{"Verified improvement with<br/>supported features preserved?"}
+    adopt["Save the candidate as the new baseline"]
+    restore["Return to the last accepted version"]
+    gaps["Record the remaining discrepancies<br/>and unmeasurable criteria"]
+    record["Pass the best verified version to chapter 5"]
 
+    chapter4 --> baseline
     baseline --> compare
-    compare -->|Criteria met or stop| record
-    compare -->|Investigation warranted| cause
-    cause --> setup
+    compare --> decision
+    decision -->|Criteria met| record
+    decision -->|Work or evidence limit reached| gaps
+    gaps --> record
+    decision -->|Further testing is warranted| investigate
+    investigate -->|Camera, evidence, or comparison| setup
     setup --> baseline
-    cause --> edit
-    edit --> rerender
-    rerender --> retest
-    retest --> compare
+    investigate -->|Geometry or appearance| edit
+    edit --> render
+    render --> result
+    result -->|Improvement verified| adopt
+    result -->|Regression or inconclusive| restore
+    adopt --> compare
+    restore --> compare
 
     classDef chapter stroke-width:2px
     class chapter4 chapter
@@ -244,43 +290,49 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    chapter5["5. Archive and handoff"] --> detail
-    detail{"Recover remaining detail from photos?"}
-    mvs["Check MVS depth or mesh<br/>Generate reference texture if useful"]
+    chapter5["5. Archive and handoff"]
+    detail{"Do complementary registered fitting views<br/>support the same surface detail?"}
+    mvs["Check useful MVS depth or mesh<br/>Create a texture reference if useful"]
     project["Reproject or bake selected UV patches"]
-    patch["Check another angle and lighting<br/>Keep only consistent detail"]
-    saved["Save the editable .blend"]
-    reopen["Reopen and check dependency paths"]
-    references["Use an isolated copy with omitted references removed"]
-    reproduce["Reproduce agreed views<br/>Check reserved views when available"]
-    dependencies["Optional geometry dependency audit"]
-    package["Package the model and textures"]
-    notes["Record sources, measurements, and uncertainty"]
+    check{"Consistent from another angle<br/>and under changed light?"}
+    freeze["Save, freeze and reopen the candidate"]
+    verify["Check agreement with source evidence<br/>Use suitable untouched views when available"]
+    evidence{"Is a revision supported by evidence?"}
+    rework["Revisit the relevant step in chapters 1–3<br/>Recheck in chapter 4"]
+    package["Assemble the delivery package<br/>Record coverage and open issues"]
+    reopen["Reopen the package in isolation<br/>Check dependencies and reproduce agreed views"]
+    ready{"Does the package work on its own?"}
+    handoff["Deliver the checked package<br/>with sources and limitations"]
 
-    detail -->|Keep authored material| saved
-    detail -->|Evidence supports it| project
-    mvs -.-> project
-    project --> patch
-    patch --> saved
-    saved --> reopen
-    reopen --> references
-    references --> reproduce
-    references -.-> dependencies
-    dependencies -.-> ready
-    reproduce --> ready{"Reproducible and self-contained?"}
-    ready -->|Verified| package
-    ready -->|Repair needed| repair["Fix the dependency or revisit chapters 2–3"]
-    repair --> saved
-    package --> notes
+    chapter5 --> detail
+    detail -->|Keep authored material| freeze
+    detail -->|Photos support direct projection| project
+    detail -->|MVS adds reliable evidence| mvs
+    mvs --> project
+    project --> check
+    check -->|Keep consistent patches| freeze
+    check -->|Patch can be repaired| project
+    check -->|Patch fails| fallback["Restore the authored baseline"]
+    fallback --> freeze
+    freeze --> verify
+    verify --> evidence
+    evidence -->|Revision warranted| rework
+    rework --> detail
+    evidence -->|Criteria met or limits recorded| package
+    package --> reopen
+    reopen --> ready
+    ready -->|Verified| handoff
+    ready -->|Repair package dependencies| package
+    ready -->|Model or appearance changes| rework
 
     classDef chapter stroke-width:2px
     class chapter5 chapter
 ```
 
-- Check that production meshes and materials can be edited. For scan, cloud, or splat references, separately check evaluated geometry and instances when the references are removed.
+- Check that production meshes and materials can be edited. If the scene used scan, cloud, or splat references, check evaluated geometry, UVs and instances with those references removed. The dependency audit CLI can help. When references are omitted from the package, compare the same lit views from the working scene and the isolated package.
 - Deliver representative renders and wireframes, with close-ups where needed. Include reference photographs when sharing them is permitted. Record available evidence links, relevant metrics, criteria reached, and unresolved differences. Label estimates for dimensions or surfaces that remain unseen.
 - After checking geometry, cameras, UVs, and authored materials, use registered fitting photos for local texture projection. Reliable MVS depth can check visibility, or a textured MVS reference can supply selected patches. Blend only agreed regions into the editable UV and verify another angle and changed lighting.
-- Freeze the deliverable before using reserved views for final checks. Record any upstream dependence if those photos were used to estimate the supplied cameras or scan.
+- Freeze the candidate before checking suitable reserved views. Record gaps and upstream dependence, including reuse of those views to estimate cameras or scans. If a reserved view informs an edit, update its role and use another eligible untouched view when available. Record the result as provisional if major parts lack evidence or contradict it.
 
 [Optional multi-view projection](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#recover-detail-with-multi-view-projection) · [MVS-supported texture transfer](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#use-an-mvs-texture-reference) · [texrecon](skills/llm-assisted-3d-reconstruction/references/texrecon.md) · [Delivery checks](skills/llm-assisted-3d-reconstruction/references/delivery.md) · [Reference dependency audit CLI](skills/llm-assisted-3d-reconstruction/scripts/blender_reference_audit.py)
 

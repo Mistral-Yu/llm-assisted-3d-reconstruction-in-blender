@@ -78,18 +78,27 @@ $llm-assisted-3d-reconstruction を使って、[被写体と制作範囲] を
 
 ```mermaid
 flowchart TD
-    photos["参照写真を集める"] --> chapter1["1. 資料とカメラをそろえる"]
-    chapter1 --> chapter2["2. 配置と<br/>編集可能な形状を作る"]
-    chapter2 --> chapter3["3. UV・材質・照明を整える"]
-    chapter3 --> chapter4["4. レンダー比較と<br/>修正を回す"]
-    chapter4 -->|確認済みの最良版を保存| chapter5["5. 再読込して納品"]
-    chapter4 -->|1〜3章で修正・再照合| chapter4
+    chapter1["1. 資料とカメラをそろえる"]
+    chapter2["2. 配置と<br/>編集可能な形状を作る"]
+    chapter3["3. UV・材質・照明を整える"]
+    chapter4["4. レンダー比較と<br/>修正を回す"]
+    chapter5["5. 再読込して納品"]
+    cause{"どこを見直すか"}
+
+    chapter1 --> chapter2
+    chapter2 --> chapter3
+    chapter3 --> chapter4
+    chapter4 -->|確認済みの最良版へ| chapter5
+    chapter4 -->|修正の根拠がある| cause
+    cause -->|資料・カメラ| chapter1
+    cause -->|形状・配置| chapter2
+    cause -->|材質・照明| chapter3
 
     classDef chapter stroke-width:2px
     class chapter1,chapter2,chapter3,chapter4,chapter5 chapter
 ```
 
-点群・深度・3DGSは、必要に応じて1章で参照します。4章で差が見つかったら、原因に応じて1〜3章の該当工程を修正し、再レンダーして照合します。
+未完了の工程から始めます。点群・深度・3DGSは、必要に応じて1章で参照します。4章で差が見つかったら、原因に応じて1〜3章の該当工程を修正し、再レンダーして照合します。
 
 エージェントやレビュー担当者は、使う資料と検品の視点を選び、差の原因と修正の採否を判断します。条件が揃えば、ツールで再投影誤差、画像の類似度、輪郭の重なり、境界や深度の差を計測できます。
 
@@ -97,36 +106,47 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    chapter1["1. 資料とカメラをそろえる"] --> brief
+    chapter1["1. 資料とカメラをそろえる"]
     brief["対象範囲・成果物・確認基準を決める"]
-    inventory["異なる角度の写真・接写を集める"]
-    cameras{"利用できるカメラ情報は？"}
-    import_cameras["写真と登録カメラを準備・取込"]
-    align["疎なSfMでカメラ位置を推定"]
-    gaps["根拠が不足する箇所を記録"]
-    check{"位置合わせは合うか"}
-    roles["造形前に制作・検品用の視点を分ける"]
-    repair["内部パラメータ・切り抜き・座標を修正"]
+    inventory["異なる角度の写真と裏付け資料を集める"]
+    route{"この視点で使える<br/>カメラの根拠は？"}
+    sparse["疎なSfMで推定を試す"]
+    manual["目印や寸法からカメラを合わせる"]
+    prepare["対応する写真とカメラを準備・取込"]
+    import_fix["入力形式・実行環境を確認<br/>再試行または再書き出し"]
+    registration{"投影は写真と一致するか"}
+    alignment_fix["レンズ・切り抜き・姿勢・座標を見直す"]
+    visual["目視資料として使い<br/>確認できない箇所を記録"]
+    roles["制作・比較の視点を分け<br/>適した最終検品視点を確保"]
 
+    chapter1 --> brief
     brief --> inventory
-    inventory --> cameras
-    cameras -->|登録済み| import_cameras
-    cameras -->|重なりのある写真群| align
-    align --> import_cameras
-    import_cameras --> check
-    check -->|一致| roles
-    check -->|入力を確認| repair
-    repair -->|入力条件や写真の組を見直す| cameras
-    repair -->|登録できない| gaps
-    gaps --> roles
+    inventory --> route
+    route -->|登録済みカメラ| prepare
+    route -->|共通特徴と有効な視差| sparse
+    route -->|目印や寸法から合わせられる| manual
+    route -->|使える校正情報がない| visual
+    sparse -->|推定が安定| prepare
+    sparse -->|目印や寸法で手動合わせを試す| manual
+    sparse -->|安定せず手動で合わせる根拠もない| visual
+    manual --> registration
+    prepare -->|取り込めた| registration
+    prepare -->|準備・取込に失敗| import_fix
+    import_fix -->|条件を修正できた| prepare
+    import_fix -->|解消できない| visual
+    registration -->|一致を確認| roles
+    registration -->|ずれがある| alignment_fix
+    alignment_fix -->|修正した条件で経路を選び直す| route
+    alignment_fix -->|解消できない| visual
+    visual --> roles
 
     classDef chapter stroke-width:2px
     class chapter1 chapter
 ```
 
 - 同じ対象・状態を写した有用な参考写真をできるだけ集めます。全景を押さえてから、見えない面や接地、材質の判断に必要な別角度・接写・図面・寸法を補います。実測寸法があればスケールの基準にします。
-- 同じ写真の画像・マスク・内部パラメータ・切り抜き・Blenderカメラを組で管理します。対応点があれば再投影で確認します。撮影範囲に余裕があれば、制作に使う角度とは別に最終検品用の視点を確保します。
-- 疎点群は位置合わせ、MVS深度は観測の確かな面、3DGSは配置と遮蔽の確認に使えます。透明物・反射面・動く葉は深度が欠けたり外れたりするため、写真と照合して採否を判断します。
+- 同じ写真の画像・マスク・内部パラメータ・切り抜き・Blenderカメラを組で管理します。対応点や目印があれば再投影で確認し、登録を検証できない写真は目視資料にします。撮影範囲に余裕があれば、制作に使う角度とは別に最終検品用の視点を確保します。
+- 疎点群は位置合わせ、MVS深度は観測の確かな面、3DGSは配置と遮蔽の確認に使えます。3D資料で配置を決めるときは、支持面を離れた登録視点から照合してから使います。透明物・反射面・動く葉は深度が欠けたり外れたりするため、写真と照合して採否を判断します。
 
 [資料と実寸](skills/llm-assisted-3d-reconstruction/references/evidence-and-cameras.md) · [カメラ登録](skills/llm-assisted-3d-reconstruction/references/camera-registration.md) · [疎なカメラ推定](skills/llm-assisted-3d-reconstruction/references/sparse-alignment.md) · [MVS深度](skills/llm-assisted-3d-reconstruction/references/mvs-reference.md) · [3DGS参照](skills/llm-assisted-3d-reconstruction/references/splat-reference.md)
 
@@ -134,31 +154,39 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    chapter2["2. 配置と<br/>編集可能な形状を作る"] --> parts
-    parts["部品・支持関係・根拠視点を整理"]
+    chapter2["2. 配置と<br/>編集可能な形状を作る"]
+    parts["部品と支持関係を整理<br/>3D資料で配置を決める場合は支持面を照合"]
     layout["空間の外形・主要な比率を合わせる"]
-    scan_ready{"この領域のスキャン表面は使えるか"}
-    scan_surface["スキャン表面を軽量化して確認"]
-    blockout["部品を作る・作り直す"]
-    multiview["複数の視点で配置と形状を合わせる<br/>大きなシーンは領域ごとに確認"]
-    shade["変更版を保存・再読込<br/>中立条件でレンダー"]
-    inspect["輪郭・奥行き・接地を照合"]
-    decision{"形状の根拠は十分か"}
-    refine["問題のある形状を修正"]
+    scan{"この領域のスキャン表面は使えるか"}
+    reduce["軽量化し、元の表面と照合"]
+    model["部品を作る・作り直す"]
+    fit["異なる視点から配置と形状を合わせる<br/>必要に応じて領域ごとに視点を補う"]
+    inspect["保存・再読込<br/>参照を隠し、中立表示で形状を照合"]
+    ready{"次の判断に必要な形状と接地を<br/>確認できたか"}
+    alignment{"この照合の位置合わせは正しいか"}
+    review_camera["1章でカメラ・位置合わせを見直す"]
+    repair["該当部品を修復または再構築"]
+    gaps["有効な別視点や寸法資料を探す<br/>根拠のない箇所は暫定と記録"]
     topology["納品用途に合うトポロジーを選ぶ"]
 
+    chapter2 --> parts
     parts --> layout
-    layout --> scan_ready
-    scan_ready -->|スキャン表面を使う| scan_surface
-    scan_ready -->|作る・作り直す| blockout
-    scan_surface --> multiview
-    blockout --> multiview
-    multiview --> shade
-    shade --> inspect
-    inspect --> decision
-    decision -->|差を修正| refine
-    refine --> shade
-    decision -->|根拠が十分| topology
+    layout --> scan
+    scan -->|利用できる| reduce
+    scan -->|範囲や品質が不足| model
+    reduce --> fit
+    model --> fit
+    fit --> inspect
+    inspect --> ready
+    ready -->|根拠と形状にずれ| alignment
+    alignment -->|位置合わせに修正が必要| review_camera
+    review_camera --> inspect
+    alignment -->|形状にずれがある| repair
+    repair --> fit
+    ready -->|資料が不足| gaps
+    gaps -->|別資料で判断できた| fit
+    gaps -->|確認できた範囲で進む| topology
+    ready -->|次の判断に十分| topology
 
     classDef chapter stroke-width:2px
     class chapter2 chapter
@@ -166,7 +194,7 @@ flowchart TD
 
 - 領域ごとに、品質を確認できたスキャン表面を軽量化して使うか、根拠が不足する箇所を編集可能な形状として作ります。
 - 部品ごとに見分ける特徴、隣の部品との関係、確認した視点を記録します。登録済みの複数視点で同じ箇所を観測できれば、3D位置の初期値に使えます。位置の推定には不確かさも残します。
-- 比率、開口、厚み、接合部、接地を、違いが見える角度から確認します。マスクがあれば部品の可視輪郭を比較し、側面や断面から浮き・めり込み・支持関係を確認します。
+- 比率、開口、厚み、接合部、接地を、違いが見える角度から確認します。参照形状と写真テクスチャを隠し、中立表示で造形を検品します。マスクがあれば部品の可視輪郭を比較し、側面や断面から浮き・めり込み・支持関係を確認します。
 - 編集用の制御メッシュやゲーム向けの三角形数など、用途に応じてトポロジーを選びます。次に検品する内容に対して形状の根拠が十分なら先へ進み、後の照合で構造の差が判明したら造形へ戻ります。
 - 見え方が異なる複数の視点から、空間の外形と主要部品の輪郭・奥行き・接地を合わせます。大きなシーンでは全景を基準に、領域ごとに不足する角度や接写を補います。集めても判断できない箇所の奥行き・寸法・形状は未確認として記録します。
 - 形状の違いを見分ける助けになるなら、戻せる小規模な材質・照明の試行を先に行い、見つかった仮説を造形に戻して確かめます。
@@ -177,21 +205,28 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    chapter3["3. UV・材質・照明を整える"] --> classify
+    chapter3["3. UV・材質・照明を整える"]
     classify["部品ごとに材質の種類を推定"]
-    uv["UVとテクスチャの縮尺を決定"]
+    mapping["マッピングと縮尺を確認<br/>必要に応じてUV展開"]
     materials["ベースカラーと表面反応を作る"]
-    lights["撮影時の照明を推定"]
-    relight{"照明を変えても反応は妥当か"}
+    texture["複数の制作写真から模様や摩耗を作る"]
+    light["撮影時の照明を推定して組む"]
+    relight{"照明を変えても表面の反応は妥当か"}
+    edit["該当するマッピング・材質・テクスチャ・照明を修正"]
+    shape["2章で形状を再確認<br/>変更箇所のマッピングも見直す"]
     finish["確認済みの自前材質を保持"]
 
-    classify --> uv
-    uv --> materials
-    materials --> lights
-    lights --> texture["複数の写真で確認できる模様や摩耗を描く"]
-    texture --> relight
+    chapter3 --> classify
+    classify --> mapping
+    mapping --> materials
+    materials --> texture
+    texture --> light
+    light --> relight
     relight -->|反応を確認| finish
-    relight -->|反応を生む材質や照明を修正| materials
+    relight -->|見え方に修正が必要| edit
+    edit --> relight
+    relight -->|形状の問題が見つかった| shape
+    shape --> relight
 
     classDef chapter stroke-width:2px
     class chapter3 chapter
@@ -207,25 +242,36 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    chapter4["4. レンダー比較と<br/>修正を回す"] --> baseline
-    baseline["比較条件と基準レンダーをそろえる"]
-    compare["写真と目視で比較<br/>位置合わせ済みは計測も"]
-    cause{"差の主な原因は？"}
-    setup["1章<br/>カメラ・照合条件を見直す"]
+    chapter4["4. レンダー比較と修正を回す"]
+    baseline["比較条件をそろえ<br/>採用済みの版を基準にする"]
+    compare["写真とレンダーを目視比較<br/>登録を検証できた視点は計測も"]
+    decision{"現在の根拠からどう判断するか"}
+    investigate{"どこを見直すか"}
+    setup["1章でカメラ・資料を見直す<br/>必要なら比較条件を更新"]
     edit["形状なら2章<br/>UV・材質・照明なら3章"]
-    rerender["同じ条件で候補版を<br/>再レンダー"]
-    retest["基準版と比較<br/>確認できた改善を採用"]
+    render["同じ条件で候補版をレンダー・照合"]
+    result{"根拠のある形状や細部を保ち<br/>改善できたか"}
+    adopt["候補を採用し、新しい基準版を保存"]
+    restore["前の採用版に戻す"]
+    gaps["残った差と計測できなかった基準を記録"]
     record["確認済みの最良版を5章へ"]
 
+    chapter4 --> baseline
     baseline --> compare
-    compare -->|達成・打ち切り| record
-    compare -->|修正の根拠がある| cause
-    cause --> setup
+    compare --> decision
+    decision -->|基準を達成| record
+    decision -->|作業・資料の限界で終了| gaps
+    gaps --> record
+    decision -->|追加の検証に根拠がある| investigate
+    investigate -->|カメラ・資料・比較条件| setup
     setup --> baseline
-    cause --> edit
-    edit --> rerender
-    rerender --> retest
-    retest --> compare
+    investigate -->|形状・見え方| edit
+    edit --> render
+    render --> result
+    result -->|改善を確認| adopt
+    result -->|悪化・判断できない| restore
+    adopt --> compare
+    restore --> compare
 
     classDef chapter stroke-width:2px
     class chapter4 chapter
@@ -243,43 +289,49 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    chapter5["5. 再読込して納品"] --> detail
-    detail{"写真で補える細部が残るか"}
-    mvs["MVS深度・メッシュを確認<br/>必要なら参照テクスチャを生成"]
+    chapter5["5. 再読込して納品"]
+    detail{"異なる登録済み制作視点で<br/>同じ面の細部を確認できるか"}
+    mvs["利用できるMVS深度・メッシュを確認<br/>必要なら参照テクスチャを作る"]
     project["必要な箇所をUVに部分投影・ベイク"]
-    patch["別視点・再照明で照合<br/>整合する箇所だけ採用"]
-    saved["編集用の.blendを保存"]
-    reopen["再読込して依存ファイルを確認"]
-    references["納品対象外の参照を除いたコピーを使う"]
-    reproduce["合意した視点で再現<br/>確保した最終検品視点も確認"]
-    dependencies["必要なら参照依存性を監査"]
-    package["モデルとテクスチャをまとめる"]
-    notes["出典・計測値・不確かさを記録"]
+    check{"別視点・再照明でも整合するか"}
+    freeze["納品候補を保存・固定して再読込"]
+    verify["資料との一致を確認<br/>適した未使用視点があれば使う"]
+    evidence{"修正できる根拠があるか"}
+    rework["該当する1〜3章に戻り<br/>4章で再照合"]
+    package["納品パッケージを作る<br/>確認範囲と未解決箇所を記録"]
+    reopen["パッケージを隔離環境で再読込<br/>依存ファイルと合意した視点の再現を検証"]
+    ready{"納品パッケージだけで再現できるか"}
+    handoff["検証済みのパッケージを<br/>出典と確認結果を添えて納品"]
 
-    detail -->|自前材質を保持| saved
-    detail -->|根拠が十分| project
-    mvs -.-> project
-    project --> patch
-    patch --> saved
-    saved --> reopen
-    reopen --> references
-    references --> reproduce
-    references -.-> dependencies
-    dependencies -.-> ready
-    reproduce --> ready{"参照を外して再現できるか"}
-    ready -->|再現を確認| package
-    ready -->|要修正| repair["依存を修正。必要に応じて2・3章へ"]
-    repair --> saved
-    package --> notes
+    chapter5 --> detail
+    detail -->|自前材質を保持| freeze
+    detail -->|写真から直接投影できる| project
+    detail -->|MVSで有効な根拠を補える| mvs
+    mvs --> project
+    project --> check
+    check -->|整合する部分を採用| freeze
+    check -->|投影を修正できる| project
+    check -->|不整合が残る| fallback["自前材質に戻す"]
+    fallback --> freeze
+    freeze --> verify
+    verify --> evidence
+    evidence -->|修正の根拠あり| rework
+    rework --> detail
+    evidence -->|達成、または限界を記録| package
+    package --> reopen
+    reopen --> ready
+    ready -->|再現を確認| handoff
+    ready -->|依存を直して組み直す| package
+    ready -->|参照を除くと形状・見え方が変わる| rework
 
     classDef chapter stroke-width:2px
     class chapter5 chapter
 ```
 
-- 本番メッシュと材質を編集できることを確認します。スキャン・点群・3DGSを参照した場合は、参照を外しても評価後の形状やインスタンスに差が生じないかを確認できます。
+- 本番メッシュと材質を編集できることを確認します。スキャン・点群・3DGSを使った場合は、参照を外しても評価後の形状・UV・インスタンスが変わらないかを確認します。必要に応じて依存性の監査CLIを使います。 パッケージから参照を除く場合は、作業版と隔離した納品候補で、同じ視点から材質・影・照明も比較します。
 - 代表視点の完成レンダーとワイヤーフレームを揃え、共有できる場合は元写真も添えます。細部は必要に応じて拡大し、参照可能な資料へのリンク、達成基準と計測値、推定の寸法や未確認の面、残った差を記録します。
 - 形状・カメラ・UV・自前材質を確認してから、登録済みの制作写真を局所的に投影します。信頼できるMVS深度で見え方を検証したり、MVS由来のテクスチャから一部を取り出したりできます。一致する箇所だけ編集用UVに重ね、別視点と再照明で確認します。
-- 最終検品用に取っておいた視点は採用版を固定してから使います。元のカメラやスキャンの推定にその写真が使われていた場合は、検品結果にその関係を記録します。
+- 適した最終検品視点は、納品候補を固定してから使います。視点が足りない場合や、元のカメラ・スキャンの推定に使われた場合は記録します。検品写真を修正判断に使ったら用途を更新し、適した未使用視点があればそちらで再確認します。主要部の根拠が足りない場合や資料と矛盾が残る場合は、暫定版と明記します。
 
 [任意の多視点投影](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#recover-detail-with-multi-view-projection) · [MVSからの部分テクスチャ転写](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#use-an-mvs-texture-reference) · [texrecon](skills/llm-assisted-3d-reconstruction/references/texrecon.md) · [納品前の確認](skills/llm-assisted-3d-reconstruction/references/delivery.md) · [参照依存性の監査CLI](skills/llm-assisted-3d-reconstruction/scripts/blender_reference_audit.py)
 
