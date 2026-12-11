@@ -1,6 +1,7 @@
 """Prepare one calibrated view and, only when needed, rectify its photograph."""
 
 import argparse
+import csv
 import json
 import tempfile
 import xml.etree.ElementTree as ET
@@ -188,6 +189,13 @@ def metashape(path, name, frame):
     )
 
 
+def realityscan_intrinsics(size, f_35mm, px, py):
+    w, h = size
+    scale = max(size)
+    f = f_35mm * scale / 36
+    return f, f, w / 2 + px * scale, h / 2 + py * scale
+
+
 def realityscan(path, size):
     ns = "{http://www.capturingreality.com/ns/xcr/1.1#}"
     desc = (
@@ -218,13 +226,11 @@ def realityscan(path, size):
         or abs(float(field("AspectRatio") or 1) - 1) > 1e-10
     ):
         raise ValueError("only square-pixel, zero-skew RealityScan XMP is supported")
-    w, h = size
-    f = float(field("FocalLength35mm")) * max(size) / 36
-    k = (
-        f,
-        f,
-        w / 2 + float(field("PrincipalPointU") or 0) * max(size),
-        h / 2 + float(field("PrincipalPointV") or 0) * max(size),
+    k = realityscan_intrinsics(
+        size,
+        float(field("FocalLength35mm")),
+        float(field("PrincipalPointU") or 0),
+        float(field("PrincipalPointV") or 0),
     )
     return (
         size,
@@ -234,6 +240,76 @@ def realityscan(path, size):
             numbers(field("Rotation"), 9).reshape(3, 3).T, numbers(field("Position"), 3)
         ),
     )
+
+
+def realityscan_csv(path, name, size, lens_model):
+    """Read the standard Internal/External camera parameters CSV in Cartesian coordinates."""
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.reader(stream, skipinitialspace=True, strict=True)
+        fields = [field.strip().lower() for field in next(reader, [])]
+        if fields:
+            fields[0] = fields[0].lstrip("#").strip()
+        legacy = {"heading", "f", "px", "py"}
+        current = {"yaw", "f_35mm", "px_norm", "py_norm"}
+        terms = ("k1", "k2", "k3", "k4", "t1", "t2")
+        required = {"name", "x", "y", "alt", "pitch", "roll", *terms}
+        columns = set(fields)
+        if len(fields) != len(columns) or not required <= columns or not (
+            legacy <= columns or current <= columns
+        ):
+            raise ValueError("expected a RealityScan Internal/External camera parameters CSV")
+        if legacy & columns and current & columns:
+            raise ValueError("mixed legacy and current RealityScan CSV calibration headers")
+
+        matched = None
+        name_index = fields.index("name")
+        for values in reader:
+            if not values:
+                continue
+            if len(values) != len(fields):
+                raise ValueError(f"RealityScan CSV row {reader.line_num} has the wrong column count")
+            if values[name_index] == name:
+                if matched is not None:
+                    raise ValueError(f"duplicate RealityScan camera name: {name}")
+                matched = dict(zip(fields, values, strict=True))
+    if matched is None:
+        raise ValueError(f"image not registered in RealityScan CSV: {name}")
+
+    def value(field):
+        number = float(matched[field])
+        if not np.isfinite(number):
+            raise ValueError(f"nonfinite RealityScan CSV field: {field}")
+        return number
+
+    for field, neutral in (("aspect", 1), ("skew", 0)):
+        if field in matched and abs(value(field) - neutral) > 1e-10:
+            raise ValueError("RealityScan CSV requires square pixels and zero skew")
+    heading, focal, px, py = (
+        ("yaw", "f_35mm", "px_norm", "py_norm") if current <= columns
+        else ("heading", "f", "px", "py")
+    )
+    k = realityscan_intrinsics(size, value(focal), value(px), value(py))
+    coeff = {field: value(field) for field in terms}
+    if lens_model == "pinhole" and any(coeff.values()):
+        raise ValueError(
+            "CSV contains lens coefficients; export matching undistorted images and calibration "
+            "or specify --realityscan-csv-lens brown for a confirmed Brown model"
+        )
+    # RealityScan Brown t1 is the horizontal r²+2x² term, opposite OpenCV's p1.
+    distortion = {field: coeff[field] for field in terms[:4]}
+    distortion.update(p1=coeff["t2"], p2=coeff["t1"])
+
+    # Convert global YPR in the default camera mount to the Blender camera basis.
+    # NED-to-XYZ changes the signs/axes to Z(-yaw), X(pitch), Y(roll).
+    angles = np.deg2rad([-value(heading), value("pitch"), value("roll")])
+    (cz, cx, cy), (sz, sx, sy) = np.cos(angles), np.sin(angles)
+    rz = np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])
+    rx = np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]])
+    ry = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])
+    camera_to_world = np.eye(4)
+    camera_to_world[:3, :3] = rz @ rx @ ry
+    camera_to_world[:3, 3] = [value(field) for field in ("x", "y", "alt")]
+    return size, k, distortion, camera_to_world.tolist()
 
 
 def source_pixels(x, y, k, d):
@@ -321,14 +397,16 @@ def prepare(args):
         name = args.name or (
             args.image.stem if args.format == "metashape" else args.image.name
         )
-        if args.format == "realityscan":
-            if args.source.stem != args.image.stem:
-                raise ValueError("use the matching same-stem XMP and photograph")
+        if args.format in ("realityscan", "realityscan-csv"):
             if args.crop and not args.source_size:
-                raise ValueError(
-                    "RealityScan XMP has no image dimensions: cropping needs --source-size"
-                )
-            size, k, d, m = realityscan(args.source, tuple(args.source_size or (w, h)))
+                raise ValueError("RealityScan exports have no image dimensions: cropping needs --source-size")
+            size = tuple(args.source_size or (w, h))
+            if args.format == "realityscan-csv":
+                size, k, d, m = realityscan_csv(args.source, name, size, args.realityscan_csv_lens)
+            else:
+                if args.source.stem != args.image.stem:
+                    raise ValueError("use the matching same-stem XMP and photograph")
+                size, k, d, m = realityscan(args.source, size)
         elif args.format == "colmap":
             size, k, d, m = colmap(args.source, name)
         else:
@@ -395,15 +473,15 @@ def prepare(args):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("format", choices=("colmap", "metashape", "realityscan"))
+    p.add_argument("format", choices=("colmap", "metashape", "realityscan", "realityscan-csv"))
     p.add_argument(
         "source",
         type=Path,
-        help="COLMAP text model directory, Metashape XML, or RealityScan XMP",
+        help="COLMAP text model directory, Metashape XML, or RealityScan XMP or CSV",
     )
     p.add_argument("image", type=Path)
     p.add_argument("out", type=Path, help="new output directory")
-    p.add_argument("--name", help="exact COLMAP image name or Metashape camera label")
+    p.add_argument("--name", help="exact registered image name or Metashape camera label")
     p.add_argument(
         "--resized-input",
         action="store_true",
@@ -414,6 +492,12 @@ def main():
         choices=("local", "export"),
         default="local",
         help="camera component-local or similarity-transformed coordinates (no CRS reprojection)",
+    )
+    p.add_argument(
+        "--realityscan-csv-lens",
+        choices=("pinhole", "brown"),
+        default="pinhole",
+        help="choose brown only when the raw RealityScan CSV uses a confirmed Brown lens",
     )
     p.add_argument(
         "--source-size",
@@ -437,7 +521,7 @@ def main():
     args = p.parse_args()
     try:
         prepare(args)
-    except (ValueError, OSError, KeyError, TypeError, ET.ParseError) as exc:
+    except (ValueError, OSError, KeyError, TypeError, ET.ParseError, csv.Error) as exc:
         p.exit(2, f"prepare_camera: {exc}\n")
 
 

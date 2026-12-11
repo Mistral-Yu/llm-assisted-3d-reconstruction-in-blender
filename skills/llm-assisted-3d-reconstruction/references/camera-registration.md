@@ -81,11 +81,12 @@ Run the helper with Python 3.10+ and the packages in `requirements.txt`. Choose 
 python scripts/prepare_camera.py colmap capture/sparse-text capture/frame.jpg views/front --name frame.jpg
 python scripts/prepare_camera.py metashape capture/cameras.xml capture/frame.jpg views/rig --name frame --metashape-frame export
 python scripts/prepare_camera.py realityscan capture/frame.xmp capture/frame.jpg views/aerial
+python scripts/prepare_camera.py realityscan-csv capture/cameras.csv capture/frame.jpg views/aerial-csv
 ```
 
 - **COLMAP.** Supply `cameras.txt` and `images.txt` from the same reconstruction. Use the exact registered image name, including its relative directory. Convert binary models with COLMAP's converter if needed. The text format requires a POINTS2D row after each image pose. It can be empty for a pose with no observations. A pose-only export needs the intervening rows before this reader can process it. Supported lenses are SIMPLE_PINHOLE, PINHOLE, SIMPLE_RADIAL, RADIAL, OPENCV and FULL_OPENCV. [File format](https://colmap.github.io/format.html)
 - **Metashape.** Export one chunk with aligned cameras and adjusted frame-sensor calibrations. The helper reads radial, tangential and affine terms and composes rig sensor offsets where supplied. Use the default local frame for component-local geometry, or `--metashape-frame export` for geometry in the corresponding similarity-transformed frame. A projected/geographic CRS or a custom mesh export offset requires a separate, shared coordinate transformation. [Camera model and export conventions](https://www.agisoft.com/pdf/metashape-pro_2_2_en.pdf)
-- **RealityScan / RealityCapture.** Pair each image with its same-stem registration XMP. This reader supports perspective and Brown3 with square pixels and zero skew. XMP has no image dimensions. Use the original full sensor frame, or supply `--source-size WIDTH HEIGHT` for a known crop or nonuniform resize. Check that the mesh used the same export coordinate settings. [Registration XMP and undistortion options](https://rshelp.capturingreality.com/en-US/tools/xmpalign.htm)
+- **RealityScan / RealityCapture.** Use same-stem registration XMP or the **Internal/External camera parameters** CSV. Pair calibration with its matching images and check the [model export sidecar](#inspect-the-realityscan-model-export).
 
 For binary COLMAP input:
 
@@ -93,6 +94,22 @@ For binary COLMAP input:
 mkdir -p capture/sparse-text
 colmap model_converter --input_path capture/sparse/0 --output_path capture/sparse-text --output_type TXT
 ```
+
+### RealityScan camera data
+
+- **XMP.** The reader supports perspective and Brown3 with square pixels and zero skew. Use the original calibration dimensions and a same-stem photo. [Epic XMP export](https://rshelp.capturingreality.com/en-US/tools/xmpalign.htm)
+- **CSV.** Use **Internal/External camera parameters** in **Grid plane** coordinates with the default camera rotation convention. The reader accepts current and legacy column names, using the corresponding `yaw` or `heading` column. The image name must match the row exactly. Use `--name` when the paired image was renamed. Verify the export settings before interpreting CSV values as Cartesian XYZ. A CSV exported in longitude and latitude or with a custom Euler convention needs a different conversion.
+- Export undistorted photos with their matching pinhole parameters. For a raw CSV with known Brown distortion, specify `--realityscan-csv-lens brown`. The CSV does not identify the lens model. Both formats omit the reference image dimensions in standard exports. Supply `--source-size WIDTH HEIGHT` for a known crop or nonuniform resize. [Epic camera geometry, sections 5.1 and A.1](https://forums.unrealengine.com/t/realitycapture-csv-exact-definition-of-roll-pitch-yaw-axis-order-intrinsic-or-extrinsic/2723068) · [Epic undistortion settings](https://rshelp.capturingreality.com/en-US/tools/undistort.htm)
+
+### Inspect the RealityScan model export
+
+Enable **Export an info file** and keep the matching `model.obj.rsInfo` or legacy `model.obj.rcInfo` beside the mesh. `Model` can record the CRS and `transformToModel`. `ModelExport` records the export profile, including the coordinate option, move, rotation and per-axis scale when present.
+
+```sh
+python scripts/inspect_realityscan_info.py capture/model.obj.rsInfo
+```
+
+Compare the model's coordinate option and scene transform to the camera export and Blender importer settings. Use **Same as XMP** for matching XMP or **Grid plane** for a matching Grid plane CSV. A format importer may add an axis conversion. Check shared landmarks and record the direction of any matrix before applying it. The inspector only prints the recorded values. Treat shifted or projected CRS, anisotropic scale, and a separate `ModelExport` profile as explicit cases to verify. Avoid applying the export settings again if the mesh already includes them. [Epic Model Export](https://rshelp.capturingreality.com/en-US/tools/export.htm)
 
 ## Choose the correct image domain
 
