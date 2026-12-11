@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <strong>简体中文</strong></p>
 
-<p align="center"><a href="CHANGELOG.md#021"><img src="docs/images/release-notes.png" alt="v0.2.1 发行说明" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#022"><img src="docs/images/release-notes.png" alt="v0.2.2 发行说明" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
 
 ## 项目目的
 
@@ -283,9 +283,11 @@ flowchart TD
 
 ## 3D 重建基准测试
 
-比较模型或智能体时，使用相同的任务集、初始文件、提示词、可用工具、每项任务的时间上限及独立试验次数。在制作前单独保留评估照片与蒙版。使用相同的相机、分辨率及渲染设置评估各次保存的结果。
+比较模型时，固定智能体运行框架（harness）、任务集、初始文件、提示词、可用工具、每项任务的时间上限及独立试验次数。在制作前单独保留评估照片与蒙版。使用相同的相机、分辨率及渲染设置评估各次保存的结果。
 
 使用 SSIM 衡量外观相似度，使用可见部件轮廓的 IoU 衡量重叠程度。按场景和视角记录得分，同时记录完成的任务数和耗时。汇总时包含所有试验的失败与超时。
+
+本项目主要使用 GPT-6.2 Sol 和 GPT-6.2 Astra 开发，推理强度通常设为 High。
 
 ```text
 使用 $llm-assisted-3d-reconstruction，让每个模型从新会话执行 [任务列表]。
@@ -294,6 +296,10 @@ flowchart TD
 ```
 
 [比较方法](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md#check-metric-sensitivity) · [部件蒙版检验](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#run-the-audit)
+
+我们希望借鉴 [AgentReconArena](https://agentreconarena.github.io/paper/) 分别评估模型与运行框架影响的实验设计，改进这里的基准测试方法。
+
+- [ ] 固定模型、推理强度、输入、时限和评估视角，比较不同的智能体运行框架。记录各框架版本以及可用工具和工作流程的差异。
 
 ## 许可证
 

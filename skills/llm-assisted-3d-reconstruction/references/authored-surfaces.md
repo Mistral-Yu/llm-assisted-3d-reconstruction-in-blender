@@ -16,6 +16,8 @@ Use a new PNG path. Use repeatable `--object` instead of `--collection` to focus
 
 Identify the material and the surface features visible in the references. Set the material class and its relevant channels before detailed texture work. Use flat values for uniform surfaces. Create patterns and markings with procedural nodes, painted or vector textures, and authored decals. Set UVs, texel scale and pattern direction as appropriate. Set base color, roughness, metalness, transmission and relief from evidence about the material. Verify the result under neutral light and [a changed light rig](#verify-lighting-response).
 
+Set base-color textures to sRGB unless they use another known encoding. Set roughness, metalness, and normal maps to Non-Color. When assigning a shader color numerically from an sRGB sample, convert it once to the scene's linear working space. Image Texture nodes already apply their configured input conversion.
+
 ## Author texture details from multiple views
 
 Compare the same surface locations across complementary fitting photos. Look for persistent grain, wear and markings. Changes with viewpoint or illumination help identify reflections and shadows. If exposure makes this ambiguous, compare normalized observations or a render with matched camera and lighting.

@@ -6,7 +6,7 @@
 
 <p align="center"><strong>English</strong> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#021"><img src="docs/images/release-notes.png" alt="Release notes for v0.2.1" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT license" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#022"><img src="docs/images/release-notes.png" alt="Release notes for v0.2.2" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT license" width="80" height="20"></a></p>
 
 ## Project purpose
 
@@ -286,9 +286,11 @@ flowchart TD
 
 ## 3D reconstruction benchmark
 
-Give each model or agent the same set of tasks, starting files, prompt, permitted tools, time limit per task, and number of independent runs. Set aside evaluation photos and masks before production. Score the final saved result from each run under the same camera, resolution, and render settings.
+When comparing models, keep the harness, tasks, starting files, prompt, permitted tools, time limit per task, and number of independent runs fixed. Set aside evaluation photos and masks before production. Score the final saved result from each run under the same camera, resolution, and render settings.
 
 Use SSIM for appearance and visible-silhouette IoU for part overlap. Report scores by scene and view, plus the completed-task count and elapsed time. Include failures and timeouts in the run summary.
+
+The project was developed primarily with GPT-6.2 Sol and GPT-6.2 Astra, generally at High reasoning effort.
 
 ```text
 Use $llm-assisted-3d-reconstruction to run [task list] in fresh sessions,
@@ -299,6 +301,10 @@ timeouts, and elapsed time for every run.
 ```
 
 [Comparison method](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md#check-metric-sensitivity) · [Part-mask audit](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#run-the-audit)
+
+We aim to improve this benchmarking procedure by drawing on [AgentReconArena](https://agentreconarena.github.io/paper/)'s approach to measuring the effects of models and harnesses separately.
+
+- [ ] Compare harnesses while holding the model, reasoning effort, inputs, time budget, and evaluation views fixed. Record harness versions and differences in tool access and workflow.
 
 ## License
 

@@ -52,6 +52,8 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/
   --save checks/front-reference.blend
 ```
 
+The COLMAP text import reads XYZ and uses point IDs for reprojection. Its saved cloud omits vertex colors. The NPZ import reads only `xyz`. Point-only PLY can retain vertex-color attributes. When color matters, check its source encoding and inspect the imported attribute separately from camera alignment.
+
 - **RealityScan / RealityCapture.** Export registration XMP and sparse tie points from the same component. Verify export coordinate system, origin shift, units and orientation for both. The point-cloud export and registration have separate settings. [Registration XMP](https://rshelp.capturingreality.com/en-US/tools/xmpalign.htm) · [Sparse point export](https://rshelp.capturingreality.com/en-US/tutorials/commandline_1.htm)
 - **Metashape.** Export the adjusted camera XML and tie points from the same chunk. Match the cloud to the selected local or similarity-transformed camera frame. A projected CRS or custom export shift is a separate transformation. [Metashape export formats](https://www.agisoft.com/pdf/metashape-pro_2_3_en.pdf#page=78)
 - **All producers.** Check matched 3D landmarks against several photo observations. PLY and XYZ-only NPZ do not provide the track correspondences for the COLMAP-specific check. Choose landmarks on the imported cloud and confirm they match the photo. The landmark report checks the supplied XYZ and pixels, so it does not check the PLY/NPZ vertex positions automatically. Without matches, inspect the viewport qualitatively before using the cloud to choose placement. For a distant survey origin, recenter before PLY import or supply double-precision NPZ and a shared world frame. The saved point cloud is visible in the viewport and hidden from renders. Leave its collection out of export.
@@ -142,3 +144,16 @@ blender --background --disable-autoexec working-scene.blend --python-exit-code 1
 ```
 
 Inspect `fit_errors` and `check_errors` before applying the file. The matrix maps source coordinates to the working world: `X_work = s R X_source + t`. Camera centers follow this rule; camera orientations take only the rotation. Provide landmark XYZ in the working frame and pixel UV in the rectified photo. Set clip distances in working units. The option places the new camera; the scene geometry must already be in that frame. When transforming an entire reconstruction, apply the same mapping once to all geometry, cameras and world-space tracks, retain the inverse, and compare the same images again. Preserve the original frame when control identities, held-out errors or floor/scale evidence remain inconclusive.
+
+### Optional conversion of an existing Blender scene
+
+Keep the current frame for ordinary reconstruction and comparison. Run a conversion only when the task needs a different frame, such as returning a model to its calibrated scan frame for texture transfer. Use [blender_apply_world_frame.py](../scripts/blender_apply_world_frame.py) with the saved `world_from_source` JSON to move an already registered static scene to working coordinates or back to its source coordinates.
+
+```sh
+blender -b --factory-startup --disable-autoexec scan-frame.blend --python-exit-code 1 \
+  -P scripts/blender_apply_world_frame.py -- research/world-frame.json working-frame.blend --direction to-working
+blender -b --factory-startup --disable-autoexec working-frame.blend --python-exit-code 1 \
+  -P scripts/blender_apply_world_frame.py -- research/world-frame.json source-frame.blend --direction to-source
+```
+
+Choose the direction explicitly and provide a new output file. The default scope is the active scene. Use `--collection NAME` or repeat `--object NAME` to select an asset and its descendants. The tool transforms object roots without rewriting mesh vertices, keeps camera intrinsics and scales camera distances. For texture transfer, use the actual source frame named in the alignment and check correspondence with the registered photos.

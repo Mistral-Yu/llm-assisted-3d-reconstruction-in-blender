@@ -1,10 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.2.2
 
 - Prepare pinhole camera bundles and inspect sparse tracks without requiring SciPy. Report the dependency when lens rectification needs it.
 - Report per-view and pairwise track coverage. Add provisional landmark triangulation for parts with sparse tracks.
 - Suppress bytecode writes when Blender CLI helpers load sibling modules.
+- Add an optional Blender helper that saves a copy in the working frame or the original scan frame. The direction is explicit, and ordinary reconstruction keeps the existing frame.
+- Clarify point-cloud color handling and texture color spaces.
+- Document the project’s model settings and the planned comparison of agent harnesses.
 
 ## 0.2.1
 

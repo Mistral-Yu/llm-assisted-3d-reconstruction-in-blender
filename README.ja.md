@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <strong>日本語</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#021"><img src="docs/images/release-notes.png" alt="v0.2.1のリリースノート" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#022"><img src="docs/images/release-notes.png" alt="v0.2.2のリリースノート" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
 
 ## プロジェクトの目的
 
@@ -285,9 +285,11 @@ flowchart TD
 
 ## 3D再構築ベンチマーク
 
-モデルやエージェントを比べるときは、課題一式、初期ファイル、指示、使用可能なツール、1課題あたりの制限時間、独立試行回数をそろえます。評価用の写真とマスクは制作前に確保し、各試行の保存結果を同じカメラ、解像度、レンダー設定で採点します。
+モデルを比べるときは、ハーネス、課題一式、初期ファイル、指示、使用可能なツール、1課題あたりの制限時間、独立試行回数をそろえます。評価用の写真とマスクは制作前に確保し、各試行の保存結果を同じカメラ、解像度、レンダー設定で採点します。
 
 見た目はSSIM、部品の見えている輪郭の重なりはシルエットIoUで測ります。シーン別・視点別の値と、完了した課題数、所要時間を記録します。失敗や時間切れも全試行の集計に含めます。
+
+本プロジェクトの制作では主に GPT-6.2 Sol と GPT-6.2 Astra を使い、推論レベルは基本的に High でした。
 
 ```text
 $llm-assisted-3d-reconstruction を使い、各モデルで [課題一覧] を
@@ -297,6 +299,10 @@ $llm-assisted-3d-reconstruction を使い、各モデルで [課題一覧] を
 ```
 
 [比較指標の条件](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md#check-metric-sensitivity) · [部品マスクでの検品](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#run-the-audit)
+
+モデルとハーネスの影響を個別に評価する [AgentReconArena](https://agentreconarena.github.io/paper/) の実験設計を参考に、ベンチマークの方法を改善していきたいと考えています。
+
+- [ ] モデル、推論レベル、入力、制限時間、評価視点をそろえ、ハーネスによる違いを比較する。ハーネスのバージョンと、使えるツールや進め方の違いを記録する。
 
 ## ライセンス
 
