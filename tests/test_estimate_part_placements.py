@@ -59,6 +59,10 @@ class PartPlacementTest(unittest.TestCase):
             vase, other = report["parts"]
             self.assertEqual(vase["status"], "provisional")
             self.assertEqual(vase["supporting_tracks"], 3)
+            self.assertEqual([view["mask_tracks"] for view in vase["views"]], [4, 4])
+            self.assertEqual(vase["view_pairs"], [{"views": ["front.jpg", "side.jpg"],
+                                                 "shared_mask_tracks": 4,
+                                                 "supporting_tracks": 3}])
             self.assertEqual(vase["anchor"]["xyz"], [7, 8, 10])
             self.assertEqual(vase["observed_extent"]["max_xyz"], [11, 12, 14])
             self.assertEqual(other["status"], "unresolved")

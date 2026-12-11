@@ -63,6 +63,16 @@ class CameraTest(unittest.TestCase):
         _, intrinsics, _, _ = colmap(self.dir, "shot.png")
         self.assertEqual(intrinsics, (52, 51, 36, 29))
 
+    def test_scalar_first_quaternion_world_to_camera_convention(self):
+        half = np.sqrt(0.5)
+        (self.dir / "images.txt").write_text(
+            f"9 {half} 0 0 {half} 1 2 3 7 shot.png\n\n"
+        )
+        _, _, _, pose = colmap(self.dir, "shot.png")
+        np.testing.assert_allclose(pose, [
+            [0, -1, 0, -2], [-1, 0, 0, 1], [0, 0, -1, -3], [0, 0, 0, 1],
+        ], atol=1e-10)
+
     def test_identity_frame(self):
         prepare(self.args())
         view = self.dir / "view"

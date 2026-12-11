@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Prepare pinhole camera bundles and inspect sparse tracks without requiring SciPy. Report the dependency when lens rectification needs it.
+- Report per-view and pairwise track coverage. Add provisional landmark triangulation for parts with sparse tracks.
+- Suppress bytecode writes when Blender CLI helpers load sibling modules.
+
 ## 0.2.1
 
 - Keep research citations in the README references, including the AHa-3D inspiration and the original texrecon paper.

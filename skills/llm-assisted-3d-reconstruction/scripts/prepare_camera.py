@@ -8,8 +8,6 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageOps
-from scipy.ndimage import map_coordinates
-from scipy.spatial.transform import Rotation
 
 
 def numbers(text, count):
@@ -90,7 +88,13 @@ def colmap(folder, name):
     q = numbers(" ".join(record[1:5]), 4)
     if not np.isclose(np.linalg.norm(q), 1, atol=1e-5):
         raise ValueError("non-unit COLMAP quaternion")
-    r = Rotation.from_quat(q[[1, 2, 3, 0]]).as_matrix().T
+    # COLMAP stores a scalar-first world-to-camera quaternion.
+    wq, x, y, z = q / np.linalg.norm(q)
+    r = np.array([
+        [1 - 2 * (y*y + z*z), 2 * (x*y - wq*z), 2 * (x*z + wq*y)],
+        [2 * (x*y + wq*z), 1 - 2 * (x*x + z*z), 2 * (y*z - wq*x)],
+        [2 * (x*z - wq*y), 2 * (y*z + wq*x), 1 - 2 * (x*x + y*y)],
+    ]).T
     return (
         (int(w), int(h)),
         (fx, fy, cx, cy),
@@ -264,6 +268,15 @@ def source_pixels(x, y, k, d):
 
 
 def rectify(rgb, k, d):
+    try:
+        from scipy.ndimage import map_coordinates
+    except ModuleNotFoundError as error:
+        if error.name != "scipy":
+            raise
+        raise ValueError("lens rectification requires SciPy. Use the project's isolated "
+                         "Python environment with the skill's requirements.txt, or use a "
+                         "matching photo and pinhole camera already rectified by the producer.") from error
+
     h, w = rgb.shape[:2]
     fx, fy, cx, cy = k
     x = (np.arange(w)[None, :] + 0.5 - cx) / fx

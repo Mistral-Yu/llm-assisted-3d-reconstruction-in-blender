@@ -56,7 +56,29 @@ To generate track-based placement proposals, use [estimate_part_placements.py](.
 python scripts/estimate_part_placements.py sparse-text placement-input.json part-placements.json
 ```
 
-The helper applies the prepared crop and resize in the pinhole domain. Convert distorted inputs to a matching rectified COLMAP workspace first. It discards tracks with competing labels and uses only tracks supported in at least two views. The reported median and extent summarize the supporting points on the visible surface. A named contact point, true center or full object bounds require separate evidence. Review the proposal before using it for placement.
+The helper applies the prepared crop and resize in the pinhole domain. Use a matching rectified COLMAP workspace for distorted inputs. Each view reports tracks inside its mask (`mask_tracks`), and each pair reports raw shared tracks and the subset with unambiguous labels. Use these counts to tell apart thin coverage, lack of shared observations, and competing masks. A nearby pair can reveal why IDs fail to carry across angles. Pair count alone does not establish useful parallax. The median and extent summarize supporting surface points. A named contact point, true center or full object bounds need separate evidence.
+
+#### When a part lacks shared tracks
+
+For a stable corner, joint, or attachment, mark the same material feature in at least two separated fitting or review images with prepared pinhole cameras in the same source frame. Do not match apparent silhouette extrema unless they are the same physical feature. Use [triangulate_landmark.py](../scripts/triangulate_landmark.py) and set the per-view pixel tolerance from marking precision at the prepared resolution.
+
+```json
+{
+  "landmark": "stand corner below the rim",
+  "alignment": "working-frame.json",
+  "units": "relative",
+  "observations": [
+    {"camera": "front/camera.json", "pixel": [314.5, 227.5]},
+    {"camera": "side/camera.json", "pixel": [287.5, 232.0]}
+  ]
+}
+```
+
+```sh
+python -B scripts/triangulate_landmark.py landmark.json landmark-report.json --max-error-px 3
+```
+
+A weak viewing angle, a point behind a camera, or a residual above tolerance leaves XYZ unresolved. Check a provisional point in another fitting or review photo when visible. With no reliable common landmark, compare contours, contacts and known support planes, or use qualified depth. Leave uncertain depth and unseen extents open.
 
 ### Optional source-photo proposals on macOS
 
@@ -96,7 +118,7 @@ Supply a new `render_ids` PNG path for each ID export. Use `camera_bundle` with 
 The existing `camera` field selects a named camera and uses the scene's raster settings. Use one camera field per view. The exporter checks output dimensions against the bundle and any existing `photo` or `render` image. With precomputed IDs or an appearance-only survey, use the Python command alone.
 
 ```sh
-blender -b --disable-autoexec scene.blend --python-exit-code 1 -P scripts/blender_part_ids.py -- audit.json
+blender -b --factory-startup --disable-autoexec scene.blend --python-exit-code 1 -P scripts/blender_part_ids.py -- audit.json
 python scripts/audit_parts.py audit.json --grid 4x3 --overlays review-overlays > scores.json
 ```
 

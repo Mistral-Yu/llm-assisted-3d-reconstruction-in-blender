@@ -2,13 +2,13 @@
 
 import argparse
 from collections import defaultdict
-from itertools import compress
+from itertools import combinations, compress
 import json
 from pathlib import Path
 
 import numpy as np
 
-from compare_views import load_pixels
+from image_pixels import load_pixels
 from view_registration import require_registered
 
 
@@ -49,9 +49,7 @@ def mask_points(tracks, camera, masks):
         if 0 <= x < w and 0 <= y < h:
             ids.append(point)
             pixels.append((int(x), int(y)))
-    if not pixels:
-        return
-    x, y = np.asarray(pixels).T
+    x, y = np.asarray(pixels, dtype=np.intp).reshape(-1, 2).T
     for part, path in masks.items():
         mask = load_pixels(path, mask=True, size=(w, h))
         yield part, set(compress(ids, mask[y, x]))
@@ -115,9 +113,11 @@ def estimate(manifest, colmap):
         raise ValueError("supply parts and at least one registered fitting or review view")
 
     labels = defaultdict(lambda: defaultdict(set))
+    mask_track_ids = defaultdict(dict)
     observations = image_tracks(colmap / "images.txt", set(views))
     for name, (camera, masks) in views.items():
         for part, ids in mask_points(observations[name], camera, {p: base / f for p, f in masks.items()}):
+            mask_track_ids[part][name] = ids
             for point in ids:
                 labels[point][part].add(name)
 
@@ -132,10 +132,13 @@ def estimate(manifest, colmap):
     inventory = []
     for part, record in parts.items():
         group = support[part]
-        counts = {name: 0 for name, (_, masks) in views.items() if part in masks}
-        for names in group.values():
-            for name in names:
-                counts[name] += 1
+        candidates = mask_track_ids[part]
+        accepted = group.keys()
+        pairs = []
+        for (left, a), (right, b) in combinations(candidates.items(), 2):
+            shared = a & b
+            pairs.append({"views": [left, right], "shared_mask_tracks": len(shared),
+                          "supporting_tracks": len(shared & accepted)})
         row = {
             "id": part,
             "label": record["label"],
@@ -143,9 +146,11 @@ def estimate(manifest, colmap):
             "method": "shared COLMAP tracks inside reviewed masks",
             "supporting_tracks": len(group),
             "views": [
-                {"id": name, "mask": views[name][1][part], "supporting_tracks": count}
-                for name, count in counts.items()
+                {"id": name, "mask": views[name][1][part], "mask_tracks": len(ids),
+                 "supporting_tracks": len(ids & accepted)}
+                for name, ids in candidates.items()
             ],
+            "view_pairs": pairs,
             "anchor": None,
             "observed_extent": None,
             "uncertainty": (

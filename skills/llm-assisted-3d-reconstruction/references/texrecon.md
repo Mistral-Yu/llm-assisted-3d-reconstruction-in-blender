@@ -21,7 +21,7 @@ Add `alignment` for the source-to-working similarity JSON if the saved scene use
 
 ```sh
 mkdir -p checks
-blender -b asset.blend --disable-autoexec --python-exit-code 1 -P scripts/blender_texrecon.py -- \
+blender -b --factory-startup --disable-autoexec asset.blend --python-exit-code 1 -P scripts/blender_texrecon.py -- \
   views.json checks/panel-patch --texrecon /path/to/texrecon --size 512 --threads 1
 ```
 

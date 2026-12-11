@@ -1,8 +1,8 @@
 # Run the tools on macOS and Windows
 
-Use Blender and Python builds for the host OS and CPU architecture. Use Blender's Python for scripts named `blender_*.py`. Use Python 3.10 or newer with the [standalone requirements](../requirements.txt) for the other Python helpers. Blender render and texture tools that import OpenImageIO need a Blender build that provides that module. Before relying on a renderer or external command, run its help or a small test in the same environment.
+Run Blender helpers in background mode with Blender's Python. For standalone helpers, use Python 3.10+ in an isolated project environment. Pinhole camera preparation and track checks need NumPy and Pillow. Rectification and image metrics also need SciPy. Check the [requirements](../requirements.txt) and any Blender helper's OpenImageIO needs before running it.
 
-Run the examples from the project directory. Resolve paths such as `scripts/blender_camera.py` against the installed skill folder when it is elsewhere. Quote paths containing spaces. Save project JSON as UTF-8. The helpers also accept Unicode JSON with a byte order mark from Windows editors. COLMAP text models use UTF-8.
+Run commands from the project folder. Quote paths with spaces and save JSON as UTF-8. Use `python -B` to keep bytecode caches out of the skill. If temporary writes are blocked, set `TMPDIR` (macOS) or `TEMP` (Windows) to a writable project scratch directory.
 
 ## macOS
 
