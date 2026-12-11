@@ -6,7 +6,7 @@
 
 <p align="center"><strong>English</strong> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#010"><img src="docs/images/release-notes.png" alt="Release notes for v0.1.0" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT license" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#020"><img src="docs/images/release-notes.png" alt="Release notes for v0.2.0" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT license" width="80" height="20"></a></p>
 
 ## Project purpose
 
@@ -63,9 +63,10 @@ Search online for useful additional photos, model identifiers, manuals and
 drawings. Save your findings, direct source URLs and any dimension or material
 estimates in research/.
 Reconstruct [subject and coverage] in Blender as an editable scene. Save it in
-[output directory]. The target is [archive / UE5 / Three.js]. Keep a few distinct
-views for final checks, verify scale when supported, and deliver the blend,
-representative render and wireframe views, UV checks and unresolved details.
+[output directory]. The target is [archive / UE5 / Three.js]. Use suitable
+unused views for final checks when available, verify scale when supported, and
+deliver the blend, representative render and wireframe views, UV checks and
+unresolved details.
 ```
 
 ## Repository layout
@@ -307,6 +308,7 @@ timeouts, and elapsed time for every run.
 
 ### Research and datasets
 
+- [AHa-3D: 3D-Based Feedback and Refinement Loop for Agentic Real2Sim](https://arxiv.org/abs/2612.15487) · Xu, Bian and Gao, 2026. Inspired the use of suggested viewpoints and discrepancy overlays to guide part-level review.
 - [Mip-NeRF 360](https://jonbarron.info/mipnerf360/) · Barron et al., CVPR 2022. Source photographs for the Counter example.
 - [Structure-from-Motion Revisited](https://openaccess.thecvf.com/content_cvpr_2016/papers/Schonberger_Structure-From-Motion_Revisited_CVPR_2016_paper.pdf) · Schönberger and Frahm, CVPR 2016. Structure-from-motion and registered camera poses.
 - [3D Gaussian Splatting for Real-Time Radiance Field Rendering](https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/) · Kerbl et al., SIGGRAPH 2023. A method and reference representation for checking layout and occlusion.

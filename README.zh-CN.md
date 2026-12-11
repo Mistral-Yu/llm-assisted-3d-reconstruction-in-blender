@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <strong>简体中文</strong></p>
 
-<p align="center"><a href="CHANGELOG.md#010"><img src="docs/images/release-notes.png" alt="v0.1.0 发行说明" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#020"><img src="docs/images/release-notes.png" alt="v0.2.0 发行说明" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
 
 ## 项目目的
 
@@ -62,7 +62,7 @@ https://github.com/Mistral-Yu/llm-assisted-3d-reconstruction-in-blender
 请联网查找其他角度的照片、型号、厂商手册和图纸。
 把调研结果、来源的直接网址和推断的尺寸或材质记录在 research/ 中。
 用途为 [数字档案 / UE5 / Three.js]，输出到 [目标目录]。
-使用多个视角核对形状，并保留部分视角用于最终检查。
+使用多个视角核对形状。有适用的未使用照片时，用于最终检查。
 交付 .blend、代表性渲染与线框、UV 检查和仍需推断的部位。
 ```
 
@@ -303,6 +303,7 @@ flowchart TD
 
 ### 论文和数据集
 
+- [AHa-3D: 3D-Based Feedback and Refinement Loop for Agentic Real2Sim](https://arxiv.org/abs/2612.15487) · Xu, Bian and Gao, 2026. 为部件检查中的候选视角推荐和差异叠加提供了思路。
 - [Mip-NeRF 360](https://jonbarron.info/mipnerf360/) · Barron et al., CVPR 2022. Counter 案例的原始照片来源。
 - [Structure-from-Motion Revisited](https://openaccess.thecvf.com/content_cvpr_2016/papers/Schonberger_Structure-From-Motion_Revisited_CVPR_2016_paper.pdf) · Schönberger and Frahm, CVPR 2016. 通过运动恢复结构与相机配准。
 - [3D Gaussian Splatting for Real-Time Radiance Field Rendering](https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/) · Kerbl et al., SIGGRAPH 2023. 用于检查场景布局和遮挡的 3DGS 方法。

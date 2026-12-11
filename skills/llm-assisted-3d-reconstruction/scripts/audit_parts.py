@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 from compare_views import average, contour_metrics, grid_scores, grid_size, load_pixels, ssim_map, supported
 from PIL import Image
+from view_registration import registration
 
 
 def read_manifest(path):
@@ -25,6 +26,8 @@ def read_manifest(path):
         names
     ):
         raise ValueError("view IDs must be unique nonempty strings")
+    for view in views:
+        registration(view)
     if "expected_views" in data:
         expected = data["expected_views"]
         if (
@@ -59,6 +62,7 @@ def summarize_frames(rows):
     return {
         "views": len(rows),
         "scored_views": len(scored),
+        "visual_only_views": sum(r.get("registration") == "visual_only" for r in rows),
         "scope": scope,
         "mean_ssim": float(np.mean(scores)) if scores else None,
         "p10_ssim": float(np.percentile(scores, 10)) if scores else None,
@@ -171,6 +175,14 @@ def audit(manifest, overlays=None, *, grid=(4, 3)):
         role = view["role"]
         if role not in ("fit", "review", "test", "unused"):
             raise ValueError(f"{view['id']}: unknown photo role {role}")
+        if registration(view) == "visual_only":
+            rows.append({
+                "id": view["id"], "role": role, "group": view.get("group", view["id"]),
+                "registration": "visual_only", "ssim": None, "parts": {},
+                "image_exclude": None, "motion_exclude": None,
+                **({"registration_note": view["registration_note"]} if "registration_note" in view else {}),
+            })
+            continue
         photo = load_pixels(base / view["photo"])
         height, width = photo.shape[:2]
         render = load_pixels(base / view["render"], size=(width, height))
@@ -269,7 +281,10 @@ def main():
     except (KeyError, TypeError, ValueError, OSError) as exc:
         parser.exit(2, f"audit_parts: {exc}\n")
     print(json.dumps(result, indent=2, allow_nan=False))
-    if result["full_frame"]["scored_views"] == 0:
+    frame = result["full_frame"]
+    if frame["visual_only_views"] == frame["views"]:
+        parser.exit(1, "audit_parts: all views are visual-only; no pixel audit was run\n")
+    if frame["scored_views"] == 0:
         parser.exit(1, "audit_parts: no views have a supported SSIM window\n")
 
 

@@ -12,6 +12,7 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from blender_camera import apply_camera, camera_in_world
+from view_registration import require_registered
 
 
 def alignment_scale(alignment):
@@ -222,6 +223,8 @@ def main():
     base = args.manifest.resolve().parent
     manifest = json.loads(args.manifest.read_bytes())
     rows = manifest.get("views", [])
+    for row in rows:
+        require_registered(row)
     if not rows or len({row["camera"] for row in rows}) != len(rows):
         parser.error("supply a nonempty list of distinct camera bundles")
     cameras = [load_camera(base / row["camera"]) for row in rows]

@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
+
+- Added support-plane checks before blockout and a part-review helper that suggests registered views and shows silhouette or depth discrepancies.
+- Final checks can use suitable unused photographs where available. Unregistered photos can supplement visual review and are kept out of pixel measurements.
+- Added a shared Blender workflow for COLMAP, RealityScan and Metashape cameras, with optional sparse point clouds and independent landmark checks.
+- Added automated Blender helper checks on macOS and Windows, and updated the installation prompts with the public repository URL.
 
 - Added a per-region choice between reducing qualified scan geometry and modeling unsupported areas. Included scan-derived production surfaces in part checks and clarified the reference-free render check for delivery.
 - Fixed MVS depth checks at the camera near plane. Added evaluated UVs to the reference dependency audit and excluded contradictory texels from photo patches. The texture helper now reports conflicts and writes a conflict mask when needed.

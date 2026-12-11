@@ -48,6 +48,6 @@ When a choice would be costly to repeat or undo, build one editable instance, se
 
 ## Divide modeling and review
 
-When parallel agents are available and useful, give each an independent decision or asset. One reviewer can verify camera projection or annotate visible contours from source photos while another agent models from the fitting views. Freeze photo masks before comparing renders. Reserve test views and their feedback until the model is frozen.
+When parallel agents are available and useful, give each an independent decision or asset. One reviewer can verify camera projection or annotate visible contours from source photos while another agent models from the fitting views. Freeze photo masks before comparing renders. If suitable independent views were reserved, keep their feedback separate until the model is frozen.
 
 For separable assemblies, give each modeler the same scale, axes, attachment points, part IDs and fitting cameras. Have them return an isolated collection in a separate file, with its evidence view and any inferred dimensions. One integrator edits the master scene, checks joints and scale, and reopens it for the final render. A reviewer can then compare that render against the photo and report the view, part and visible discrepancy. A single agent can perform the same checks in sequence.

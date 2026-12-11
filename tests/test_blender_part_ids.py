@@ -102,6 +102,8 @@ class BlenderPartIDsTest(unittest.TestCase):
                     "id": name, "camera_bundle": f"{name}.json", "render_ids": f"{name}.png",
                 })
             views.append({"id": "old", "camera": "legacy", "render_ids": "legacy.png"})
+            views.append({"id": "visual", "registration": "visual_only",
+                          "camera": "legacy", "render_ids": "visual.png"})
             (root / "audit.json").write_text(json.dumps({
                 "parts": {"panel": {"index": 42, "objects": ["panel"]}},
                 "views": views,
@@ -119,5 +121,6 @@ class BlenderPartIDsTest(unittest.TestCase):
                     y, x = np.where(np.asarray(image) == 42)
                     self.assertAlmostEqual((x + .5).mean(), cx, delta=1)
                     self.assertAlmostEqual((y + .5).mean(), cy, delta=1)
+            self.assertFalse((root / "visual.png").exists())
             with Image.open(root / "legacy.png") as image:
                 self.assertEqual(image.size, (48, 36))

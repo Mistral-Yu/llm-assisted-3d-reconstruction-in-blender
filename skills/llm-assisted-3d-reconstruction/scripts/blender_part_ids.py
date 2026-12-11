@@ -17,6 +17,7 @@ import OpenImageIO as oiio
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from blender_camera import apply_camera, apply_clip
+from view_registration import registration
 
 
 def export_channel(exr, dest, layer, allowed, expected_size):
@@ -125,7 +126,7 @@ def run(path, view_layer):
     seen = set()
     base = path.parent
     for view in data["views"]:
-        if "render_ids" not in view:
+        if registration(view) == "visual_only" or "render_ids" not in view:
             continue
         if bool(view.get("camera")) == bool(view.get("camera_bundle")):
             raise ValueError(f"{view['id']}: supply exactly one of camera or camera_bundle")

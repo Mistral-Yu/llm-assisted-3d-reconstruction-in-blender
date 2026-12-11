@@ -39,7 +39,7 @@ Compare the distance between the same identifiable physical endpoints in the mod
 
 ## Check reference coverage
 
-Group photos by physical configuration. Record coverage for the parts, surfaces and contacts that matter to the deliverable. Use [sparse alignment](sparse-alignment.md) for suitable overlapping photos without poses. Where coverage permits, reserve distinct test views before fitting the model. If a photo used by the supplied camera or scan reconstruction is held out from hand modeling, record that upstream dependence.
+Group photos by physical configuration. Record coverage for the parts, surfaces and contacts that matter to the deliverable. Use [sparse alignment](sparse-alignment.md) for suitable overlapping photos without poses. Choose [independent test views](multiview-parts.md#choose-cameras-for-the-decision) only where the remaining photographs can answer a useful question without weakening fitting coverage. If a photo used by the supplied camera or scan reconstruction is held out from hand modeling, record that upstream dependence.
 
 When evidence remains limited after looking for other views and measurements, keep unsupported thickness, scale, depth and hidden surfaces provisional. Use visible profiles, perspective cues and dependable landmarks to constrain the blockout. A free Blender camera can test structural plausibility in unseen areas. Report their photographic match as unverified.
 
@@ -61,6 +61,38 @@ Check [metric scale](#verify-metric-scale) separately from view registration whe
 4. **Check the production result.** Hide the original reference geometry from rendering, shadows and reflections, and exclude it from the export set. Compare the production asset against registered photos for silhouettes, proportions, contacts and parallax. Check its base edges and evaluated shape, including joins between scan-derived and modeled parts. If hiding the original reference changes production geometry or appearance, resolve that dependency before delivery.
 
 For sparse points, use track reprojections to check camera registration. Verify any inferred plane against the photographs. For depth maps, distinguish optical-axis depth from range along a ray, identify invalid values, and use the corresponding camera.
+
+## Confirm support planes before blockout
+
+When a point cloud, depth or splat drives the layout, identify the relevant supports (for example floor, worktop, or wall) before using them as the origin, up axis, scale or contact constraint. Project each candidate into separated registered fitting or review photos and examine the original and overlay together. Choose views where the plane's role can be distinguished by contacts, visible limits, or neighboring objects. Check the camera up direction separately. Track count, flatness and reprojection error do not identify a surface. For example, a textured counter can have more tracks than the floor.
+
+Use an image-capable review path. If the production model cannot read images, have an available, authorized image-capable reviewer examine just the selected pairs. Require a short record per candidate with the named surface, supporting or contradictory view IDs and visible landmarks, and `confirmed`, `rejected` or `unresolved`. Reject or revise a contradicted plane. Without visual access or enough evidence, leave the 3D assignments provisional, and do not use the unverified plane to set the scene frame or scale. Independent photo evidence can still support an exploratory layout.
+
+For COLMAP text, [review_support_planes.py](../scripts/review_support_planes.py) marks the **observed pixel positions** of tracks near one to four candidate planes. Pass the original rasters in the same orientation and pixel domain as `images.txt`. Candidate origins, normals and distance tolerances are in the source coordinates of `points3D.txt`. A cropped or undistorted photo requires matching COLMAP observations. Keep test photos reserved.
+
+```json
+{
+  "planes": [{"id": "candidate-a", "origin": [0, 0, 0], "normal": [0, 0, 1], "tolerance": 0.02}],
+  "views": [
+    {"image": "front.jpg", "photo": "images/front.jpg", "role": "fit"},
+    {"image": "oblique.jpg", "photo": "images/oblique.jpg", "role": "review"}
+  ]
+}
+```
+
+```sh
+python scripts/review_support_planes.py sparse-text support-input.json checks/support
+```
+
+Use the color legend and per-view observation counts in `review.json`. White indicates an observation matching multiple candidates. Empty or sparse overlays leave the surface unresolved.
+
+With a different reconstruction, import and check the [shared reference cloud](camera-registration.md#check-a-point-cloud-with-the-cameras). If you have matched landmarks, the same helper can overlay their observed pixels. Omit the COLMAP directory, replace each view's `photo` with `camera` (prepared `camera.json`, paired with its sibling `photo.png`) and add `observations`, a JSON array of finite `[X,Y,Z,u,v]` rows. Keep distinct `image` labels and fitting/review roles. XYZ and plane definitions must share a frame and units; u,v are independently observed pixels in that prepared photo. Reuse the working-frame observations from landmark reprojection checks. Include observations across separated cameras for claims requiring parallax.
+
+```sh
+python scripts/review_support_planes.py support-input.json checks/support
+```
+
+With no tracks, landmarks, or trustworthy registered depth, inspect corresponding seams, intersections and object contacts directly in complementary photos. Keep unmeasured floor height, wall plane and scale provisional.
 
 ## Inspect scan quality before using it
 

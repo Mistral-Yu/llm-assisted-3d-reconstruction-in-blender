@@ -16,6 +16,7 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from blender_camera import camera_in_world
+from view_registration import require_registered
 
 
 def read_image(path, size, channels):
@@ -74,6 +75,7 @@ def prepare_views(manifest, base, folder, boundary_margin):
     for row in manifest["views"]:
         if row["role"] != "fit":
             continue
+        require_registered(row)
         camera_path = base / row["camera"]
         data = json.loads(camera_path.read_bytes())
         if data["schema"] != 1 or (any(data.get("lens_terms", {}).values()) and not data["rectified"]):

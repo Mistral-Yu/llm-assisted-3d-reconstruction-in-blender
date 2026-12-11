@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <strong>日本語</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#010"><img src="docs/images/release-notes.png" alt="v0.1.0のリリースノート" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#020"><img src="docs/images/release-notes.png" alt="v0.2.0のリリースノート" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
 
 ## プロジェクトの目的
 
@@ -63,7 +63,7 @@ $llm-assisted-3d-reconstruction を使って、[被写体と制作範囲] を
 別角度の写真、型番、メーカーの資料や図面をネットで探して。
 調査結果、出典の直URL、寸法や材質の推定を research/ に記録して。
 用途は [アーカイブ／UE5／Three.js]、保存先は [出力先]。
-複数視点で形状を合わせ、いくつかの視点を最終検品用に確保して。
+複数視点で形状を合わせ、最終検品では役立つ未使用の写真があれば使って。
 .blend、代表のレンダーとワイヤーフレーム、UVの検品、
 推定が残る箇所をまとめて。
 ```
@@ -306,6 +306,7 @@ $llm-assisted-3d-reconstruction を使い、各モデルで [課題一覧] を
 
 ### 論文とデータセット
 
+- [AHa-3D: 3D-Based Feedback and Refinement Loop for Agentic Real2Sim](https://arxiv.org/abs/2612.15487) · Xu, Bian and Gao, 2026. 部品ごとの検品で候補視点を提案し、差分を重ねて確認する着想を得た研究。
 - [Mip-NeRF 360](https://jonbarron.info/mipnerf360/) · Barron et al., CVPR 2022. Counterで使った元写真の配布元。
 - [Structure-from-Motion Revisited](https://openaccess.thecvf.com/content_cvpr_2016/papers/Schonberger_Structure-From-Motion_Revisited_CVPR_2016_paper.pdf) · Schönberger and Frahm, CVPR 2016. SfMによるカメラ登録。
 - [3D Gaussian Splatting for Real-Time Radiance Field Rendering](https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/) · Kerbl et al., SIGGRAPH 2023. 配置や遮蔽の確認に使う3DGSの手法。

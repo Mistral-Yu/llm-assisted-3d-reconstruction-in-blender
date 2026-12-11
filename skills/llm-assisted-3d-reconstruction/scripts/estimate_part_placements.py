@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from compare_views import load_pixels
+from view_registration import require_registered
 
 
 def image_tracks(path, names):
@@ -98,6 +99,7 @@ def estimate(manifest, colmap):
     frame = working_frame(base, data.get("alignment"))
     views = {}
     for row in data["views"]:
+        require_registered(row)
         camera = json.loads((base / row["camera"]).read_bytes())
         name = camera["name"]
         if (camera["schema"] != 1 or camera["source_format"] != "colmap"

@@ -8,10 +8,14 @@ For calibrated photo/render scoring, verify the camera actually used by the beau
 
 ## Choose the camera and reference workflow
 
-- **Overlapping photos without usable poses.** [Try sparse alignment](sparse-alignment.md) when there are stable features and useful parallax.
-- **Registered photos.** Use the [bundled camera pipeline](#use-the-bundled-camera-pipeline) with the matching photos and calibration. Before fitting, [choose fitting and reserved views](multiview-parts.md#choose-cameras-for-the-decision).
+Collect complementary references before choosing the camera setup. Apply the following per view so registered and unregistered photos can coexist:
 
-[Collect complementary references](evidence-and-cameras.md#gather-independent-evidence) before choosing the camera setup. Where registration cannot be verified, record the missing observations and use the available views to check visible features. Reserve pixel scores for views with verified alignment.
+| Available evidence | Use |
+| --- | --- |
+| Camera and lens calibration that can be verified against the photo | Use the [bundled camera pipeline](#use-the-bundled-camera-pipeline). Choose fitting views and identify any useful independent test views before editing. |
+| Overlapping photos without usable poses | [Try sparse alignment](sparse-alignment.md) when there are stable shared features and useful parallax. For a simple subject, fit a Blender camera to identifiable landmarks or documented dimensions in a few useful views; validate on separate landmarks across the frame before using pixel scores. For a large environment, work by connected regions and use common landmarks to check their relative placement. |
+| Pose, lens, or image domain remains unverified | Compare visible outline, part relationships, and supporting contacts in complementary source photos. Record which sides or landmarks were checked and what is still uncertain. Use the [visual-only branch](multiview-parts.md#review-a-part-across-views) for these images. |
+
 
 When a capture includes supplemental references, use each for the question it can answer. [Sparse points](#check-a-point-cloud-with-the-cameras) check the coordinate frame and projection. [A scan mesh](evidence-and-cameras.md#existing-photogrammetry-mesh) can constrain supported surfaces after registration. [MVS depth](mvs-reference.md) helps diagnose depth and placement. A [3DGS preview](splat-reference.md) shows layout and occlusion in complementary views.
 
@@ -37,7 +41,21 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/
   --save checks/front-reference.blend --report checks/front-tracks.json
 ```
 
-Add the same `--world-frame` used for the scene when needed. The saved point cloud is visible in the viewport and hidden from renders. Exclude its collection when exporting the production asset. For distorted original tracks, use a matching producer-undistorted COLMAP workspace or supply verified image coordinates in the prepared image with `--observations`. For other cloud formats, import them into the same working frame and use matching landmarks in the Blender report. If there are no track correspondences, record the limits of a visual alignment check.
+Add the same `--world-frame` used for the scene when needed. For distorted original tracks, use a matching producer-undistorted COLMAP workspace or supply verified image coordinates in the prepared image with `--observations`.
+
+For any of the three producers, the same helper can load a point-only PLY or an NPZ array named `xyz` (finite `N×3`). Export the initial sparse tie points and matching camera calibration from the same alignment, then confirm that image, camera and cloud use the same coordinate frame and units. The shared `--world-frame` applies once to the camera and imported source cloud. Observations are already in **working** XYZ and prepared image pixels.
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/blender_camera.py -- \
+  views/front/camera.json --reference-cloud capture/tie-points.ply \
+  --observations checks/front-landmarks.json --report checks/front-landmarks-report.json \
+  --save checks/front-reference.blend
+```
+
+- **RealityScan / RealityCapture.** Export registration XMP and sparse tie points from the same component. Verify export coordinate system, origin shift, units and orientation for both. The point-cloud export and registration have separate settings. [Registration XMP](https://rshelp.capturingreality.com/en-US/tools/xmpalign.htm) · [Sparse point export](https://rshelp.capturingreality.com/en-US/tutorials/commandline_1.htm)
+- **Metashape.** Export the adjusted camera XML and tie points from the same chunk. Match the cloud to the selected local or similarity-transformed camera frame. A projected CRS or custom export shift is a separate transformation. [Metashape export formats](https://www.agisoft.com/pdf/metashape-pro_2_3_en.pdf#page=78)
+- **All producers.** Check matched 3D landmarks against several photo observations. PLY and XYZ-only NPZ do not provide the track correspondences for the COLMAP-specific check. Choose landmarks on the imported cloud and confirm they match the photo. The landmark report checks the supplied XYZ and pixels, so it does not check the PLY/NPZ vertex positions automatically. Without matches, inspect the viewport qualitatively before using the cloud to choose placement. For a distant survey origin, recenter before PLY import or supply double-precision NPZ and a shared world frame. The saved point cloud is visible in the viewport and hidden from renders. Leave its collection out of export.
+
 
 For a sparse COLMAP model with lens distortion, create a matching pinhole workspace. Run from the project directory and use the selected sparse component in place of `alignment/sparse/0`:
 

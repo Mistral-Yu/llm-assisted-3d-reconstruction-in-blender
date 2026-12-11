@@ -131,48 +131,92 @@ def check_projected_rows(scene, camera, rows):
 
 
 def check_points(scene, camera, path):
-    return check_projected_rows(scene, camera, json.loads(path.read_bytes()))
+    report = check_projected_rows(scene, camera, json.loads(path.read_bytes()))
+    report["observations_source"] = "supplied landmarks in working XYZ and prepared image pixels"
+    return report
+
+
+def cloud_object(name, coordinates, alignment):
+    points = np.asarray(coordinates, dtype=np.float64)
+    if (points.ndim != 2 or points.shape[1] != 3 or not len(points)
+            or not np.isfinite(points).all()):
+        raise ValueError("expected a nonempty point cloud of finite XYZ rows")
+    if alignment is not None:
+        # Keep recentering and scaling in double precision before Blender stores vertices.
+        frame = np.asarray(alignment["world_from_source"], dtype=np.float64)
+        points = points @ frame[:3, :3].T + frame[:3, 3]
+    cloud = bpy.data.meshes.new(name)
+    cloud.from_pydata(points.tolist(), [], [])
+    cloud.update()
+    return bpy.data.objects.new(cloud.name, cloud)
+
+
+def add_reference_cloud(scene, obj, label):
+    reference = bpy.data.collections.new(f"Reference only - {label}")
+    reference.hide_render = True
+    scene.collection.children.link(reference)
+    reference.objects.link(obj)
+    for previous in tuple(obj.users_collection):
+        if previous != reference:
+            previous.objects.unlink(obj)
+    obj.hide_render = True
+    bpy.context.view_layer.update()
+    # Loose vertices are otherwise invisible in object mode.
+    group = bpy.data.node_groups.new(f"{label} point preview", "GeometryNodeTree")
+    group.interface.new_socket(name="Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+    group.interface.new_socket(name="Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    node = group.nodes.new("GeometryNodeMeshToPoints")
+    node.inputs["Radius"].default_value = max(obj.dimensions.length * .0005, 1e-6)
+    group.links.new(group.nodes.new("NodeGroupInput").outputs["Geometry"], node.inputs["Mesh"])
+    group.links.new(node.outputs["Points"], group.nodes.new("NodeGroupOutput").inputs["Geometry"])
+    obj.modifiers.new("Display reference points", "NODES").node_group = group
+    return obj
 
 
 def import_colmap_points(scene, path, alignment):
-    """Load a COLMAP text cloud into a viewport-only reference collection."""
+    """Load a COLMAP text cloud and retain the point IDs for track validation."""
     indices, coordinates = {}, []
     with path.open(encoding="utf-8-sig") as source:
         for line in source:
             row = line.split()
-            if not row or row[0].startswith('#'):
+            if not row or row[0].startswith("#"):
                 continue
             point_id = int(row[0])
             if point_id in indices or len(row) < 8:
-                raise ValueError('invalid or duplicate COLMAP point record')
+                raise ValueError("invalid or duplicate COLMAP point record")
             indices[point_id] = len(coordinates)
             coordinates.append(list(map(float, row[1:4])))
-    points = np.asarray(coordinates)
-    if points.ndim != 2 or points.shape[1] != 3 or not np.isfinite(points).all():
-        raise ValueError('expected finite XYZ points from COLMAP points3D.txt')
-    if alignment is not None:
-        # apply_camera has already validated the same similarity transform.
-        frame = np.asarray(alignment['world_from_source'])
-        points = points @ frame[:3, :3].T + frame[:3, 3]
-    cloud = bpy.data.meshes.new('COLMAP reference points')
-    cloud.from_pydata(points.tolist(), [], [])
-    cloud.update()
-    reference = bpy.data.collections.new('Reference only - COLMAP')
-    reference.hide_render = True
-    scene.collection.children.link(reference)
-    obj = bpy.data.objects.new(cloud.name, cloud)
-    reference.objects.link(obj)
-    obj.hide_render = True
-    # Loose vertices are otherwise invisible in object mode.
-    group = bpy.data.node_groups.new('COLMAP point preview', 'GeometryNodeTree')
-    group.interface.new_socket(name='Geometry', in_out='INPUT', socket_type='NodeSocketGeometry')
-    group.interface.new_socket(name='Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
-    points_node = group.nodes.new('GeometryNodeMeshToPoints')
-    points_node.inputs['Radius'].default_value = max(float(np.linalg.norm(np.ptp(points, axis=0))) * .0005, 1e-6)
-    group.links.new(group.nodes.new('NodeGroupInput').outputs['Geometry'], points_node.inputs['Mesh'])
-    group.links.new(points_node.outputs['Points'], group.nodes.new('NodeGroupOutput').inputs['Geometry'])
-    obj.modifiers.new('Display reference points', 'NODES').node_group = group
-    return obj, indices
+    obj = cloud_object("COLMAP reference points", coordinates, alignment)
+    return add_reference_cloud(scene, obj, "COLMAP"), indices
+
+
+def import_reference_cloud(scene, path, alignment):
+    """Load point-only geometry already expressed in the prepared camera's source frame."""
+    suffix = path.suffix.lower()
+    if suffix == ".npz":
+        with np.load(path, allow_pickle=False) as data:
+            obj = cloud_object(path.stem, data["xyz"], alignment)
+    elif suffix == ".ply":
+        existing = set(scene.objects)
+        bpy.ops.wm.ply_import(filepath=str(path), forward_axis="Y", up_axis="Z",
+                              global_scale=1, use_scene_unit=False, merge_verts=False)
+        imported = [obj for obj in scene.objects if obj not in existing]
+        if len(imported) != 1:
+            raise ValueError(f"{path}: expected one PLY point cloud")
+        obj = imported[0]
+        if (obj.type != "MESH" or not len(obj.data.vertices)
+                or len(obj.data.edges) or len(obj.data.polygons)):
+            raise ValueError(f"{path}: expected point-only PLY with no edges or faces")
+        points = np.empty(len(obj.data.vertices) * 3, dtype=np.float32)
+        obj.data.vertices.foreach_get("co", points)
+        if not np.isfinite(points).all():
+            raise ValueError(f"{path}: expected finite XYZ points")
+        if alignment is not None:
+            frame = np.asarray(alignment["world_from_source"], dtype=np.float64)
+            obj.matrix_world = Matrix(frame @ np.asarray(obj.matrix_world, dtype=np.float64))
+    else:
+        raise ValueError(f"{path}: expected a PLY or NPZ reference cloud")
+    return add_reference_cloud(scene, obj, "Point cloud")
 
 
 def check_colmap_tracks(scene, camera, camera_data, path, cloud, indices):
@@ -219,7 +263,9 @@ def main():
     )
     parser.add_argument("--render", type=Path, help="new PNG output")
     parser.add_argument("--save", type=Path, help="new .blend output")
-    parser.add_argument("--colmap-points", type=Path, help="source-frame points3D.txt for a viewport-only reference; requires --save")
+    cloud_input = parser.add_mutually_exclusive_group()
+    cloud_input.add_argument("--colmap-points", type=Path, help="source-frame points3D.txt for a viewport-only reference; requires --save")
+    cloud_input.add_argument("--reference-cloud", type=Path, help="source-frame point-only PLY or NPZ with xyz; requires --save")
     parser.add_argument("--colmap-tracks", type=Path, help="pinhole images.txt from the same reconstruction; requires --colmap-points and --report")
     parser.add_argument(
         "--clip",
@@ -254,8 +300,8 @@ def main():
         parser.error("--max-p95-px requires observations and a finite nonnegative tolerance")
     if not (args.save or args.render or args.report):
         parser.error("supply --render, --save or --observations with --report")
-    if args.colmap_points and not args.save:
-        parser.error("--colmap-points requires --save to preserve the reference scene")
+    if (args.colmap_points or args.reference_cloud) and not args.save:
+        parser.error("point cloud import requires --save to preserve the reference scene")
     for path, ext in [
         (args.save, ".blend"),
         (args.render, ".png"),
@@ -270,6 +316,9 @@ def main():
     if args.colmap_points:
         cloud, indices = import_colmap_points(scene, args.colmap_points, alignment)
         print(f"Imported {len(indices)} COLMAP reference points in the camera's working frame")
+    elif args.reference_cloud:
+        reference = import_reference_cloud(scene, args.reference_cloud, alignment)
+        print(f"Imported {len(reference.data.vertices)} reference points in the camera's working frame")
     if args.clip:
         try:
             apply_clip(obj, *args.clip)
@@ -280,6 +329,9 @@ def main():
                   if args.colmap_tracks else check_points(scene, obj, args.observations))
         if args.colmap_points:
             report['imported_colmap_points'] = len(indices)
+        elif args.reference_cloud:
+            report["imported_reference_points"] = len(reference.data.vertices)
+            report["reference_cloud_check"] = "imported; reprojection uses supplied landmarks, not cloud vertices"
         if args.max_p95_px is not None:
             report["max_p95_px"] = args.max_p95_px
             report["accepted"] = (
