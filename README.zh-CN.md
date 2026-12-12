@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <strong>简体中文</strong></p>
 
-<p align="center"><a href="CHANGELOG.md#023"><img src="docs/images/release-notes.png" alt="v0.2.3 发行说明" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#030"><img src="docs/images/release-notes.png" alt="v0.3.0 发行说明" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
 
 ## 项目目的
 
@@ -86,7 +86,10 @@ flowchart TD
     chapter5["5. 重新打开并交付"]
     cause{"需要复查哪个环节？"}
 
-    chapter1 --> chapter2
+    chapter1 --> calibrated["使用已验证的相机视角"]
+    chapter1 --> photos["SfM 不适用时<br/>从照片判断比例和接触关系"]
+    calibrated --> chapter2
+    photos --> chapter2
     chapter2 --> chapter3
     chapter3 --> chapter4
     chapter4 -->|保留已验证的最佳版本| chapter5
@@ -108,43 +111,44 @@ flowchart TD
 ```mermaid
 flowchart TD
     chapter1["1. 整理资料并校验相机"]
-    brief["确定范围、交付物和验收标准"]
-    inventory["收集互补角度的照片与其他资料"]
-    route{"这个视角有哪些<br/>可用的相机依据？"}
-    sparse["尝试稀疏 SfM"]
-    manual["按地标或尺寸匹配 Blender 相机"]
-    prepare["准备并导入配套的照片与相机"]
-    import_fix["检查输入格式和运行环境<br/>重试或重新导出"]
-    registration{"投影与照片一致吗？"}
-    alignment_fix["复查镜头、裁剪、位姿或坐标"]
-    visual["用于目视参考<br/>记录未确认的部分"]
-    roles["区分拟合与复核视角<br/>预留适合的最终检验视角"]
+    inventory["收集照片、图纸和尺寸"]
+    scope["确定要还原的对象和状态<br/>识别临时遮挡物"]
+    roles["按拍摄条件和用途分组<br/>有合适的视角时预留用于检查"]
+    route{"这个区域有哪些可用资料？"}
+    sparse["用静止特征尝试 SfM"]
+    pair["匹配照片和相机<br/>核对裁剪、镜头和坐标系"]
+    assess{"地标和重投影能否满足<br/>所需精度？"}
+    fix["针对具体问题修正输入<br/>或重选照片"]
+    visual["即使只有几张照片，也可比对<br/>比例、遮挡和接触关系"]
+    manual["按地标匹配相机<br/>用其他特征核验"]
+    verified["只采用已验证的视角<br/>和有依据的几何信息"]
+    approximate["仅作目视比对<br/>标明未确认的深度"]
+    nextStep["2. 搭建统一的可编辑粗模"]
 
-    chapter1 --> brief
-    brief --> inventory
-    inventory --> route
-    route -->|已配准的相机| prepare
-    route -->|有共同特征与有效视差| sparse
-    route -->|有可用于匹配的地标或尺寸| manual
-    route -->|缺少可用的相机标定| visual
-    sparse -->|估计结果稳定| prepare
-    sparse -->|可用地标或尺寸手动匹配| manual
-    sparse -->|估计不稳定且缺少手动匹配依据| visual
-    manual --> registration
-    prepare -->|导入成功| registration
-    prepare -->|准备或导入失败| import_fix
-    import_fix -->|已修正条件| prepare
-    import_fix -->|仍无法导入| visual
-    registration -->|确认一致| roles
-    registration -->|存在偏差| alignment_fix
-    alignment_fix -->|按修正后的条件重新选择相机流程| route
-    alignment_fix -->|偏差无法解决| visual
-    visual --> roles
+    chapter1 --> inventory --> scope --> roles --> route
+    route -->|已有相机参数| pair
+    route -->|有重叠和视差| sparse
+    route -->|匹配点或视差不足| visual
+    sparse -->|已求得位姿| pair
+    sparse -->|没有可用解| visual
+    pair --> assess
+    assess -->|通过核验的区域| verified
+    assess -->|找到可修正的问题| fix
+    fix -->|更新条件| route
+    assess -->|未确认的区域| visual
+    visual -->|地标或尺寸充分| manual
+    visual -->|难以配准| approximate
+    manual -->|通过核验| verified
+    manual -->|仍不确定| approximate
+    verified --> nextStep
+    approximate --> nextStep
 
     classDef chapter stroke-width:2px
     class chapter1 chapter
 ```
 
+- 照片很少且缺乏重叠或视差时，可[在没有可靠位姿的情况下继续建模](skills/llm-assisted-3d-reconstruction/references/camera-registration.md#work-from-photographs-without-reliable-poses)。根据比例和接触关系推断形状。若 SfM 仅部分成功，按区域选用可靠视角。
+- 先[确定要还原的内容](skills/llm-assisted-3d-reconstruction/references/evidence-and-cameras.md#decide-what-to-reconstruct)。静态记录一般省略经过的行人或车辆。主体的可动部件按照片中有依据的状态还原。
 - 尽量收集同一对象、同一状态下不同角度的有效照片。先获得全景，再补充判断遮挡面、接触关系或材质所需的局部照片、图纸和尺寸。有实测尺寸时，用它确定尺度。
 - 将同一视角的照片、排除蒙版、内参、裁剪和 Blender 相机成组保存。有匹配点或地标时检查重投影。未经验证的照片用于目视参考。如果拍摄覆盖充分，单独预留一些视角用于最终检查。
 - 稀疏点云可帮助检查对齐，MVS 深度适合有观测支撑的表面，3DGS 可辅助检查布局和遮挡。用这些资料确定布局前，从不同位置的已配准视角核对支撑面。透明物、反光金属和移动的枝叶容易出现深度缺失或异常，需要对照照片确认。
@@ -164,7 +168,7 @@ flowchart TD
     fit["从互补视角调整布局与形状<br/>按需补充局部覆盖"]
     inspect["保存并重新打开<br/>隐藏参考，在中性着色下检查形状"]
     ready{"形状与接触是否足以<br/>支持下一步判断？"}
-    alignment{"该对照的配准是否可靠？"}
+    alignment{"差异来自哪里？"}
     review_camera["回到第1章复查相机与配准"]
     repair["修复或重建相关部件"]
     gaps["查找有用的视角或尺寸<br/>把证据不足的形状标为暂定"]
@@ -181,6 +185,7 @@ flowchart TD
     inspect --> ready
     ready -->|形状与证据不符| alignment
     alignment -->|配准需要修正| review_camera
+    alignment -->|透视关系不确定| gaps
     review_camera --> inspect
     alignment -->|差异来自几何形状| repair
     repair --> fit
@@ -235,7 +240,9 @@ flowchart TD
 
 - 分别判断形体、微小起伏、颜色和照明。识别金属、非金属及透光部件，参考照片中的高光与边缘调整粗糙度和其他材质属性。
 - 以可编辑材质为基础。对照多个制作视角中的同一表面位置，参考曝光归一化后的照片或同条件渲染，通过绘制或程序化方式重现色差、磨损和纹理。颜色、粗糙度和凹凸保持独立可调。
+- 如果相机配准可靠，且多个视角提供了足够的依据，可[用数值方法拟合光源强度、基础色和粗糙度](skills/llm-assisted-3d-reconstruction/references/appearance-fitting.md)。如有需要，最后再估计共用的色调曲线，和材质分开保存。
 - 使用自制材质进入第 4 节的照片对照。可选的照片投影条件见第 5 节的收尾环节。
+- 完成细节后，重新检查受影响的轮廓。若光照或材质改变了边缘的观感，先用中性着色核实，再决定是否调整形状。
 
 [表面与照明](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md) · [UV 展开](skills/llm-assisted-3d-reconstruction/references/mesh-and-mapping.md) · [从多视角制作纹理细节](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#author-texture-details-from-multiple-views)
 
@@ -245,7 +252,7 @@ flowchart TD
 flowchart TD
     chapter4["4. 比较渲染与照片并迭代"]
     baseline["统一对照条件<br/>用已采纳版本建立基线"]
-    compare["目视对照照片与渲染<br/>对已验证配准的视角进行测量"]
+    compare["对照照片与渲染图"]
     decision{"当前证据支持什么决定？"}
     investigate{"应该调整哪个环节？"}
     setup["回到第1章复查相机与资料<br/>按需更新对照条件"]
@@ -259,7 +266,10 @@ flowchart TD
 
     chapter4 --> baseline
     baseline --> compare
-    compare --> decision
+    compare -->|相机已验证| measured["必要时遮罩动态区域<br/>测量稳定区域"]
+    compare -->|相机未验证| visual["并排目视核对可见特征"]
+    measured --> decision
+    visual --> decision
     decision -->|达到标准| record
     decision -->|达到工作或证据上限| gaps
     gaps --> record
@@ -278,6 +288,7 @@ flowchart TD
     class chapter4 chapter
 ```
 
+- 未配准照片用于目视核对轮廓、开口和遮挡顺序。只对已验证的图像对计算 SSIM 和 IoU。如需[排除拍摄时的运动](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#mask-motion-during-capture)，请在评分前确定范围，各版本保持一致。
 - 用最能看清当前差异的视角。如果另一角度能解决疑问，再补充一个角度。大型场景按区域补齐覆盖，最终检查视角与制作视角保持独立。
 - 从多个配准视角比较照片与渲染图。可用经核实的蒙版或可靠的深度数据进一步检查有差异的部件。
 - 多个轮廓整体偏移时，检查相机和裁剪。局部轮廓差异优先检查几何体。轮廓一致而外观不同，则检查材质或灯光。在同样条件下比较每个候选版本，并检查周围部件有无退步。

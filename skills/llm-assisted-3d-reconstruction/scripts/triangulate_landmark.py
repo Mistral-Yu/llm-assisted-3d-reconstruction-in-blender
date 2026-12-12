@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 
 from estimate_part_placements import working_frame
+from image_pixels import load_pixels
 from view_registration import require_registered
 
 
@@ -15,7 +16,8 @@ def observation(base, row):
     require_registered(row)
     if row.get("role", "fit") not in {"fit", "review"}:
         raise ValueError("landmark estimates require fitting or review views")
-    camera = json.loads((base / row["camera"]).read_bytes())
+    camera_path = base / row["camera"]
+    camera = json.loads(camera_path.read_bytes())
     if camera["schema"] != 1 or (
         any(camera.get("lens_terms", {}).values()) and not camera.get("rectified")
     ):
@@ -33,6 +35,11 @@ def observation(base, row):
     rotation = pose[:3, :3]
     if not np.allclose(rotation.T @ rotation, np.eye(3), atol=1e-5) or np.linalg.det(rotation) <= 0:
         raise ValueError(f"{camera['name']}: expected a rigid camera-to-world pose")
+    if camera.get("exclude"):
+        mask = load_pixels(camera_path.parent / camera["exclude"], mask=True, size=(width, height))
+        x, y = map(int, px)
+        if mask[y, x]:
+            return camera, pose, px, None
     ray = rotation @ [(px[0] - u0) / f1, -(px[1] - v0) / f2, -1]
     return camera, pose, px, ray / np.linalg.norm(ray)
 
@@ -41,19 +48,29 @@ def estimate(manifest, max_error_px, min_angle_deg=2.0):
     if not np.isfinite(max_error_px) or max_error_px <= 0 or not 0 < min_angle_deg < 90:
         raise ValueError("provide a positive pixel tolerance and a minimum angle between 0 and 90 degrees")
     data = json.loads(manifest.read_bytes())
-    views = [observation(manifest.parent, row) for row in data["observations"]]
-    names = [camera["name"] for camera, *_ in views]
-    if len(views) < 2 or len(names) != len(set(names)):
+    observations = [observation(manifest.parent, row) for row in data["observations"]]
+    names = [camera["name"] for camera, *_ in observations]
+    if len(names) < 2 or len(names) != len(set(names)):
         raise ValueError("provide two or more distinct registered views of the same landmark")
-    rays = np.asarray([ray for _, _, _, ray in views])
-    # Nearly parallel and nearly opposing lines both constrain depth poorly.
-    angle = max(np.degrees(np.arccos(np.clip(abs(a @ b), 0, 1))) for a, b in combinations(rays, 2))
+    views = [obs for obs in observations if obs[3] is not None]
     report = {
         "landmark": data["landmark"], "frame": data.get("alignment") or "camera source",
         "units": data.get("units", "relative"), "xyz": None,
-        "best_ray_angle_deg": float(angle), "max_error_px": max_error_px,
-        "views": [{"id": name} for name in names], "status": "unresolved",
+        "best_ray_angle_deg": None, "max_error_px": max_error_px,
+        "views": [{"id": camera["name"]} for camera, *_ in views], "status": "unresolved",
     }
+    excluded = [
+        {"id": camera["name"], "reason": "rectification_excluded_pixel"}
+        for camera, _, _, ray in observations if ray is None
+    ]
+    if excluded:
+        report["excluded_views"] = excluded
+    if len(views) < 2:
+        return {**report, "reason": "insufficient_valid_observations"}
+    rays = np.asarray([ray for _, _, _, ray in views])
+    # Nearly parallel and nearly opposing lines both constrain depth poorly.
+    angle = max(np.degrees(np.arccos(np.clip(abs(a @ b), 0, 1))) for a, b in combinations(rays, 2))
+    report["best_ray_angle_deg"] = float(angle)
     if angle < min_angle_deg:
         return {**report, "reason": "insufficient_parallax"}
     frame = working_frame(manifest.parent, data.get("alignment"))

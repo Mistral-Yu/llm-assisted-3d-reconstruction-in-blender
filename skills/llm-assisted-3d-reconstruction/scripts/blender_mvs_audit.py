@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 previous_bytecode_setting = sys.dont_write_bytecode
 sys.dont_write_bytecode = True
 try:
-    from blender_camera import apply_camera, camera_in_world
+    from blender_camera import apply_camera, camera_in_world, cloud_object
     from view_registration import require_registered
 finally:
     sys.dont_write_bytecode = previous_bytecode_setting
@@ -35,16 +35,12 @@ def reference_collection(path, frame, alignment):
     collection = bpy.data.collections.new("Reference only - MVS")
     scene.collection.children.link(collection)
     collection.hide_render = True
-    if path.suffix.lower() == ".npz":
+    suffix = path.suffix.lower()
+    source_alignment = alignment if frame == "source" else None
+    if suffix == ".npz":
         with np.load(path, allow_pickle=False) as data:
-            points = data["xyz"]
-        if points.ndim != 2 or points.shape[1] != 3 or not len(points) or not np.isfinite(points).all():
-            raise ValueError("reference point cloud requires finite xyz rows shaped (N,3)")
-        mesh = bpy.data.meshes.new("MVS reference points")
-        mesh.from_pydata(points.tolist(), [], [])
-        mesh.update()
-        objects = [bpy.data.objects.new(mesh.name, mesh)]
-    elif path.suffix.lower() == ".ply":
+            objects = [cloud_object("MVS reference points", data["xyz"], source_alignment)]
+    elif suffix == ".ply":
         existing = set(scene.objects)
         bpy.ops.wm.ply_import(filepath=str(path), forward_axis="Y", up_axis="Z")
         objects = [obj for obj in scene.objects if obj not in existing and obj.type == "MESH"]
@@ -57,8 +53,8 @@ def reference_collection(path, frame, alignment):
         for original in tuple(obj.users_collection):
             if original != collection:
                 original.objects.unlink(obj)
-        if frame == "source" and alignment is not None:
-            obj.matrix_world = Matrix(alignment["world_from_source"]) @ obj.matrix_world
+        if suffix == ".ply" and source_alignment is not None:
+            obj.matrix_world = Matrix(source_alignment["world_from_source"]) @ obj.matrix_world
         obj.hide_render = True
         if not obj.data.polygons:
             nodes = bpy.data.node_groups.new("MVS point preview", "GeometryNodeTree")

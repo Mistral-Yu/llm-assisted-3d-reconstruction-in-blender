@@ -2,22 +2,24 @@
 
 Run Blender helpers in background mode with Blender's Python. For standalone helpers, use Python 3.10+ in an isolated project environment. Pinhole camera preparation and track checks need NumPy and Pillow. Rectification and image metrics also need SciPy. Check the [requirements](../requirements.txt) and any Blender helper's OpenImageIO needs before running it.
 
-Run commands from the project folder. Quote paths with spaces and save JSON as UTF-8. Use `python -B` to keep bytecode caches out of the skill. If temporary writes are blocked, set `TMPDIR` (macOS) or `TEMP` (Windows) to a writable project scratch directory.
+Run commands from the project folder. Set `SKILL_DIR` to the absolute path of the installed folder containing this `SKILL.md`. Resolve that path on the current computer. The examples use `"$SKILL_DIR/scripts/name.py"` in both shells. Paths in a manifest are relative to that manifest. Quote paths with spaces and save JSON as UTF-8. Use `python -B` to keep bytecode caches out of the skill. If temporary writes are blocked, set `TMPDIR` (macOS) or `TEMP` (Windows) to a writable project scratch directory.
 
 ## macOS
 
 Use the Blender app binary directly when it is outside the shell's PATH. Use the appropriate app path if it is installed elsewhere.
 
 ```sh
+SKILL_DIR="/path/to/llm-assisted-3d-reconstruction"
 BLENDER="/Applications/Blender.app/Contents/MacOS/Blender"
 "$BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 --python-expr "import bpy; print(bpy.app.version_string)"
 ```
 
 ## Windows PowerShell
 
-Use the paths to the installed `blender.exe` and extracted `COLMAP.bat`. Substitute the actual locations. Invoke a path stored in a variable with `&`. Run long shell examples as single commands. Replace `mkdir -p checks` with `New-Item -ItemType Directory -Force 'checks' | Out-Null`, adjusted to the desired output directory.
+Use the paths to the installed `blender.exe` and extracted `COLMAP.bat`. Substitute the actual locations. Invoke a path stored in a variable with `&`. Run long shell examples as single commands. For JSON redirection use PowerShell 7 or newer, or explicitly write UTF-8. Replace `mkdir -p checks` with `New-Item -ItemType Directory -Force 'checks' | Out-Null`, adjusted to the desired output directory.
 
 ```powershell
+$SKILL_DIR = 'C:\path\to\llm-assisted-3d-reconstruction'
 $Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe'
 & $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python-expr "import bpy; print(bpy.app.version_string)"
 
@@ -29,6 +31,7 @@ Use the Python executable inside the project environment directly when activatio
 
 ## Optional tools and fallbacks
 
+- [Optional appearance fitting](appearance-fitting.md) uses Cycles and Blender's Python bindings for NumPy and OpenImageIO. Check with `blender -b --factory-startup --python-exit-code 1 --python-expr "import numpy, OpenImageIO"`. If unavailable, keep the authored setup and compare images directly.
 - [COLMAP](colmap-install.md) is useful when recovering camera poses. With the camera data already supplied, continue to [camera preparation](camera-registration.md).
 - Use separately installed builds of [OpenMVS](mvs-reference.md) or [texrecon](texrecon.md) on either platform when available. Use existing registered depth or continue with photographs and aligned cameras when OpenMVS is unavailable. Continue with authored materials when texrecon is unavailable.
 - The bundled [Apple Vision helper](multiview-parts.md#optional-source-photo-proposals-on-macos) is optional on macOS. A segmentation model or manually drawn masks on either OS can supply the same reviewed PNG masks.

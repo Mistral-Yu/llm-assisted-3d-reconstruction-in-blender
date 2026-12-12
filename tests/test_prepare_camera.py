@@ -1,4 +1,6 @@
 import argparse
+from contextlib import redirect_stderr
+import io
 import json
 import sys
 import tempfile
@@ -84,6 +86,23 @@ class CameraTest(unittest.TestCase):
         np.testing.assert_allclose(
             np.array(result["camera_to_world_blender"])[:3, 3], [-1, -2, -3]
         )
+
+    def test_renamed_photo_warns_without_blocking(self):
+        with redirect_stderr(io.StringIO()) as warning:
+            prepare(self.args(name="first.png"))
+        data = json.loads((self.dir / "view/camera.json").read_bytes())
+        self.assertIn("check pairing", warning.getvalue())
+        self.assertFalse(data["basename_matches"])
+        self.assertEqual(data["source_filename"], self.photo.name)
+
+    def test_relative_registered_name_preserves_directory(self):
+        (self.dir / "images.txt").write_text("1 1 0 0 0 0 0 0 7 sub/shot.png\n\n")
+        with redirect_stderr(io.StringIO()) as warning:
+            prepare(self.args(name="sub/shot.png"))
+        data = json.loads((self.dir / "view/camera.json").read_bytes())
+        self.assertTrue(data["basename_matches"])
+        self.assertEqual(data["name"], "sub/shot.png")
+        self.assertEqual(warning.getvalue(), "")
 
     def test_known_crop_and_resize(self):
         Image.new("RGB", (20, 15)).save(self.photo)

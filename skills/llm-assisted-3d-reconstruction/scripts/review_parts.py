@@ -7,7 +7,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-from audit_parts import load_ids, rank_parts, read_manifest
+from audit_evidence import review_stamp
+from audit_parts import audit, load_ids, rank_parts, read_manifest
 from compare_views import load_pixels
 from view_registration import registration
 
@@ -134,6 +135,13 @@ def review(manifest, scores, output, max_parts, max_views):
     if ({key: (r["role"], registration(r)) for key, r in scores_by_id.items()}
             != {v["id"]: (v["role"], registration(v)) for v in views}):
         raise ValueError("audit scores and manifest view IDs, roles or registration differ")
+    # A new ID pass or corrected mask can change which part should be reviewed first.
+    changed = [v["id"] for v in active
+               if (scores_by_id[v["id"]].get("review_stamp") != review_stamp(manifest.parent, parts, v)
+                   or set(scores_by_id[v["id"]]["parts"]) != set(v.get("masks", {})))]
+    if changed:
+        refreshed = audit(manifest, view_ids=set(changed))
+        scores_by_id.update({r["id"]: r for r in refreshed["views"]})
     # Reserved views never influence the part ranking or view suggestions.
     order = [r["part"] for r in rank_parts([scores_by_id[v["id"]] for v in active])]
     if not order:
@@ -150,7 +158,7 @@ def review(manifest, scores, output, max_parts, max_views):
             sheet(manifest.parent, output / f"part-{n:02d}-view-{i:02d}.png",
                   by_id[row["view"]], part, parts[part]["index"], allowed, row)
         result.append({"part": part, "candidates": observed, "selected": [row["view"] for row in selected]})
-    (output / "review.json").write_text(json.dumps({"parts": result}, ensure_ascii=False, indent=2) + "\n",
+    (output / "review.json").write_text(json.dumps({"parts": result, "refreshed_views": changed}, ensure_ascii=False, indent=2) + "\n",
                                         encoding="utf-8")
 
 

@@ -26,11 +26,13 @@ Use [blender_mvs_audit.py](../scripts/blender_mvs_audit.py) in Blender backgroun
 
 Use the prepared pinhole or rectified camera JSON that matches each depth raster's full image and crop. Depth is positive camera-axis Z, measured in source or working units as declared. Supply a NumPy archive with 2D `depth` and same-size boolean `valid`; invalid or nonpositive values stay missing. A downsampled full image uses the corresponding scaled intrinsics. If depth is cropped, supply a camera for that crop. Optionally add a per-view integer `roi` as `[left, top, right, bottom]` in depth-map pixels to inspect a targeted region.
 
+For large source coordinates, preserve double precision and choose a nearby working origin. The NPZ importer applies the source transform before creating Blender vertices. Precenter PLY geometry in double precision before export and declare the resulting frame. Check known short distances after import. A later translation cannot recover lost precision.
+
 The optional reference geometry is an XYZ `(N,3)` array named `xyz` in an NPZ point cloud, or a PLY mesh or cloud. Set `reference_frame` to `source` for an untransformed copy of the SfM frame, or `working` when already aligned. Use the [working frame](camera-registration.md#apply-a-measured-world-frame) JSON for the source camera poses. When using a PLY mesh as the depth source, omit `depth` and `depth_frame` in the relevant views. Optionally set `size` per mesh view to a resized raster such as `[779,519]`. With direct depth supplied, a loaded mesh can be an additional visual reference.
 
 ```sh
 blender -b --factory-startup --disable-autoexec model.blend --python-exit-code 1 \
-  -P scripts/blender_mvs_audit.py -- audit.json checks/mvs-audit --stride 4
+  -P "$SKILL_DIR/scripts/blender_mvs_audit.py" -- audit.json checks/mvs-audit --stride 4
 ```
 
 Read `report.json` for reference support, paired samples, missing model hits, median signed difference and P95 absolute difference. Use per-view regions of interest and the source validity mask to check weak regions separately. Good agreement with the reference can also carry through its errors; check suspect regions against the photographs. The per-view NPZ files contain sampled pixel coordinates and both depth arrays. Positive differences mean the model is farther from the camera. The helper compares the first intersections of evaluated meshes from objects in the active layer. Treat transparency, object or collection instances, particles and render-only displacement separately. Inspect missing samples and use the same view, ROI and stride on candidate versions. The scores are diagnostics. Check each view's status. `no_reference_support` identifies a view with no valid depth samples, and `no_model_overlap` identifies reference samples with no paired model hit. The report is still written. A mixed run is `partial`; a run with zero pairs across all views is `unmeasurable` and exits nonzero.
@@ -42,7 +44,7 @@ With `reference_geometry` and `reference_frame` declared, `--save-reference` cre
 Use a known-good OpenMVS build for the host OS and CPU architecture. Pass the folder containing the programs to `--openmvs-bin`. The helper uses the `.exe` names on Windows. Prepare a rectified COLMAP workspace using the [OpenMVS import instructions](https://github.com/cdcseacave/openMVS/wiki/Usage). Keep the camera/image pairing and coordinates of the original capture. For camera models that are already pinhole, the matching full images and COLMAP model can be staged as `images/` and `sparse/`; no pose refit is required. For classic COLMAP dense stereo on a compatible host, its [dense reconstruction documentation](https://colmap.github.io/tutorial.html#dense-reconstruction) describes another producer.
 
 ```sh
-python scripts/build_mvs_reference.py rectified checks/mvs-reference \
+python -B "$SKILL_DIR/scripts/build_mvs_reference.py" rectified checks/mvs-reference \
   --openmvs-bin /path/to/openmvs/bin --mesh --dry-run
 ```
 

@@ -3,6 +3,7 @@
 import argparse
 import csv
 import json
+import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -397,6 +398,13 @@ def prepare(args):
         name = args.name or (
             args.image.stem if args.format == "metashape" else args.image.name
         )
+        basename = name.replace("\\", "/").rsplit("/", 1)[-1]
+        matches = basename == args.image.name or (
+            args.format == "metashape" and basename == args.image.stem
+        )
+        if not matches:
+            print(f"prepare_camera: check pairing of {args.image.name!r} with {name!r}; "
+                  "track reprojection alone cannot verify the photograph", file=sys.stderr)
         if args.format in ("realityscan", "realityscan-csv"):
             if args.crop and not args.source_size:
                 raise ValueError("RealityScan exports have no image dimensions: cropping needs --source-size")
@@ -449,6 +457,8 @@ def prepare(args):
                 "schema": 1,
                 "name": name,
                 "source_format": args.format,
+                "source_filename": args.image.name,
+                "basename_matches": matches,
                 "size": [w, h],
                 "intrinsics": k,
                 "calibration_size": list(size),

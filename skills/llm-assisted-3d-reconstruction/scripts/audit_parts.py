@@ -1,17 +1,20 @@
 """Audit registered views and rank localized silhouette discrepancies by part."""
 
 import argparse
+import hashlib
 import json
+import sys
 from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
+from audit_evidence import compare_reports, coverage_errors, find_test_overlaps, reference_key, review_stamp
 from compare_views import average, contour_metrics, grid_scores, grid_size, load_pixels, ssim_map, supported
 from PIL import Image
 from view_registration import registration
 
 
-def read_manifest(path):
+def read_manifest(path, *, include_alignment=False):
     data = json.loads(path.read_bytes())
     parts, views = data["parts"], data["views"]
     if not isinstance(parts, dict) or not isinstance(views, list) or not views:
@@ -36,7 +39,7 @@ def read_manifest(path):
             or set(expected) != set(names)
         ):
             raise ValueError("manifest views differ from the expected camera inventory")
-    return parts, views
+    return (parts, views, data.get("alignment")) if include_alignment else (parts, views)
 
 
 def load_ids(path, shape, allowed):
@@ -164,8 +167,10 @@ def rank_surfaces(rows):
     }
 
 
-def audit(manifest, overlays=None, *, grid=(4, 3)):
-    parts, views = read_manifest(manifest)
+def audit(manifest, overlays=None, *, grid=(4, 3), view_ids=None):
+    parts, views, alignment = read_manifest(manifest, include_alignment=True)
+    if view_ids is not None:
+        views = [v for v in views if v["id"] in view_ids]
     base = manifest.parent
     allowed = {0, *(p["index"] for p in parts.values())}
     if overlays is not None:
@@ -195,7 +200,10 @@ def audit(manifest, overlays=None, *, grid=(4, 3)):
         frame_support = supported(valid) if image_exclude or motion else valid.copy()
         similarity = ssim_map(photo, render)
         view_grid = min(grid[0], width), min(grid[1], height)
+        pixels = hashlib.sha256(str(photo.shape).encode())
+        pixels.update(photo)
         row = {
+            "photo_key": pixels.hexdigest(),
             "id": view["id"],
             "role": role,
             "group": view.get("group", view["id"]),
@@ -212,6 +220,10 @@ def audit(manifest, overlays=None, *, grid=(4, 3)):
         masks = view.get("masks", {})
         if not isinstance(masks, dict) or not masks.keys() <= parts.keys():
             raise ValueError(f"{view['id']}: unknown part or invalid masks")
+        mask_keys = {}
+        if masks:
+            row["review_stamp"] = review_stamp(base, parts, view)
+        row["reference_key"] = reference_key(base, view, alignment, row["photo_key"], valid)
         if not masks and "render_ids" not in view:
             continue
         ids = load_ids(base / view["render_ids"], (height, width), allowed)
@@ -224,6 +236,7 @@ def audit(manifest, overlays=None, *, grid=(4, 3)):
         )
         for j, (name, filename) in enumerate(masks.items()):
             reference = load_pixels(base / filename, mask=True, size=(width, height))
+            mask_keys[name] = [parts[name]["index"], hashlib.sha256(reference).hexdigest()]
             candidate = ids == parts[name]["index"]
             score = contour_metrics(reference, candidate, valid)
             score.update(average(similarity, supported(reference & valid)))
@@ -244,10 +257,13 @@ def audit(manifest, overlays=None, *, grid=(4, 3)):
                 filename = f"view-{n:04d}-part-{j:03d}.png"
                 Image.fromarray(pixels).save(overlays / filename)
                 score["overlay"] = filename
+        if masks:
+            row["part_keys"] = {"valid": hashlib.sha256(valid).hexdigest(), "masks": mask_keys}
     roles = sorted({r["role"] for r in rows})
     ranking = rank_parts(rows)
     return {
         "full_frame": summarize_frames(rows),
+        "test_photo_overlaps": find_test_overlaps(rows),
         "annotation_coverage": {
             "views_with_reviewed_masks": sum(bool(r["parts"]) for r in rows),
             "reviewed_view_part_pairs": sum(len(r["parts"]) for r in rows),
@@ -275,12 +291,27 @@ def main():
     parser.add_argument(
         "--overlays", type=Path, help="new directory for missing/excess overlays"
     )
+    parser.add_argument("--baseline", type=Path, help="previous audit JSON for paired changes")
+    parser.add_argument("--require-role", action="append", default=[], choices=("fit", "review", "test"),
+                        help="require all views of this role to score, repeatable")
+    parser.add_argument("--require-view", action="append", default=[], help="require SSIM for this view ID")
+    parser.add_argument("--require-part", action="append", default=[], help="require IoU in each required role")
     args = parser.parse_args()
     try:
         result = audit(args.manifest, args.overlays, grid=args.grid)
+        if args.baseline:
+            result["comparison"] = compare_reports(json.loads(args.baseline.read_bytes()), result)
+        result["coverage_errors"] = coverage_errors(result, args.require_role, args.require_view, args.require_part)
     except (KeyError, TypeError, ValueError, OSError) as exc:
         parser.exit(2, f"audit_parts: {exc}\n")
     print(json.dumps(result, indent=2, allow_nan=False))
+    test = result["by_role"].get("test")
+    if test and test["scored_views"] < test["views"]:
+        print(f"audit_parts: only {test['scored_views']}/{test['views']} test views scored", file=sys.stderr)
+    for group in result["test_photo_overlaps"]:
+        print(f"audit_parts: repeated test photograph: {group}", file=sys.stderr)
+    if result["coverage_errors"]:
+        parser.exit(1, "audit_parts: " + "; ".join(result["coverage_errors"]) + "\n")
     frame = result["full_frame"]
     if frame["visual_only_views"] == frame["views"]:
         parser.exit(1, "audit_parts: all views are visual-only; no pixel audit was run\n")

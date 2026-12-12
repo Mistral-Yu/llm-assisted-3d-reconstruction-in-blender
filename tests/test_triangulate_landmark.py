@@ -5,6 +5,7 @@ import tempfile
 import unittest
 
 import numpy as np
+from PIL import Image
 
 from skill_paths import SKILL_SCRIPTS
 
@@ -57,6 +58,44 @@ class TriangulateLandmarkTest(unittest.TestCase):
         result = estimate(self.manifest([first, second]), 0.5)
         self.assertEqual(result["reason"], "pixel_tolerance_exceeded")
         self.assertIsNone(result["xyz"])
+
+    def test_skips_rectification_exclusions_and_requires_two_remaining_views(self):
+        left = self.view("left", [-1, 0, 0], [80, 55])
+        right = self.view("right", [1, 0, 0], [40, 55])
+        excluded = self.view("excluded", [2, 0, 0], [90.75, 70.75])
+        bundle = self.root / "nested"
+        bundle.mkdir()
+        original = self.root / excluded["camera"]
+        camera = json.loads(original.read_text())
+        camera.update(rectified=True, exclude="exclude.png", lens_terms={"k1": .1})
+        (bundle / "camera.json").write_text(json.dumps(camera))
+        excluded["camera"] = "nested/camera.json"
+        mask = Image.new("L", (120, 120))
+        mask.putpixel((90, 70), 255)
+        mask.save(bundle / "exclude.png")
+
+        fitted = estimate(self.manifest([left, excluded, right]), .5)
+        self.assertEqual(fitted["status"], "provisional")
+        np.testing.assert_allclose(fitted["xyz"], [0, .25, -5], atol=1e-8)
+        self.assertEqual([row["id"] for row in fitted["views"]], ["left", "right"])
+        self.assertEqual(fitted["excluded_views"], [{"id": "excluded", "reason": "rectification_excluded_pixel"}])
+
+        unresolved = estimate(self.manifest([left, excluded]), .5)
+        self.assertEqual(unresolved["status"], "unresolved")
+        self.assertEqual(unresolved["reason"], "insufficient_valid_observations")
+        self.assertIsNone(unresolved["xyz"])
+        self.assertEqual(unresolved["excluded_views"], fitted["excluded_views"])
+
+    def test_rejects_wrong_size_bundle_exclude_mask(self):
+        left = self.view("left", [-1, 0, 0], [80, 55])
+        right = self.view("right", [1, 0, 0], [40, 55])
+        path = self.root / right["camera"]
+        camera = json.loads(path.read_text())
+        camera.update(rectified=True, exclude="exclude.png")
+        path.write_text(json.dumps(camera))
+        Image.new("L", (60, 60)).save(self.root / "exclude.png")
+        with self.assertRaisesRegex(ValueError, r"exclude\.png: expected \(120, 120\)"):
+            estimate(self.manifest([left, right]), .5)
 
     def test_rejects_reserved_and_visual_only_observations(self):
         first = self.view("left", [-1, 0, 0], [80, 55])

@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <strong>日本語</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#023"><img src="docs/images/release-notes.png" alt="v0.2.3のリリースノート" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#030"><img src="docs/images/release-notes.png" alt="v0.3.0のリリースノート" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
 
 ## プロジェクトの目的
 
@@ -89,7 +89,10 @@ flowchart TD
     chapter5["5. 再読込して納品"]
     cause{"どこを見直すか"}
 
-    chapter1 --> chapter2
+    chapter1 --> calibrated["検証できたカメラを使う"]
+    chapter1 --> photos["SfMが使えない写真は<br/>比率や接地を目視で確認"]
+    calibrated --> chapter2
+    photos --> chapter2
     chapter2 --> chapter3
     chapter3 --> chapter4
     chapter4 -->|確認済みの最良版へ| chapter5
@@ -111,43 +114,44 @@ flowchart TD
 ```mermaid
 flowchart TD
     chapter1["1. 資料とカメラをそろえる"]
-    brief["対象範囲・成果物・確認基準を決める"]
-    inventory["異なる角度の写真と裏付け資料を集める"]
-    route{"この視点で使える<br/>カメラの根拠は？"}
-    sparse["疎なSfMで推定を試す"]
-    manual["目印や寸法からカメラを合わせる"]
-    prepare["対応する写真とカメラを準備・取込"]
-    import_fix["入力形式・実行環境を確認<br/>再試行または再書き出し"]
-    registration{"投影は写真と一致するか"}
-    alignment_fix["レンズ・切り抜き・姿勢・座標を見直す"]
-    visual["目視資料として使い<br/>確認できない箇所を記録"]
-    roles["制作・比較の視点を分け<br/>適した最終検品視点を確保"]
+    inventory["写真・図面・寸法を集める"]
+    scope["復元する対象と状態を決める<br/>一時的な遮蔽物を見分ける"]
+    roles["撮影条件と用途で整理<br/>適した検品視点があれば確保"]
+    route{"この領域で使える資料は？"}
+    sparse["動かない目印でSfMを試す"]
+    pair["写真とカメラを対応付け<br/>切り抜き・レンズ・座標を確認"]
+    assess{"目印と再投影は<br/>必要な精度で合うか"}
+    fix["原因に応じて入力を修正<br/>または写真を選び直す"]
+    visual["写真が数枚でも比率・重なり・<br/>接地関係を読み取る"]
+    manual["目印からカメラを合わせ<br/>別の目印で照合"]
+    verified["検証できた視点と<br/>裏付けのある形状を使う"]
+    approximate["目視で照合<br/>見えない奥行きは暫定とする"]
+    nextStep["2. 各視点に共通する形状を仮組み"]
 
-    chapter1 --> brief
-    brief --> inventory
-    inventory --> route
-    route -->|登録済みカメラ| prepare
-    route -->|共通特徴と有効な視差| sparse
-    route -->|目印や寸法から合わせられる| manual
-    route -->|使える校正情報がない| visual
-    sparse -->|推定が安定| prepare
-    sparse -->|目印や寸法で手動合わせを試す| manual
-    sparse -->|安定せず手動で合わせる根拠もない| visual
-    manual --> registration
-    prepare -->|取り込めた| registration
-    prepare -->|準備・取込に失敗| import_fix
-    import_fix -->|条件を修正できた| prepare
-    import_fix -->|解消できない| visual
-    registration -->|一致を確認| roles
-    registration -->|ずれがある| alignment_fix
-    alignment_fix -->|修正した条件で経路を選び直す| route
-    alignment_fix -->|解消できない| visual
-    visual --> roles
+    chapter1 --> inventory --> scope --> roles --> route
+    route -->|カメラ情報あり| pair
+    route -->|重なりと視差あり| sparse
+    route -->|対応点や視差が不足| visual
+    sparse -->|姿勢を推定できた| pair
+    sparse -->|位置を推定できない| visual
+    pair --> assess
+    assess -->|合う領域| verified
+    assess -->|修正できる原因あり| fix
+    fix -->|条件を更新| route
+    assess -->|未解決の領域| visual
+    visual -->|目印や寸法が十分| manual
+    visual -->|位置合わせが困難| approximate
+    manual -->|整合| verified
+    manual -->|不確か| approximate
+    verified --> nextStep
+    approximate --> nextStep
 
     classDef chapter stroke-width:2px
     class chapter1 chapter
 ```
 
+- 数枚の写真しかなく、重なりや視差が乏しい場合は、[カメラを推定せずに制作を進められます](skills/llm-assisted-3d-reconstruction/references/camera-registration.md#work-from-photographs-without-reliable-poses)。比率や接地を手掛かりにし、SfMが一部だけ成功した場合は領域ごとに使える視点を判断します。
+- [何を復元するか](skills/llm-assisted-3d-reconstruction/references/evidence-and-cameras.md#decide-what-to-reconstruct)を先に決めます。静的な記録では通行人や通過車両は原則省き、被写体の可動部は写真で確認できる状態を選びます。
 - 同じ対象・状態を写した有用な参考写真をできるだけ集めます。全景を押さえてから、見えない面や接地、材質の判断に必要な別角度・接写・図面・寸法を補います。実測寸法があればスケールの基準にします。
 - 同じ写真の画像・マスク・内部パラメータ・切り抜き・Blenderカメラを組で管理します。対応点や目印があれば再投影で確認し、登録を検証できない写真は目視資料にします。撮影範囲に余裕があれば、制作に使う角度とは別に最終検品用の視点を確保します。
 - 疎点群は位置合わせ、MVS深度は観測の確かな面、3DGSは配置と遮蔽の確認に使えます。3D資料で配置を決めるときは、支持面を離れた登録視点から照合してから使います。透明物・反射面・動く葉は深度が欠けたり外れたりするため、写真と照合して採否を判断します。
@@ -167,7 +171,7 @@ flowchart TD
     fit["異なる視点から配置と形状を合わせる<br/>必要に応じて領域ごとに視点を補う"]
     inspect["保存・再読込<br/>参照を隠し、中立表示で形状を照合"]
     ready{"次の判断に必要な形状と接地を<br/>確認できたか"}
-    alignment{"この照合の位置合わせは正しいか"}
+    alignment{"ずれの原因は？"}
     review_camera["1章でカメラ・位置合わせを見直す"]
     repair["該当部品を修復または再構築"]
     gaps["有効な別視点や寸法資料を探す<br/>根拠のない箇所は暫定と記録"]
@@ -184,6 +188,7 @@ flowchart TD
     inspect --> ready
     ready -->|根拠と形状にずれ| alignment
     alignment -->|位置合わせに修正が必要| review_camera
+    alignment -->|遠近関係が不明| gaps
     review_camera --> inspect
     alignment -->|形状にずれがある| repair
     repair --> fit
@@ -238,7 +243,9 @@ flowchart TD
 
 - 形状・微細な凹凸・色・照明を分けて考えます。金属、非金属、透過する素材を部位ごとに見分け、写真のハイライトや輪郭から粗さや材質の反応を詰めます。
 - 編集できる材質を土台にします。複数の制作写真で同じ表面を見比べ、露出を補正した画像や条件をそろえたレンダーを参考に、色むら・摩耗・木目などを手描きやノードで作ります。色、粗さ、凹凸は独立に調整できる形で残します。
+- 撮影位置と向きが確かで、複数の写真に十分な手掛かりがあれば、[光量、地色、粗さを数値で調整](skills/llm-assisted-3d-reconstruction/references/appearance-fitting.md)できます。必要なら最後に共通のトーンカーブを推定し、材質とは別に保存します。
 - 自前の材質で4章の写真照合に進みます。写真投影を使う条件は、5章の任意の仕上げにまとめています。
+- 細部を作った後は、影響のある輪郭を見直します。照明や材質で縁の見え方が変わったときは、中立表示で確かめてから形状を再調整します。
 
 [材質と照明](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md) · [UV展開](skills/llm-assisted-3d-reconstruction/references/mesh-and-mapping.md) · [複数視点からのテクスチャ制作](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#author-texture-details-from-multiple-views)
 
@@ -248,7 +255,7 @@ flowchart TD
 flowchart TD
     chapter4["4. レンダー比較と修正を回す"]
     baseline["比較条件をそろえ<br/>採用済みの版を基準にする"]
-    compare["写真とレンダーを目視比較<br/>登録を検証できた視点は計測も"]
+    compare["写真とレンダーを見比べる"]
     decision{"現在の根拠からどう判断するか"}
     investigate{"どこを見直すか"}
     setup["1章でカメラ・資料を見直す<br/>必要なら比較条件を更新"]
@@ -262,7 +269,10 @@ flowchart TD
 
     chapter4 --> baseline
     baseline --> compare
-    compare --> decision
+    compare -->|カメラ検証済み| measured["必要なら動体をマスクし<br/>安定した領域を計測"]
+    compare -->|カメラ未検証| visual["見える特徴を並べて目視照合"]
+    measured --> decision
+    visual --> decision
     decision -->|基準を達成| record
     decision -->|作業・資料の限界で終了| gaps
     gaps --> record
@@ -281,6 +291,7 @@ flowchart TD
     class chapter4 chapter
 ```
 
+- 位置合わせが不確かな写真は、輪郭・開口・重なり順を目視で比べます。SSIM・IoUを測るのは検証済みの画像ペアだけです。[撮影中の動き](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#mask-motion-during-capture)を除外する場合は、採点前に範囲を決めて各版で揃えます。
 - 対象の差が最も見える角度を使い、判断が変わり得るなら別角度を追加します。大きなシーンでは部位や領域単位で撮影範囲を補います。最終検品用の写真は調整用から分けておきます。
 - 登録写真とレンダーを複数視点で照合します。確認済みのマスクや信頼できる深度があれば、差がある部品の確認に使えます。
 - 複数の輪郭が同じ向きにずれるならカメラと切り抜き、一部の輪郭が違うなら形状、輪郭が合って見え方が違うなら材質や照明を疑います。候補は同じ設定でレンダリングし、修正部位の周囲も確認します。

@@ -327,6 +327,8 @@ def main():
     if args.report:
         report = (check_colmap_tracks(scene, obj, camera_data, args.colmap_tracks, cloud, indices)
                   if args.colmap_tracks else check_points(scene, obj, args.observations))
+        report["photo_correspondence"] = "requires visual check"
+        report["basename_matches"] = camera_data.get("basename_matches")
         if args.colmap_points:
             report['imported_colmap_points'] = len(indices)
         elif args.reference_cloud:

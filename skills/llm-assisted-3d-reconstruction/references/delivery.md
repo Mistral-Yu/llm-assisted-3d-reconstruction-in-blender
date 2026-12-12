@@ -6,7 +6,11 @@ For a complex assembly, track each part's distinguishing features, support, thic
 
 ## Verify the saved result
 
-For a handoff that includes research documentation, link its index. Use relative links for permitted files included in the package and shared URLs for originals the recipient can access. For a source that stays in the working project, keep its citation and record how access can be obtained. Check the package and source links from the recipient’s environment or an isolated copy without access to the working tree.
+Follow the [research index](evidence-and-cameras.md#organize-the-research) to the relevant part notes and sources. For fitted views, replay a representative projection from the saved [camera record](camera-registration.md#record-the-camera-fit) when possible. Report missing evidence or discrepancies. Include the index with the research handoff.
+
+For working mechanisms, repeat the [motion checks](build-model.md#check-moving-parts) on the reopened asset and any simplified or exported version. Exercise the actual clip or controls when available. Record the tested pairs, range, sampling, intended contacts and remaining limitations.
+
+If the archive supports further study, optionally record observations from independent human and LLM reviews, separating supported findings from leads for verification. Use relative links for permitted files included in the package and shared URLs for originals the recipient can access. For a source that stays in the working project, keep its citation and record how access can be obtained. Check the package and source links from the recipient’s environment or an isolated copy without access to the working tree.
 
 Reopen the delivered editable file from the isolated copy and reproduce the agreed views. If the package omits scan, point-cloud or splat references, compare the lit and textured renders from that package (or a disposable copy with the references removed) to the same views of the saved working scene. Check for changes in mapped detail, materials, shadows and lighting. Check packed images, linked libraries and external dependencies for permitted content and availability. Pair each lit render with an appropriate wire view: exported triangles for runtime, or the authored control edges for subdivision. Include source photos where sharing is allowed, and keep restricted photo comparisons in the working project. Use a close-up for small parts and label evaluated topology separately. For other views, identify what evidence supports them. Include relevant before/after measurements and unresolved differences. Report reopen and output checks separately from agreement with the source. If major parts lack supporting observations or remain contradicted, describe the result as a provisional blockout. Record the provenance of scan-derived and modeled regions where it affects interpretation. Stop when the agreed criteria are met, the work limit is reached, or the available evidence cannot distinguish the remaining hypotheses.
 
@@ -14,7 +18,7 @@ For a scene assembled with external scan, cloud or splat collections, also check
 
 ```sh
 mkdir -p checks
-blender -b --factory-startup --disable-autoexec asset.blend --python-exit-code 1 -P scripts/blender_reference_audit.py -- \
+blender -b --factory-startup --disable-autoexec asset.blend --python-exit-code 1 -P "$SKILL_DIR/scripts/blender_reference_audit.py" -- \
   --asset 'Production' --reference 'Scan references' --out checks/reference-audit.json
 ```
 
@@ -44,7 +48,7 @@ For object-backed scatter such as **Object Info (As Instance) → Instance on Po
 
 ```sh
 blender -b --factory-startup --disable-autoexec scene.blend --python-exit-code 1 \
-  -P scripts/blender_vegetation_export.py -- --scatter 'Grass scatter' --out exports/grass
+  -P "$SKILL_DIR/scripts/blender_vegetation_export.py" -- --scatter 'Grass scatter' --out exports/grass
 ```
 
 The helper exports `prototypes.glb` and `placements.json` at the loaded frame. `mesh_node` names the corresponding GLB node. Each placement stores its scatter name and a column-major 4×4 matrix in right-handed glTF Y-up meters, using the blend's unit scale. Each prototype stores its UV layer names for inspection. Prepare named static mesh objects for curve-based variants or variants with modifiers or shape keys. The output contains evaluated object-backed instances. Export the ground and other authored meshes separately. Keep scan references out of the deliverable. Bake materials beforehand and reproduce any required per-instance shader attributes in the target. For a graph that mixes object instances and realized meshes, export the realized geometry separately and compare both outputs against the Blender view. The placement count describes the object-backed instances. The helper rejects singular, mirrored and sheared placement transforms.

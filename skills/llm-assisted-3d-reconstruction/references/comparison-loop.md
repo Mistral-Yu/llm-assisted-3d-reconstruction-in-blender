@@ -1,8 +1,17 @@
 # Comparison and iteration
 
+For [photos without verified poses](camera-registration.md#work-from-photographs-without-reliable-poses), inspect the photo and preview side by side. Choose a visible feature, predict how a revision should change it and check for contradictions in other sources. Keep the approximate inspection views fixed between versions. Use the visual evidence to [decide whether to iterate](#decide-whether-to-iterate). Skip pixel comparisons for these photos.
+
 ## Align the comparison
 
-Work in one image domain with a recorded resolution, crop, lens treatment, exposure, and display transform. Keep the original photo. If highlights clip in the photograph while the render retains them, fit one shared exposure and display response using stable diffuse surfaces across fitting views. Check the result on other surfaces before changing their materials. JPEG compression, sharpening, clipped highlights, reflections in glass, or a change of exhibit may explain a difference. Model the physical cause when supported. Keep camera degradation experiments in a separate diagnostic image so they cannot degrade the asset to improve its score.
+Work in one image domain with a recorded resolution, crop, lens treatment, exposure, and display transform. Keep the original photo. Exclude clipped highlights from calibration. Check light and material changes with a fixed display transform. Once the physical scene is stable, optionally [estimate one shared display response](appearance-fitting.md#estimate-tone-mapping-last) and verify it across other views. JPEG compression, sharpening, clipped highlights, reflections in glass, or a change of exhibit may explain a difference. Model the physical cause when supported. Keep camera degradation experiments in a separate diagnostic image so they cannot degrade the asset to improve its score.
+
+## Choose render quality
+
+- **Layout.** Start with a fast neutral preview that still resolves the contacts and openings you need to judge. Use visible IDs for silhouettes.
+- **Details.** If a boundary disappears when reduced, inspect a higher-resolution crop with the same projection. For [contour fitting](contour-fitting.md#fit-an-existing-mesh), check the sampled mask resolution independently of the render.
+- **Materials and light.** If noise or denoising changes a reflection, shadow or texture, raise samples on that region until a repeat with another seed supports the same decision.
+- **Comparison.** Preview settings may vary between stages. To measure progress, rerender the saved versions on the same representative views with matched resolution, crop, engine, sampling, seed, denoising and display settings. Vary only the factor being tested. Record settings and time, and verify the accepted result at delivery quality.
 
 ## Check metric sensitivity
 
@@ -29,7 +38,7 @@ If the comparison setup is uncertain, [align the images](#align-the-comparison) 
 
 ## Choose inspection views
 
-Choose a registered view where the feature is visible with enough pixels to judge it. Use a near head-on view for a face profile, an oblique view for depth, or a view that reveals the joint or contact for placement. If one view leaves the cause ambiguous, pick a complementary angle that could expose a wrong shape, overlap or depth. Use a close crop when the feature is small. Keep the chosen cameras, crops and render settings fixed across the before and after comparison. With no matching photo for a revealing angle, use a free Blender camera to inspect construction and report the photo match as unverified there.
+Choose a clear view of the feature, preferring a verified camera when available. Use a near head-on view for a face profile, an oblique view for depth, or a view that reveals the joint or contact for placement. If one view leaves the cause ambiguous, pick a complementary angle that could expose a wrong shape, overlap or depth. Use a close crop when the feature is small. Keep the chosen cameras, crops and render settings fixed across the before and after comparison. With no matching photo for a revealing angle, use a free Blender camera to inspect construction and report the photo match as unverified there.
 
 ## Diagnose a stable part silhouette
 
@@ -39,9 +48,15 @@ If only the aligned masks agree, check placement, size and camera calibration in
 
 For a multi-view candidate, rank stable regions by their contribution to the full-frame error and parts by silhouette error across distinct camera angles. Inspect the worst view and a complementary view. Where an outline could come from an overlapping object, identify the first visible surface before editing its detail. Report the names of the parts, reviewed camera count, registered IoU and bidirectional P95 boundary distance in pixels. Report landmarks separately and mark any requested contour target without paired masks as unverified.
 
+## Recheck silhouettes
+
+Use the blockout as a baseline. After detailing, recheck affected outlines and contacts at the intended scale. If materials or lighting change an apparent edge, compare the neutral shape or visible part ID with the photo again. Inspect a native-resolution crop when a thin rim or shadow could fool the mask.
+
+Check the camera, occlusion, mask and placement before deforming a part. Try a [local contour fit](contour-fitting.md) on a copy only if the remaining discrepancy exceeds observation uncertainty and persists across complementary views. Compare it with the last accepted shape using the same views and masks. Keep the earlier version if the gain is inconclusive or another view, contact or opening gets worse. With limited evidence, record the uncertainty and follow the visual comparison above.
+
 ## Decide whether to iterate
 
-Use the agreed brief to judge the result. Use scores to locate and measure discrepancies. From a registered view, name the affected part, a remaining defect that matters at the intended scale, and one plausible cause. Record the photographic evidence, the proposed change and its expected effect, and a nearby feature to preserve. Use [inspection views](#choose-inspection-views) that could disprove the change. With one photograph, inspect the visible evidence and use a free camera only to check plausible construction.
+Use the agreed brief to judge the result. Use scores to locate and measure discrepancies. From the best available evidence, name the affected part, a remaining defect that matters at the intended scale, and one plausible cause. Record the photographic evidence, the proposed change and its expected effect, and a nearby feature to preserve. Use [inspection views](#choose-inspection-views) that could disprove the change. With one photograph, inspect the visible evidence and use a free camera only to check plausible construction.
 
 - **Continue** when that test can distinguish competing explanations. Check changes to form with neutral shading, contours or contact measures as appropriate. For changes to appearance, hold geometry fixed when practical and vary material or light in separate trials. Compare the part and the feature to preserve, then use the full view to check effects outside the target. Hold cameras, crops, masks, seed and render settings fixed. Re-establish the baseline if comparison conditions change. When a small gain could be render variation, repeat the unchanged baseline before crediting it. Re-render promising changes at final quality. Record the hypothesis, evidence, decision and remaining uncertainty before continuing from the accepted version. Revert a candidate that raises SSIM by removing a real spoke or flattening a verified opening.
 - **Revisit references** when a specific source could change the next modeling decision. If a controlled edit leaves a substantial local SSIM or contour discrepancy, inspect that part’s overlay and check registration, visibility and mask quality. If its construction or finish is still ambiguous, you may [search for evidence about that feature](evidence-and-cameras.md#gather-independent-evidence), such as a same-variant side view of a hidden joint. Record the finding in the research index. Test any supported edit on the same patch under the original conditions and in a complementary view when available. If the search is inconclusive, retain the best verified version and mark the feature uncertain.
@@ -61,10 +76,10 @@ Retain the asset, textures and original scoring baseline. Label diagnostic score
 
 ## Run the comparison
 
-From the skill directory, install the optional [Python dependencies](../requirements.txt) and run:
+Use the [project environment](platform-tools.md) with the optional [Python dependencies](../requirements.txt):
 
 ```sh
-python scripts/compare_views.py photo.png render.png --grid 4x3 \
+python -B "$SKILL_DIR/scripts/compare_views.py" photo.png render.png --grid 4x3 \
   --exclude occluded.png --region surface surface-mask.png \
   --part body photo-body.png render-body.png --overlay-dir review-01 > scores.json
 ```

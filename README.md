@@ -6,7 +6,7 @@
 
 <p align="center"><strong>English</strong> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#023"><img src="docs/images/release-notes.png" alt="Release notes for v0.2.3" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT license" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#030"><img src="docs/images/release-notes.png" alt="Release notes for v0.3.0" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT license" width="80" height="20"></a></p>
 
 ## Project purpose
 
@@ -90,7 +90,10 @@ flowchart TD
     chapter5["5. Archive and handoff"]
     cause{"What needs revision?"}
 
-    chapter1 --> chapter2
+    chapter1 --> calibrated["Verified camera views"]
+    chapter1 --> photos["Photos without reliable poses<br/>Use visual proportions and contacts"]
+    calibrated --> chapter2
+    photos --> chapter2
     chapter2 --> chapter3
     chapter3 --> chapter4
     chapter4 -->|Keep the best verified version| chapter5
@@ -112,43 +115,44 @@ The agent or reviewer selects evidence, interprets discrepancies, and decides wh
 ```mermaid
 flowchart TD
     chapter1["1. Evidence and cameras"]
-    brief["Define scope, deliverables, and criteria"]
-    inventory["Gather complementary photos and other evidence"]
-    route{"Which camera evidence is available<br/>for this view?"}
-    sparse["Try sparse SfM"]
-    manual["Fit a Blender camera to landmarks"]
-    prepare["Prepare matching image and camera"]
-    import_fix["Check input or runtime<br/>and retry or re-export"]
-    registration{"Does the projection match the photo?"}
-    alignment_fix["Check lens, crop, pose, or frame"]
-    visual["Use as visual reference<br/>Record gaps"]
-    roles["Assign fitting and review views<br/>Reserve suitable test views"]
+    inventory["Gather photos, drawings and measurements"]
+    scope["Choose the subject and its state<br/>Identify transient occluders"]
+    roles["Group by capture and purpose<br/>Reserve suitable checks"]
+    route{"Available evidence<br/>for this region?"}
+    sparse["Try SfM on stable features"]
+    pair["Pair photos with cameras<br/>Check crop, lens and frame"]
+    assess{"Do landmarks and projections<br/>support the intended detail?"}
+    fix["Correct a specific input<br/>or change the photo subset"]
+    visual["Even with a few photos, compare<br/>proportions, overlaps and contacts"]
+    manual["Fit a camera from landmarks<br/>Check on separate features"]
+    verified["Use verified views and<br/>supported geometry only"]
+    approximate["Visual review only<br/>Keep hidden depth provisional"]
+    nextStep["2. Block out one editable model"]
 
-    chapter1 --> brief
-    brief --> inventory
-    inventory --> route
-    route -->|Registered camera| prepare
-    route -->|Shared features and useful parallax| sparse
-    route -->|Landmarks or dimensions support a fit| manual
-    route -->|Usable calibration unavailable| visual
-    sparse -->|Stable estimate| prepare
-    sparse -->|Try a supported manual fit| manual
-    sparse -->|Unstable and no supported fit| visual
-    manual --> registration
-    prepare -->|Imported| registration
-    prepare -->|Preparation or import failed| import_fix
-    import_fix -->|Corrected| prepare
-    import_fix -->|Still blocked| visual
-    registration -->|Verified| roles
-    registration -->|Discrepancy| alignment_fix
-    alignment_fix -->|Re-select the corrected camera path| route
-    alignment_fix -->|Unresolved| visual
-    visual --> roles
+    chapter1 --> inventory --> scope --> roles --> route
+    route -->|Known cameras| pair
+    route -->|Overlap and parallax| sparse
+    route -->|Too few matches or little parallax| visual
+    sparse -->|Poses recovered| pair
+    sparse -->|No reliable solution| visual
+    pair --> assess
+    assess -->|Supported regions| verified
+    assess -->|Specific issue found| fix
+    fix -->|New evidence or correction| route
+    assess -->|Unresolved regions| visual
+    visual -->|Enough constraints| manual
+    visual -->|No reliable fit| approximate
+    manual -->|Verified| verified
+    manual -->|Uncertain| approximate
+    verified --> nextStep
+    approximate --> nextStep
 
     classDef chapter stroke-width:2px
     class chapter1 chapter
 ```
 
+- If the available photographs have little overlap or parallax, [continue without a camera solution](skills/llm-assisted-3d-reconstruction/references/camera-registration.md#work-from-photographs-without-reliable-poses). Use relative proportions and visible contacts. With partial registration, check each region separately and keep the useful views.
+- [Choose what belongs in the reconstruction](skills/llm-assisted-3d-reconstruction/references/evidence-and-cameras.md#decide-what-to-reconstruct). For a static record, usually omit passing people and traffic. Retain moving parts of the subject in a documented state.
 - Collect as many distinct, useful views of the same configuration as the task can support. Cover the whole subject, then fill gaps with complementary angles, close-ups, drawings, or measurements. Use measured dimensions to establish scale where possible.
 - Keep the prepared image, any exclusion mask, intrinsics, crop, and Blender camera paired. Use tracks or independent landmarks to check reprojection when available. Use unverified photos for visual review. Select complementary fitting views and reserve separate views for final checks where coverage permits.
 - Use sparse points to check alignment, MVS depth for supported surfaces, and 3DGS for layout and occlusion. If these guide the layout, check the support planes in separated registered views before using them. Check for gaps or outliers on glass, reflective metal, and moving foliage before trusting depth.
@@ -168,7 +172,7 @@ flowchart TD
     fit["Fit the layout in complementary views<br/>Extend coverage by region as needed"]
     inspect["Save and reopen, then check form<br/>in neutral shading with references hidden"]
     ready{"Are shape and support clear enough<br/>for the next decision?"}
-    alignment{"Is registration sound for this check?"}
+    alignment{"What explains the mismatch?"}
     review_camera["Review the camera in chapter 1"]
     repair["Repair or rebuild the affected part"]
     gaps["Seek a useful view or measurement<br/>Record unresolved geometry as provisional"]
@@ -185,6 +189,7 @@ flowchart TD
     inspect --> ready
     ready -->|Evidence shows a mismatch| alignment
     alignment -->|Registration needs correction| review_camera
+    alignment -->|Perspective uncertain| gaps
     review_camera --> inspect
     alignment -->|Mismatch is in the geometry| repair
     repair --> fit
@@ -239,7 +244,9 @@ flowchart TD
 
 - Separate geometry, fine relief, pigment, and lighting. Decide which surfaces are metal, dielectric, or transmissive, then set roughness and other material properties using the highlights and edges in the photos.
 - Keep an editable material as the base. Compare the same surface locations across fitting views. Use exposure-normalized observations or a matched render to guide painted or procedural wear, color, and grain. Preserve separate color, roughness, and bump controls.
+- Where registered views provide enough evidence, [fit light powers, base colors and roughness numerically](skills/llm-assisted-3d-reconstruction/references/appearance-fitting.md). Estimate any shared tone curve last and keep it separate from the materials.
 - Check the authored baseline against the photographs in chapter 4. Chapter 5 covers optional photo projection on evidence-supported surfaces.
+- After detailing, recheck the affected outlines. If lighting or materials change an apparent edge, verify it in neutral shading before fitting the shape again.
 
 [Surface authoring](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md) · [UV mapping](skills/llm-assisted-3d-reconstruction/references/mesh-and-mapping.md) · [Author texture details](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#author-texture-details-from-multiple-views)
 
@@ -249,7 +256,7 @@ flowchart TD
 flowchart TD
     chapter4["4. Render comparison and refinement"]
     baseline["Set comparison conditions<br/>and render the accepted version"]
-    compare["Compare photos and renders visually<br/>Measure verified aligned views"]
+    compare["Review photo and render together"]
     decision{"What does the current evidence support?"}
     investigate{"What should change?"}
     setup["Check cameras and evidence in chapter 1<br/>Reset comparison conditions as needed"]
@@ -263,7 +270,10 @@ flowchart TD
 
     chapter4 --> baseline
     baseline --> compare
-    compare --> decision
+    compare -->|Verified poses| measured["Check any motion masks<br/>Measure stable regions"]
+    compare -->|Unverified poses| visual["Compare visible features side by side"]
+    measured --> decision
+    visual --> decision
     decision -->|Criteria met| record
     decision -->|Work or evidence limit reached| gaps
     gaps --> record
@@ -282,6 +292,7 @@ flowchart TD
     class chapter4 chapter
 ```
 
+- For unmatched photos, compare outlines, openings and occlusion order visually. Limit SSIM and IoU to verified pairs. [Mask observed movement](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#mask-motion-during-capture) before scoring and keep exclusions fixed across candidates.
 - Use the clearest view for the current decision and add a complementary angle when it can resolve an ambiguity. Add coverage by region for complex scenes. Keep final test views separate from tuning.
 - Compare registered renders and photographs across views. Use reviewed masks or reliable depth to investigate differences by part.
 - If many edges shift together, check camera and crop alignment. A localized silhouette error calls for a geometry check. A consistent silhouette with a color or reflection mismatch calls for a material or lighting trial. Keep settings fixed between candidates and check nearby parts for regressions.

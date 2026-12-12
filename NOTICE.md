@@ -28,6 +28,8 @@ The project's MIT-licensed `audit_parts.py` and `compare_views.py` implement sil
 
 ## External tools
 
+The optional Cycles appearance helper reads multilayer EXR passes using the [OpenImageIO](https://github.com/AcademySoftwareFoundation/OpenImageIO/blob/main/LICENSE.md) bindings in compatible Blender installations. This repository does not distribute OpenImageIO.
+
 Install Blender, COLMAP, OpenMVS, MVS-Texturing, and the packages listed in the skill's requirements separately as needed. Their respective license terms apply. This distribution ships the project's helper scripts.
 
 [Blender licensing](https://www.blender.org/about/license/) · [COLMAP license](https://colmap.github.io/license.html) · [OpenMVS license](https://github.com/cdcseacave/openMVS/blob/master/LICENSE) · [MVS-Texturing license](https://github.com/nmoehrle/mvs-texturing/blob/master/LICENSE.txt)

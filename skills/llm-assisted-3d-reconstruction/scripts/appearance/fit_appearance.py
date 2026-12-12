@@ -1,0 +1,363 @@
+"""Estimate an optional display response or one reversible appearance change at a time."""
+import argparse
+from dataclasses import fields
+import hashlib
+import json
+import os
+import tempfile
+from pathlib import Path
+import sys
+
+import numpy as np
+from PIL import Image, __version__ as pillow_version
+from scipy.ndimage import maximum_filter, minimum_filter
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from image_pixels import load_pixels
+from observations import exposure_stops, registered
+from ordinal import bracket_order, fit_order
+from photometry import IDENTITY, Y, Samples, decode, encode, fit_component, forward, improves, mean, response_fit, scores, stable_luminance
+
+
+def read(path):
+    return json.loads(path.read_bytes())
+
+
+def views(info):
+    for view in registered(info):
+        if view["role"] != "test":
+            yield view
+
+
+def resized(source, image, size, cache):
+    """Cache only the sRGB raster, never a mask, fitted parameter or exposure."""
+    def resize():
+        return np.asarray(image.convert("RGB").resize(size, Image.Resampling.LANCZOS))
+    if cache is None:
+        return resize()
+    tag = f"RGB-Lanczos-{pillow_version}-{size[0]}x{size[1]}"
+    digest = hashlib.sha256(tag.encode())
+    with source.open("rb") as fp:
+        for block in iter(lambda: fp.read(1 << 20), b""):
+            digest.update(block)
+    cache.mkdir(parents=True, exist_ok=True)
+    file = cache / (digest.hexdigest() + ".npy")
+    if file.is_file():
+        values = np.load(file, allow_pickle=False)
+        if values.shape != (size[1], size[0], 3) or values.dtype != np.uint8:
+            raise ValueError("Unexpected photograph cache entry")
+        return values
+    values = resize()
+    with tempfile.NamedTemporaryFile(dir=cache, delete=False) as tmp:
+        np.save(tmp, values, allow_pickle=False)
+    os.replace(tmp.name, file)
+    return values
+
+
+def photo(row, size, linear, *, fitting=True, cache=None):
+    source = Path(row["photo"])
+    if linear:
+        rgb = np.load(source, allow_pickle=False)
+        if rgb.shape != (size[1], size[0], 3) or not np.isfinite(rgb).all():
+            raise ValueError("Use aligned finite H×W×3 scene-linear NPY data at render resolution")
+        original = size
+    else:
+        with Image.open(source) as img:
+            original = img.size
+            if img.mode not in ("RGB", "L") or abs(img.width * size[1] - img.height * size[0]) > max(img.size):
+                raise ValueError(f"{source}: verify the crop, aspect and 8-bit sRGB encoding")
+            rgb = decode(resized(source, img, size, cache))
+    keep = rgb.min(-1) >= 0
+    if fitting:
+        keep &= rgb @ Y > .0025
+    if fitting and not linear:
+        keep &= rgb.max(-1) < .97
+    if row.get("exclude"):
+        mask = load_pixels(row["exclude"], mask=True, size=original)
+        if original != size:
+            mask = np.asarray(Image.fromarray(mask).resize(size, Image.Resampling.NEAREST))
+        keep &= ~mask
+    return rgb, keep
+
+
+def exposure(row):
+    return 2. ** exposure_stops(row)
+
+
+def patches(row, data, linear, stage, trials, cache=None):
+    rgb = data["linear"] * exposure(row)
+    ids, diffuse = data["index"], data["diffuse"] * exposure(row)
+    h, w = ids.shape
+    target, keep = photo(row, (w, h), linear, cache=cache)
+    width = max(3, round(min(h, w) / 65))
+    # Only use same-material interiors. All linear passes share exactly the same averaging weights.
+    keep &= (ids > 0) & (maximum_filter(ids, 3) == minimum_filter(ids, 3))
+    y = rgb @ Y
+    keep &= y > 1e-8
+    if stage == "roughness":
+        keep &= (diffuse @ Y) < .85 * y
+    else:
+        keep &= (diffuse @ Y) > .62 * y
+    yy, xx = np.nonzero(keep)
+    tile = (yy // width) * ((w + width - 1) // width) + xx // width
+    group, index, counts = np.unique(tile * 32768 + ids[keep], return_inverse=True, return_counts=True)
+    good = counts >= max(4, width ** 2 * .40)
+    def average(arr):
+        values = arr[keep].reshape(len(index), -1)
+        sums = np.stack([np.bincount(index, weights=c) for c in values.T], axis=1)
+        return (sums[good] / counts[good, None]).reshape((-1,) + arr.shape[2:])
+    if not good.any():
+        return None
+    n = int(good.sum())
+    basis = np.empty((n, 3, 0))
+    if stage == "lights":
+        basis = average(data["basis"]) * exposure(row)
+    if trials:
+        basis = np.stack([average(t) for t in trials], axis=-1) * exposure(row)
+    return Samples(average(rgb), average(target), np.repeat(row.get("group", row["id"]), n),
+                   np.repeat(row["id"], n), np.repeat(row["role"] == "fit", n), group[good] % 32768, average(diffuse), basis)
+
+
+def pool(root, info, stage, linear, trials, cache=None):
+    parts = []
+    if info["step"] != 0:
+        raise ValueError("Fit from the unmodified baseline, not a roughness trial")
+    if stage == "lights" and not info["lights"]:
+        raise ValueError("Render with --groups for light fitting")
+    for row in views(info):
+        siblings = []
+        for folder in trials:
+            with np.load(folder / row["file"], allow_pickle=False) as trial:
+                siblings.append(trial["linear"])
+        with np.load(root / row["file"], allow_pickle=False) as data:
+            if "diffuse" not in data:
+                raise ValueError("Use full fitting passes")
+            block = patches(row, data, linear, stage, siblings, cache)
+            if block is not None:
+                parts.append(block)
+    if not parts:
+        return None
+    return Samples(*(np.concatenate([getattr(part, f.name) for part in parts]) for f in fields(Samples)))
+
+
+def roughness(samples, offsets, response, linear):
+    if not samples.supported():
+        return None, {"reason": "insufficient highlight support"}
+    train = samples.select(samples.fit)
+    check = samples.select(~samples.fit)
+    candidates = [scores(train, rgb, response, linear)
+                  for rgb in [train.rgb, *np.moveaxis(train.basis, -1, 0)]]
+    choice = min(range(len(candidates)), key=lambda i: mean(candidates[i], "rgb"))
+    result = {"fit_rgb": [mean(r, "rgb") for r in candidates]}
+    if choice == 0 or not improves(candidates[0], candidates[choice], gain=.02):
+        return None, result
+    before = scores(check, check.rgb, response, linear)
+    after = scores(check, check.basis[..., choice - 1], response, linear)
+    result.update(before=before, trial=after)
+    return (offsets[choice - 1] if improves(before, after, gain=.02) and stable_luminance(before, after) else None), result
+
+
+def display(data, ev, response):
+    return np.rint(encode(forward(data["linear"] * ev, response)) * 255).astype(np.uint8)
+
+
+def frame_errors(reference, image, valid, linear, *, structure=True):
+    def luminance(rgb):
+        values = rgb[valid] if linear else decode(rgb[valid])
+        return np.log2(np.maximum(values @ Y, 0) + .002)
+    result = dict(rgb=float(np.abs(reference[valid].astype(float) - image[valid]).mean()),
+                  log_y=float(np.abs(luminance(reference) - luminance(image)).mean()))
+    if not linear and structure:
+        from compare_views import ssim_map
+        result["ssim"] = float(ssim_map(reference, image)[valid].mean())
+    return result
+
+
+def compare_checks(root, info, response, other=None, linear=False, parts=(), cache=None):
+    """Recheck the original crop, including highlights that were excluded from calibration."""
+    from compare_views import supported
+    native, adjusted = {}, {}
+    regions = {name: {"before": {}, "after": {}} for name in parts}
+    for row in views(info):
+        if row["role"] != "check":
+            continue
+        def render(folder):
+            if other and not linear:
+                # Judge scene edits under the unchanged native display, before any camera fit.
+                return load_pixels((folder / row["file"]).with_suffix(".png"))
+            with np.load(folder / row["file"], allow_pickle=False) as data:
+                if linear:
+                    return forward(data["linear"] * exposure(row), response)
+                return display(data, exposure(row), response)
+        output = render(other or root)
+        size = output.shape[1], output.shape[0]
+        target, valid = photo(row, size, linear, fitting=False, cache=cache)
+        valid = supported(valid)
+        if not valid.any():
+            continue
+        ref = target if linear else np.rint(encode(target) * 255)
+        original = render(root) if other else load_pixels((root / row["file"]).with_suffix(".png"), size=size)
+        key = row["id"]
+        native[key] = frame_errors(ref, original, valid, linear)
+        adjusted[key] = frame_errors(ref, output, valid, linear)
+        if parts:
+            with np.load(root / row["file"], allow_pickle=False) as data:
+                ids = data["index"]
+            for name in parts:
+                inside = valid & minimum_filter(ids == info["materials"][name], 3)
+                if inside.sum() >= 32:
+                    for label, image in (("before", original), ("after", output)):
+                        regions[name][label][key] = frame_errors(ref, image, inside, linear, structure=False)
+    # Require a full-frame gain for a new display response or light rig. For local materials
+    # require the gain inside the selected regions and bound collateral change elsewhere.
+    keep = [name for name, record in regions.items()
+            if improves(record["before"], record["after"], gain=.01)
+            and stable_luminance(record["before"], record["after"])]
+    passed = improves(native, adjusted, gain=-.002 if parts else .015) and stable_luminance(native, adjusted)
+    if native and not linear:
+        passed &= (mean(adjusted, "ssim") >= mean(native, "ssim") - .003
+                   and all(adjusted[k]["ssim"] >= native[k]["ssim"] - .015 for k in native))
+    return dict(before=native, after=adjusted, regions=regions, supported_parts=keep,
+                passed=bool(passed and len(keep) == len(regions)))
+
+
+def verify(args, info):
+    trial = read(args.proposal)
+    after = read(args.against / "passes.json")
+    if (trial["scene_sha256"] != info["scene_sha256"] or trial["status"] != "candidate"
+            or trial["stage"] not in {"lights", "base_colors", "roughness"}):
+        raise ValueError("Expected the proposal used to produce the trial scene")
+    def check_views(plan):
+        return [v for v in views(plan) if v["role"] == "check"]
+    if (info["step"] or after["step"] or check_views(after) != check_views(info)
+            or any(after[k] != info[k] for k in ("percent", "samples", "seed", "display"))):
+        raise ValueError("Re-render both scenes with identical check cameras and settings")
+    parts = [] if trial["stage"] == "lights" else list(trial["changes"])
+    result = compare_checks(args.root, info, trial["response"], args.against, trial["linear"], parts, args.cache)
+    result.update(stage="verify", status="supported" if result["passed"] else "hold",
+                  scene_sha256=after["scene_sha256"])
+    return result
+
+
+def propose(args, info, response):
+    trials = [read(folder / "passes.json") for folder in args.trials]
+    if args.stage == "roughness":
+        if not info["roughness"]:
+            raise ValueError("Select materials with unlinked roughness for the bracket")
+        if not trials or not min(t["step"] for t in trials) < 0 < max(t["step"] for t in trials):
+            raise ValueError("Bracket the baseline with negative and positive --roughness-step renders")
+        for t in trials:
+            same = ("scene_sha256", "views", "materials", "seed", "samples", "percent", "base_colors", "anchors")
+            if t["roughness"].keys() != info["roughness"].keys() or any(t[k] != info[k] for k in same):
+                raise ValueError("Use the same scene, camera set and sampling for roughness trials")
+    elif trials:
+        raise ValueError("--trials applies only to roughness")
+    data = pool(args.root, info, args.stage, args.linear, args.trials, args.cache)
+    report = dict(stage=args.stage, scene_sha256=info["scene_sha256"], status="hold", linear=args.linear,
+                  response=response, changes={}, evidence={})
+    if data is None or not data.supported():
+        report["reason"] = "Need patches in two fitting groups and a separate check group"
+        return report
+    report["patches"] = {"fit": int(data.fit.sum()), "check": int((~data.fit).sum())}
+    if args.stage == "response":
+        result, checks = response_fit(data, args.tone, args.white_balance, args.linear)
+        report.update(response=result, evidence=checks, status="candidate" if result != IDENTITY else "unchanged")
+        if not args.linear:
+            report["display"] = compare_checks(args.root, info, result, cache=args.cache)
+            if report["display"]["passed"]:
+                # Even an identity curve replaces the native view transform with simple sRGB output.
+                report["status"] = "candidate"
+            else:
+                report.update(status="hold", reason="Keep the original display transform on check views")
+        return report
+    anchors = info.get("anchors", [])
+    if set(anchors).intersection(info["base_colors"]):
+        raise ValueError("Keep reference materials separate from adjustable base colors")
+    fixed = np.isin(data.material, [info["materials"][name] for name in anchors])
+    report["comparison"] = "calibrated linear" if args.linear else "within-frame order"
+    if args.stage == "lights":
+        if anchors:
+            data = data.select(fixed)
+        values, evidence = fit_component(data, response, "lights", True) if args.linear else fit_order(data)
+        report["evidence"] = evidence
+        if values is not None:
+            report["changes"] = dict(zip(info["lights"], values))
+    else:
+        for name in info[args.stage]:
+            target = info["materials"][name]
+            part = data.select(data.material == target)
+            if args.stage == "base_colors":
+                if args.linear:
+                    value, evidence = fit_component(part, response, "base_colors", True)
+                elif anchors:
+                    value, evidence = fit_order(data.select(fixed | (data.material == target)), target)
+                else:
+                    value, evidence = None, {"reason": "choose separate fixed reference materials"}
+            else:
+                values = [t["roughness"][name] for t in trials]
+                value, evidence = (roughness(part, values, response, True) if args.linear
+                                   else bracket_order(part, values))
+            report["evidence"][name] = evidence
+            if value is not None:
+                report["changes"][name] = value
+    if report["changes"]:
+        report["status"] = "candidate"
+    return report
+
+
+def preview(root, info, output, response):
+    output.mkdir(parents=True, exist_ok=False)
+    for row in info["views"]:
+        with np.load(root / row["file"], allow_pickle=False) as data:
+            image = display(data, exposure(row), response)
+        Image.fromarray(image).save(output / (Path(row["file"]).stem + ".png"))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("stage", choices=["response", "lights", "base_colors", "roughness", "verify", "preview"])
+    parser.add_argument("root", type=Path, help="New render pass directory")
+    parser.add_argument("output", type=Path, help="New report JSON or preview directory")
+    parser.add_argument("--tone", action="store_true", help="Also test a shared contrast and monotonic curve")
+    parser.add_argument("--white-balance", action="store_true", help="Optional red and blue gains relative to green")
+    parser.add_argument("--linear", action="store_true", help="Use normalized scene-linear NPY reference photographs")
+    parser.add_argument("--response", type=Path, help="Apply the final display response only to previews")
+    parser.add_argument("--cache", type=Path, help="Optional private directory for resized photograph copies")
+    parser.add_argument("--trials", type=Path, nargs="+", default=[])
+    parser.add_argument("--against", type=Path, help="Pass directory from reopening the adjusted scene")
+    parser.add_argument("--proposal", type=Path, help="Report used to save the adjusted scene")
+    args = parser.parse_args()
+    if args.stage == "verify" and not (args.against and args.proposal):
+        parser.error("Supply --against and --proposal to verify a trial")
+    if args.stage != "verify" and (args.against or args.proposal):
+        parser.error("--against and --proposal are only for verification")
+    if ((args.tone or args.white_balance) and args.stage != "response") or (args.tone and args.linear):
+        parser.error("Use --tone only for display photos and fit camera options in the response step")
+    if args.response and args.stage != "preview":
+        parser.error("A fitted camera response is for the final preview only")
+    try:
+        info = read(args.root / "passes.json")
+        response = IDENTITY
+        if args.response:
+            preset = read(args.response)
+            if (preset["stage"] != "response" or preset["status"] not in {"candidate", "unchanged"}
+                    or preset["linear"] != args.linear):
+                parser.error("Use a checked response with the same reference color space")
+            if preset["scene_sha256"] != info["scene_sha256"]:
+                parser.error("Estimate the response after the last scene change")
+            response = preset["response"]
+        if args.stage == "preview":
+            preview(args.root, info, args.output, response)
+            return
+        result = verify(args, info) if args.stage == "verify" else propose(args, info, response)
+        payload = json.dumps(result, indent=2, allow_nan=False)
+        with args.output.open("x", encoding="utf-8") as f:
+            f.write(payload + "\n")
+        print(result["stage"], result["status"], result.get("response", {}).get("model", ""),
+              result.get("changes", result.get("supported_parts", [])))
+    except (OSError, ValueError, KeyError, TypeError, np.linalg.LinAlgError) as e:
+        parser.error(str(e))
+
+
+if __name__ == "__main__":
+    main()

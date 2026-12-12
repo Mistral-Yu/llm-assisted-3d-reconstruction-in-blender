@@ -1,10 +1,29 @@
-# Use capture metadata to estimate lighting
+# Read the photographs and capture settings
+
+## Observe the working photos
+
+During the first visual review, use the working photos already open. Leave check and reserved views out. Compare the same surface in different framings when possible. Note apparent contrast, lost shadow or highlight detail, color casts and saturation where they affect reconstruction. Inspect a full-size crop before suggesting local HDR processing or sharpening. With a single photo, keep the cause provisional.
+
+Record the view IDs and visible cues in the project’s `research/capture.md` or existing lighting note. Link it and any measurements from [`research/README.md`](evidence-and-cameras.md#organize-the-research). Separate observations and measurements from the agent’s hypotheses. Consider framing, light, reflections and surface color alongside camera processing. A wide range in a sunlit frame alone cannot justify stronger contrast, darker paint or brighter lights.
+
+If useful, measure the displayed values of opaque 8-bit sRGB working photos. Choose one command. [Set the skill path](platform-tools.md) and run from the project root.
+
+```sh
+python "$SKILL_DIR/scripts/appearance/inspect_photos.py" --photos photos/front.jpg photos/side.jpg
+python "$SKILL_DIR/scripts/appearance/inspect_photos.py" --task task.json
+```
+
+The first command also works without poses. The second uses only verified `fit` rows and their exclusion masks in the [appearance task](appearance-fitting.md#prepare-the-comparison). The helper samples up to 262,144 native pixels per photo, reports display luma (Y′), saturation and near-endpoint fractions, and writes `research/capture-measurements.md`. Use `--lang ja` or `--lang zh` for Japanese or Chinese and `--out` for a fresh path in `research/`. These descriptive statistics do not measure scene radiance. Use the notes only to suggest [optional tests after the scene is complete](appearance-fitting.md#estimate-tone-mapping-last).
+
+## Check capture metadata
 
 Read the original photo or its matched sidecar. Record missing fields and the provenance of overrides. A resized derivative can retain the pixels while losing its EXIF.
 
 ## Time and sunlight
 
 Use DateTimeOriginal with its UTC offset (or verified local time zone and daylight-saving rule) and capture location to estimate solar azimuth and elevation. GPS date/time is UTC when present. Map the direction through the scene's known up and true north, then check a fixed object's shadow or a sun patch through a window. If north is unknown, elevation can still constrain the rig in a leveled scene. Treat the calculated sun as a candidate for direct light; cloud and obstructions determine whether it reaches the subject. [Solar position equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF)
+
+Keep known exposure offsets separate from lighting and reflectance.
 
 ## Read the exposure settings
 

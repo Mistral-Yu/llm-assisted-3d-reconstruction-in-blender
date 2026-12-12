@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0
+
+- Add a workflow for sparse photos and unreliable camera registration. Separate moving subjects, near-duplicate views and visual-only references from measured evidence.
+- Add camera checks, local silhouette fitting and optional visual hulls for registered masks. Recheck silhouettes after detailing or shading changes and refit only where multiple views support the change.
+- Choose preview quality and contour mask resolution by the feature under review. Compare saved stages at matched settings and report which parts the test views cover.
+- Record early visual observations and optional per-photo measurements in `research/`. Keep tone fitting optional and last, after surface transfers.
+- Add optional numerical fits for light powers, diffuse base colors and roughness. Verify each trial in a new Blender file and keep the final display curve separate from scene data.
+- Reuse Cycles light passes, optionally cache resized photos and re-render just the check cameras when verifying a change.
+- Improve validity checks on camera tracks, landmarks and depth comparisons. Add checks for working mechanisms and tests for the numerical and Blender workflows.
+
 ## 0.2.3
 
 - Import prepared camera bundles from RealityScan calibration CSV files and inspect mesh export sidecars for recorded units and transforms.
