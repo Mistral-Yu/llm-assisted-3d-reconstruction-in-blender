@@ -238,3 +238,73 @@ class InspectionPlanTest(unittest.TestCase):
         self.assertEqual(overview["missed_groups"], ["g4"])
         self.assertEqual(overview["missed_subjects"], ["handle"])
         self.assertTrue(all(n["uninspected"] == n["cells"] for n in report["zones"]))
+
+    def test_overview_target_determines_count_and_batches(self):
+        # Sixteen complementary cameras, two cells per camera.
+        s = self.space([{2*i, 2*i+1} for i in range(16)], [[0, 1]]*5)
+        info = plan(s, set())["overview"]
+        self.assertEqual(info["stop_reason"], "target_met")
+        self.assertEqual(len(info["views"]), 14)
+        self.assertEqual(list(map(len, info["batches"])), [8, 6])
+        self.assertLess(info["coverage"][-2], .85)
+        self.assertEqual(info["coverage"][-1], 28/32)
+        self.assertEqual(info["shape_budget"], 4)
+        self.assertEqual(info["shape_views"], [])
+        s.planning.update(overview_target=.25, probe_views=2)
+        self.assertEqual(plan(s, set())["overview"]["views"], ["0", "1", "2", "3"])
+
+    def test_supplement_adds_parallax_and_tracks_combined_gaps(self):
+        s = self.space([set(range(28)), {0, 1, 28}, {2, 3, 29}, {28, 29, 30, 31}],
+                       [[0, 1], [0, 2]]*5, shape_ratio=1.)
+        s.pairs = {(0, 1): {0, 1}, (0, 2): {2}, (1, 3): {28}}
+        subjects = {"part": {"source_views": ["1"]}}
+        info = plan(s, set(), subjects=subjects)["overview"]
+        self.assertEqual(info["views"], ["0"])
+        self.assertEqual(info["shape_views"], ["1"])
+        self.assertEqual(info["batches"], [["0", "1"]])
+        self.assertEqual(info["paired_coverage"], 2/32)
+        self.assertEqual(info["combined_coverage"], 29/32)
+        self.assertFalse(info["missed_subjects"])
+        s.planning.update(shape_ratio=0)
+        no_extra = plan(s, set(), subjects=subjects)["overview"]
+        self.assertEqual(no_extra["missed_subjects"], ["part"])
+        self.assertEqual(no_extra["paired_coverage"], 0)
+
+    def test_small_gains_can_stop_or_reach_target(self):
+        s = self.space([set(range(26))]+[{i} for i in range(26, 32)], [[0, 1]]*5)
+        info = plan(s, set())["overview"]
+        self.assertEqual(info["stop_reason"], "low_gain")
+        self.assertEqual(info["coverage"], [26/32])
+        s.planning.update(overview_target=27/32)
+        self.assertEqual(plan(s, set())["overview"]["stop_reason"], "target_met")
+        s.planning.update(overview_target=1, min_gain_ratio=0)
+        self.assertEqual(len(plan(s, set())["overview"]["views"]), 7)
+
+    def test_no_supported_cells_and_invalid_settings(self):
+        s = self.space([set(), set()], [[0, 1]]*5)
+        s.keys = np.empty((0, 3), dtype=int)
+        info = plan(s, set())["overview"]
+        self.assertEqual(info["stop_reason"], "no_support")
+        self.assertEqual(info["batches"], [])
+        self.assertIsNone(info["combined_coverage"])
+        self.assertIsNone(info["paired_coverage"])
+        for key, value in (("overview_target", 0), ("shape_ratio", -1), ("shape_ratio", True),
+                           ("min_gain_ratio", float("nan")), ("overview_target", "85%")):
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                s.planning = {key: value}
+                plan(s, set())
+
+    def test_percentage_budget_exact_integer(self):
+        s = self.space([{i // 2} for i in range(200)], [[0, 1]]*5,
+                       overview_target=1, shape_ratio=.07)
+        s.keys = np.array([[i, 0, 0] for i in range(100)])
+        s.pairs = {(i, i+1): {i // 2} for i in range(0, 200, 2)}
+        overview = plan(s, set())["overview"]
+        self.assertEqual(len(overview["views"]), 100)
+        self.assertEqual(len(overview["shape_views"]), 7)
+
+    def test_percentage_equal_to_gain_floor_is_accepted(self):
+        s = self.space([set(range(100)), set(range(100, 107)), {107}], [[0, 1]]*5,
+                       overview_target=1, min_gain_ratio=.07)
+        s.keys = np.array([[i, 0, 0] for i in range(108)])
+        self.assertEqual(plan(s, set())["overview"]["views"], ["0", "1", "2"])

@@ -1,6 +1,9 @@
 """Plan overlapping photo checks from common tracks and marginal coverage gains."""
 
 from collections import defaultdict
+from decimal import Decimal
+from heapq import heapify, heappop, heappush
+from math import ceil
 
 import numpy as np
 from scipy.sparse import csr_matrix
@@ -80,18 +83,27 @@ def adjacent_views(space, left, right, axis, pool, lookup):
             if any(i in space.views[c] and j in space.views[c] for i, j in adjacent)]
 
 
-def _growth(space, pool, cells, budget):
+def _growth(space, pool, cells, budget, target=1., min_gain_ratio=0.):
+    """Greedy maximum coverage. Scores only decrease, so refresh leaders lazily."""
     remaining = set(cells)
+    heap = [(-len(space.views[i] & remaining), i) for i in pool]
+    heapify(heap)
+    first = -heap[0][0] if heap else 0
     probes, coverage = [], []
-    for _ in range(budget):
-        if not remaining:
+    while heap and remaining and len(probes) < budget:
+        bound, i = heappop(heap)
+        gain = len(space.views[i] & remaining)
+        if gain < -bound:
+            heappush(heap, (-gain, i))
+            continue
+        total = (len(cells) - len(remaining) + gain) / len(cells)
+        if not gain or (gain / first < min_gain_ratio and total < target):
             break
-        best = max(pool, key=lambda i: (len(space.views[i] & remaining), -i))
-        if remaining.isdisjoint(space.views[best]):
+        remaining.difference_update(space.views[i])
+        probes.append(space.ids[i])
+        coverage.append(total)
+        if total >= target:
             break
-        remaining.difference_update(space.views[best])
-        probes.append(space.ids[best])
-        coverage.append(1 - len(remaining)/len(cells))
     return probes, coverage
 
 
@@ -160,12 +172,59 @@ def zone_focus(space, key):
     return zones[key][:2]
 
 
+def _shape_views(space, base, budget):
+    """Add only views that provide new parallax evidence with the overview."""
+    selected = {i for i, name in enumerate(space.ids) if name in base}
+    seen = set().union(*(space.views[i] for i in selected))
+    paired, candidates = set(), defaultdict(set)
+    for (i, j), cells in space.pairs.items():
+        if i in selected and j in selected:
+            paired.update(cells)
+        elif i in selected or j in selected:
+            candidates[j if i in selected else i].update(cells)
+
+    extra = []
+    for _ in range(budget):
+        # Prefer additional supported pairs, breaking ties by new scene coverage.
+        if not candidates:
+            break
+        best = max(candidates, key=lambda i: (len(candidates[i] - paired),
+                                              len(space.views[i] - seen), -i))
+        if candidates[best] <= paired:
+            break
+        paired.update(candidates.pop(best))
+        for other in extra:
+            paired.update(space.pairs.get(tuple(sorted((best, other))), ()))
+        seen.update(space.views[best])
+        extra.append(best)
+    return [space.ids[i] for i in extra], len(seen), len(paired)
+
+
 def _overview(space, zones, subjects):
-    """One scene-wide proposal independent of previous checks and zone boundaries."""
-    probes, growth = _growth(space, range(len(space.ids)), range(len(space.keys)),
-                             space.planning.get("probe_views", 8))
-    chosen = set(probes)
-    return dict(views=probes, coverage=growth,
+    """Plan one layout. Never mark a proposed view as inspected."""
+    options = space.planning
+    target = options.get("overview_target", .85)
+    ratio = options.get("shape_ratio", .25)
+    minimum = options.get("min_gain_ratio", .05)
+    for key, value in (("overview_target", target), ("shape_ratio", ratio),
+                       ("min_gain_ratio", minimum)):
+        if type(value) not in (float, int) or not 0 <= value <= 1 or (key == "overview_target" and not value):
+            raise ValueError(f"invalid planning.{key}")
+
+    total = len(space.keys)
+    probes, growth = _growth(space, range(len(space.ids)), range(total),
+                             len(space.ids), target, minimum)
+    reason = "no_support" if not growth else "target_met" if growth[-1] >= target else "low_gain"
+    budget = ceil(len(probes) * Decimal(str(ratio)))
+    extra, seen, paired = _shape_views(space, set(probes), budget)
+    order = probes + extra
+    chosen = set(order)
+    batch = options.get("probe_views", 8)
+    return dict(views=probes, coverage=growth, target=target, stop_reason=reason,
+                shape_views=extra, shape_budget=budget,
+                combined_coverage=seen / total if total else None,
+                paired_coverage=paired / total if total else None,
+                batches=[order[i:i+batch] for i in range(0, len(order), batch)],
                 gains=[v - last for v, last in zip(growth, [0.] + growth)],
                 missed_groups=[key for key, (_, _, node) in zones.items()
                                if "." not in key and chosen.isdisjoint(node["members"])],
