@@ -16,6 +16,8 @@ This project uses Codex and Blender to reconstruct editable geometry and materia
 
 ## Reconstructions
 
+**[Explore the interactive reconstruction demo](https://mistral-yu.github.io/llm-assisted-3d-reconstruction-demo/)** (Japanese). Compare ETH3D Kicker photos with Blender and Three.js renders from 13 viewpoints, explore the room in 3D, or open the [map of all 31 camera positions](https://mistral-yu.github.io/llm-assisted-3d-reconstruction-demo/#view/6502/map).
+
 **Counter** uses registered [Mip-NeRF 360 photographs](https://jonbarron.info/mipnerf360/) to reconstruct the kitchen from the island and sink to the range, window and dining area. [Results and editable Blender sample](docs/examples/counter/README.md)
 
 [![Four viewpoints around the Counter kitchen, with the source photograph on the left and the final Blender render on the right](docs/examples/counter/counter-photo-final.jpg)](docs/examples/counter/counter-photo-final.jpg)
