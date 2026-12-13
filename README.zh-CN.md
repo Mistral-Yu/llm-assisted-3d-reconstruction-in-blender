@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <strong>简体中文</strong></p>
 
-<p align="center"><a href="CHANGELOG.md#034"><img src="docs/images/release-notes.svg" alt="v0.3.4 发行说明" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#035"><img src="docs/images/release-notes.svg" alt="v0.3.5 发行说明" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
 
 ## 项目目的
 
@@ -35,6 +35,8 @@
 ## 对象调研与记录
 
 在搭建粗模前，[列出物品和不同款式](skills/llm-assisted-3d-reconstruction/references/subject-register.md)，包括小物件。逐项核查候选型号、尺寸依据及照片中的位置。可在粗模和细化前用离线工具检查记录缺漏。产品身份仍需根据照片和资料核实。先列出较大的物品，再在各物品下列出部件。显示编号与固定 ID 分开，即使顺序改变也能追溯照片和测量记录。
+
+在建模或修改前，[按物品 ID 查阅调查资料](skills/llm-assisted-3d-reconstruction/references/research-context.md)，核对建模用照片、尺寸、其他候选型号和之前的尝试。初始化专用项目时，如果项目中没有指令文件，工具会创建 `AGENTS.md`。还可以用它生成调查索引 `research/index.json`，并记录采纳、否决或暂缓修改的理由。
 
 重建[场景照明](skills/llm-assisted-3d-reconstruction/references/lighting.md)时，先从多张照片核对光源数量，在搭建粗模前查找灯具型号和配光资料（IES、LDT）。同款灯具共用规格，逐一记录位置和开关状态。重新打开文件后，对照清单核查光源设置。
 

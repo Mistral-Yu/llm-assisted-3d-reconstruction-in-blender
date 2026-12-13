@@ -4,6 +4,8 @@ Use this for a scene with several objects, repeated variants or a requested item
 
 For scene lighting, [record physical sources and fixture specifications](lighting.md#maintain-the-lighting-records). Include the individual `light_ids` in the subject inventory before sealing. The same checks then flag missing sources at blockout and detail. Use `--stage rig` after setting up lights.
 
+[Initialize the project and use this register during each edit](research-context.md). Skip the separate register initialization below if the project helper already created it.
+
 ## Organize objects and parts
 
 For a scene or complex assembly, start with the largest structures and objects, then visit each object's parts before the next object. Order siblings roughly by physical extent or assembly order where size is uncertain. Preserve uncertain or missing items. Keep one stable `object_id` per record across languages and revisions. Use separate display numbers so reordering leaves photos, landmarks, sources and links intact.

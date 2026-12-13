@@ -2,6 +2,8 @@
 
 For [photos without verified poses](camera-registration.md#work-from-photographs-without-reliable-poses), inspect the photo and preview side by side. Choose a visible feature, predict how a revision should change it and check for contradictions in other sources. Keep the approximate inspection views fixed between versions. Use the visual evidence to [decide whether to iterate](#decide-whether-to-iterate). Skip pixel comparisons for these photos.
 
+Before revising a part, [review its evidence and prior trials](research-context.md#before-each-edit). After comparing, [record the decision and remaining discrepancies](research-context.md#after-each-trial).
+
 ## Align the comparison
 
 Work in one image domain with a recorded resolution, crop, lens treatment, exposure, and display transform. Keep the original photo. Exclude clipped highlights from calibration. Check light and material changes with a fixed display transform. Once the physical scene is stable, optionally [estimate one shared display response](appearance-fitting.md#estimate-tone-mapping-last) and verify it across other views. JPEG compression, sharpening, clipped highlights, reflections in glass, or a change of exhibit may explain a difference. Model the physical cause when supported. Keep camera degradation experiments in a separate diagnostic image so they cannot degrade the asset to improve its score.

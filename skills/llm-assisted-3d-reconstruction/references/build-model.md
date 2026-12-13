@@ -1,5 +1,7 @@
 # Build the editable model
 
+[Open the evidence for each affected ID](research-context.md#before-each-edit) before construction or revision, including any variants that share geometry.
+
 ## Build the first model
 
 Start with an empty production collection. Keep reference geometry separate. When available, use [provisional 3D placements](multiview-parts.md#record-provisional-3d-placements) from the part inventory to locate major objects and contacts. Set the ground or support plane and block out the largest volumes with boxes, cylinders, or a few cross-sections. Check occupancy, silhouettes, overlap and contact across useful fitting views. With [unmatched photos](camera-registration.md#work-from-photographs-without-reliable-poses), compare the same features visually in a consistent model. Split the volumes into parts and add major openings, thickness, supports, and attachments. Inspect from the side or rear while depth is still inexpensive to change. Build new control geometry where the [scan review](evidence-and-cameras.md#inspect-scan-quality-before-using-it) calls for a replacement or the deliverable requires authored construction. Mark hidden dimensions inferred from construction. When ground relief, surface boundaries or contact matter, [inspect the terrain](mesh-and-mapping.md#model-terrain-and-check-contact). For vegetation, choose the [plant form and inspection steps](plant-modeling.md#construction-and-inspection).

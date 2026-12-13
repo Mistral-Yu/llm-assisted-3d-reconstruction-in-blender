@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.5
+
+- [Retrieve research by item ID](skills/llm-assisted-3d-reconstruction/references/research-context.md) before modeling, copying or revising a part. Review dimensions, variants, conflicting evidence, working photo crops and recent trials together.
+- Initialize project instructions and progress notes while preserving existing files. Build a searchable index from the register and read live records when reviewing an item.
+- Log decisions with the observations and sources used. Reject stale entries, incomplete acceptance evidence and conflicts with reserved capture groups.
+
 ## 0.3.4
 
 - Organize inventories by object and part with stable IDs, numeric outlines and explicit spatial relationships. Check parent links before sealing and keep research priority separate from display order.
