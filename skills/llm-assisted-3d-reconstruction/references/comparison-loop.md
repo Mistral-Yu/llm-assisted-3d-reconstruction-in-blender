@@ -25,6 +25,8 @@ For several registered photos, keep a common part vocabulary and use the [multi-
 
 Use the [authored cage, photo texture and relighting checks](authored-surfaces.md) when a good beauty render could hide dense scan topology, captured illumination or an inactive material branch.
 
+Cross-check the [subject list](evidence-and-cameras.md#track-each-subject-before-construction) both ways. In each region, look for a photographed part with no rendered counterpart, then check each critical modeled feature against the working photos. Include small, internal and repeated details even when contour error is low. Compare counts, handedness, openings, profile and contact separately. Check depth relative to the same shelf, wall or tabletop from an oblique view. Use surface distances as prompts and inspect the local evidence before moving a part. Repeat at blockout, after detailing and on the reopened result. Report observed differences, supported matches, inconclusive areas and the cases missed by each search method.
+
 ## Choose the test
 
 If the comparison setup is uncertain, [align the images](#align-the-comparison) first. To locate an error, [inspect residuals](#find-a-useful-discrepancy).

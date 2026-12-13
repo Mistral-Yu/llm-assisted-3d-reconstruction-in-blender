@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.2
+
+- Inventory objects and variants before blockout. Record product research, photo locations, dimensional evidence and unresolved alternatives for each item, including small props.
+- Add an optional offline register checker for blockout and detail decisions. It distinguishes working views from reserved photographs and checks the evidence supplied for landmarks.
+- Revisit incomplete or contradictory entries during inspection and report exceptions at handoff.
+
+## 0.3.1
+
+- Survey working views at milestones. Select complementary views for inspection using frame, region and part changes across matched renders.
+- Optionally map RGB, SSIM and silhouette discrepancies to visible Blender surfaces. Report missing areas without a reliable surface separately.
+- Run numerical contour trials from the working audit for eligible meshes. Reuse matching results, keep held-out views separate and leave scene edits to a separate review step.
+
 ## 0.3.0
 
 - Add a workflow for sparse photos and unreliable camera registration. Separate moving subjects, near-duplicate views and visual-only references from measured evidence.

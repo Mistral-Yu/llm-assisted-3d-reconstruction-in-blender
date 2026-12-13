@@ -12,6 +12,24 @@ Use [prepared pinhole views](camera-registration.md#use-the-bundled-camera-pipel
 
 Inspect the residuals and image alignment. A shared bias in the reference frame can pass this test. A supported result writes a separate camera bundle. Import it consistently for fitting and rendering. On `hold`, leave that view out of 3D fitting and review it visually.
 
+## Trial from a working audit
+
+Use conventional mask processing and numerical optimization. No learned model is needed for this step. After verifying camera alignment, masks, occluders and placement, run the [working audit](multiview-parts.md#run-the-audit) with `--contour-trials trials`. The audit checks all eligible parts regardless of the visual shortlist. For each verified fitting view declare `"role": "fit"`, `"registration": "verified"`, a capture `group` and e.g. `"part_visibility": {"panel": "clear"}`. Mark only reliable visible contours clear. Supply matching image and mask exclusions. Keep review views out of the solve and test views outside this manifest.
+
+Two groups must show a P95 boundary discrepancy beyond the annotation uncertainty. The automatic path requires three usable groups and checks angular diversity again on the exported mesh. Keep the well-matched fitting angles as constraints. A part marked `review_for_trial` needs a mesh. Export it from the same saved version using [the command below](#fit-an-existing-mesh) and add the following to that part in the manifest:
+
+```json
+{"contour_trial": {"mesh": "part.npz", "uncertainty_px": 2, "size": 224}}
+```
+
+Use a positive uncertainty appropriate to the coarser pixel grid. For local changes set `region` and `feather` together. The same `plane`, `axis` or `tangent_normal` constraints as below are available. Re-export after geometry or camera edits. Use a dedicated trial directory per project.
+
+```sh
+python -B "$SKILL_DIR/scripts/audit_parts.py" working.json --shortlist 8 --contour-trials trials > next.json
+```
+
+Inspect `contour_trials` for eligibility, status and the report filename in the trial directory. Matching inputs reuse the numerical result, including an unsuccessful trial. If the same trial is already running, wait for its report before retrying. Only take a `supported` field to a separate Blender copy for [visual and structural review](comparison-loop.md#recheck-silhouettes). Check the saved copy in other views. Leave the source unchanged when the evidence is weak or a joint, opening or complementary view gets worse.
+
 ## Fit an existing mesh
 
 Use the [part manifest](multiview-parts.md#run-the-audit). Provide the exact mesh object names in the part's `objects`. For each fitting view set `role` to `fit`, `registration` to `verified`, and `masks` to a mapping from part ID to a binary photo mask. Supply one Blender `camera` name or one `camera_bundle` path. Use `alignment` for a saved source-to-world transform. Paths are relative to the manifest. Mask occluders, motion and unknown areas using white exclusion pixels. Give near-duplicates the same `group`.

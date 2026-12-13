@@ -3,6 +3,7 @@
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -38,7 +39,7 @@ class BlenderPartIDsTest(unittest.TestCase):
                     "base": {"index": 301, "objects": ["base"]},
                     "knob": {"index": 7, "objects": ["knob"]},
                 },
-                "views": [{"id": "front", "camera": "front", "render_ids": "ids.png"}],
+                "views": [{"id": "front", "camera": "front", "render_ids": "ids.png", "render_positions": "xyz.npz"}],
             }
             (root / "audit.json").write_text(json.dumps(manifest))
             exporter = (
@@ -67,6 +68,21 @@ class BlenderPartIDsTest(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-1000:])
             with Image.open(root / "ids.png") as im:
                 ids = np.asarray(im)
+            with np.load(root / "xyz.npz") as data:
+                xyz = data["xyz"]
+            self.assertEqual(xyz.shape, (np.count_nonzero(ids), 3))
+            np.testing.assert_allclose(xyz[:, 2], (ids[ids > 0] == 7).astype(float), atol=1e-5)
+            Image.new("L", (64, 64), 0).save(root / "photo.png")
+            Image.fromarray((ids == 7).astype("uint8") * 255).save(root / "render.png")
+            manifest["views"][0].update(photo="photo.png", render="render.png", role="fit")
+            (root / "audit.json").write_text(json.dumps(manifest))
+            audit = subprocess.run([sys.executable, str(SKILL_SCRIPTS / "audit_parts.py"),
+                                    str(root / "audit.json"), "--world-cell", "0.5"],
+                                   capture_output=True, check=True)
+            cells = json.loads(audit.stdout)["world_errors"]["by_role"]["fit"]["regions"]["rgb_mae"]
+            self.assertEqual(cells[0]["objects"], ["knob"])
+            self.assertLessEqual(cells[0]["min_xyz"][2], 1)
+            self.assertGreaterEqual(cells[0]["max_xyz"][2], 1)
             self.assertEqual(set(np.unique(ids)), {0, 7, 301})
             self.assertEqual([int(ids[32, x]) for x in (1, 17, 32, 37)], [0, 301, 7, 0])
 

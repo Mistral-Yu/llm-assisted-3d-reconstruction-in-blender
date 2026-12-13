@@ -18,18 +18,26 @@ def review_stamp(base, parts, view):
     return {"files": files, "masks": masks, "indices": {k: parts[k]["index"] for k in masks}}
 
 
-def reference_key(base, view, alignment, photo_key, valid):
+def camera_inputs(base, view, alignment):
     """Use already decoded pixels. Small calibration files are optional for pre-rendered pairs."""
     def calibration(name):
         if not name or not (base / name).is_file():
             return name
         return hashlib.sha256((base / name).read_bytes()).hexdigest()
 
-    fixed = {
+    return {
         "camera": calibration(view.get("camera_bundle")), "alignment": calibration(alignment),
         "settings": [view.get(k) for k in ("camera", "clip", "frame", "subframe", "group")],
-        "photo": photo_key, "valid": hashlib.sha256(valid).hexdigest(),
     }
+
+
+def position_key(base, view, alignment, shape):
+    fixed = dict(camera_inputs(base, view, alignment), view=view["id"], shape=list(shape))
+    return hashlib.sha256(json.dumps(fixed, sort_keys=True).encode()).hexdigest()
+
+
+def reference_key(base, view, alignment, photo_key, valid):
+    fixed = dict(camera_inputs(base, view, alignment), photo=photo_key, valid=hashlib.sha256(valid).hexdigest())
     return hashlib.sha256(json.dumps(fixed, sort_keys=True).encode()).hexdigest()
 
 

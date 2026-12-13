@@ -1,0 +1,312 @@
+"""Check item evidence before blockout or detailing, offline.
+
+Read only unless --init creates a new directory or --seal creates its first
+inventory hash. Exit 0 for complete selected records, 1 for holds, 2 for
+structural errors. See references/subject-register.md for the data contract.
+"""
+import argparse
+import csv
+import hashlib
+import json
+import math
+from pathlib import Path
+import re
+import sys
+from urllib.parse import urlsplit
+
+COLUMNS = {
+    "inventory.csv": "object_id name area priority research_required variant",
+    "decisions.csv": "object_id status hypothesis search_notes sources support limitation dimension_basis dimensions action next_check conflict identity_proof",
+    "sources.csv": "source_id object_ids title url locator evidence use",
+    "data/cameras.csv": "view source role group width height",
+    "data/photo-points.csv": "observation_id object_id landmark_id view source role group px py x0 y0 x1 y1",
+    "data/landmarks.csv": "landmark_id object_id description method basis status note x_m y_m z_m max_error_px best_acute_angle_deg rms_if_2px_mm",
+}
+# The initial working records used Japanese controlled values. Free text can use any language.
+ALIASES = dict(zip(
+    "製品 現物 型番確認 候補 特定できず 現物照合 未調査 調査中 再調査 支持 比較 棄却 未照合 該当なし 資料と現物 現物推定 比率・未測 仮定 なし 要注意".split(),
+    "product observed identified candidate unresolved observed pending researching revisit supports comparison rejected unchecked no_match checked measured unmeasured assumed none caution".split(),
+))
+EMPTY = set("- — ー 未定 未記入 未調査 なし 不明 ? ？ ... todo tbd n/a null none unknown pending".split())
+
+
+def present(value):
+    return bool(value) and value.casefold() not in EMPTY
+
+
+def has_value(text):
+    # Reject isolated counts, page numbers, all-zero and non-finite placeholders.
+    # The meaning, units and measured endpoints still need a human/evidence check.
+    if re.search(r"(?i)(?<![a-z])(?:nan|inf(?:inity)?|invalid|tbd|todo)(?![a-z])|∞", text):
+        return False
+    units = r"(?:[µμu]m|mm|cm|km|m|inches|inch|in|feet|foot|ft|yd|px|deg|rad|°|%|mm²|㎜|ミリ|センチ|メートル|度|倍|:|：)"
+    pattern = r"(?<![a-zA-Z0-9.])[-+−]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][-+]?\d+)?"
+    for token_ in re.finditer(pattern, text):
+        suffix = text[token_.end():].lstrip()
+        if re.match(units + r"(?![A-Za-z])", suffix, re.I):
+            value = float(token_[0].replace(",", ".").replace("−", "-"))
+            if math.isfinite(value) and value != 0:
+                return True
+    return False
+
+
+def token(value):
+    return ALIASES.get(value, value)
+
+
+def require(test, message):
+    if not test:
+        raise ValueError(message)
+
+
+def tables(root):
+    result = []
+    for name, fields in COLUMNS.items():
+        with (root/name).open(encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f, strict=True)
+            header = reader.fieldnames or []
+            key = fields.split()[0]
+            require(len(header) == len(set(header)) and set(fields.split()) <= set(header),
+                    f"{name}: missing or duplicate columns")
+            rows = {}
+            for line, raw in enumerate(reader, 2):
+                require(None not in raw and None not in raw.values(), f"{name}:{line}: column count")
+                row = {k: v.strip() for k, v in raw.items()}
+                ident = row[key]
+                require(present(ident) and not re.search(r"\s", ident) and ident not in rows,
+                        f"{name}:{line}: invalid or duplicate {key} {ident!r}")
+                rows[ident] = row
+            result.append(rows)
+    return result
+
+
+def init(root):
+    root.mkdir(parents=True, exist_ok=False)
+    (root/"data").mkdir()
+    for name, fields in COLUMNS.items():
+        with (root/name).open("x", encoding="utf-8-sig", newline="") as stream:
+            csv.writer(stream).writerow(fields.split())
+
+
+def checksum(root):
+    return hashlib.sha256((root/"inventory.csv").read_bytes()).hexdigest()
+
+
+def seal(root):
+    inv = tables(root)[0]
+    require(inv, "An empty inventory cannot be sealed")
+    for oid, row in inv.items():
+        require(row["priority"] in ("1", "2", "3") and token(row["research_required"]) in {"product", "observed"}
+                and all(present(row[k]) for k in ("area", "name", "variant")), f"{oid}: finish inventory fields")
+    with (root/"inventory.sha256").open("x", encoding="utf-8") as f:
+        f.write(checksum(root)+"  inventory.csv\n")
+
+
+def reference_exists(root, url):
+    try:
+        u = urlsplit(url)
+        if u.scheme in {"http", "https"}:
+            return bool(u.hostname) and not any(c.isspace() for c in url) and u.port != 0
+        if u.scheme or u.netloc or not u.path or Path(u.path).is_absolute():
+            return False
+        path = (root/u.path).resolve()
+        return path.is_relative_to(root.resolve()) and path.is_file()
+    except (ValueError, OSError, RuntimeError):
+        return False
+
+
+def inspect_decision(root, oid, part, decision, refs, stage, errors):
+    status = token(decision["status"])
+    if status in {"pending", "researching", "revisit"}:
+        errors.append("complete investigation" if status != "revisit" else "resolve new evidence")
+        return
+    if status not in {"identified", "candidate", "unresolved", "observed"}:
+        errors.append("invalid status")
+        return
+    for key in ("hypothesis", "support", "limitation", "dimensions", "action", "next_check"):
+        if not present(decision[key]):
+            errors.append("missing "+key)
+    if token(decision["conflict"]) != "none":
+        errors.append("resolve conflict or reopen")
+    route = token(part["research_required"])
+    if (route == "observed") != (status == "observed"):
+        errors.append("research route conflicts with identification")
+    basis = token(decision["dimension_basis"])
+    if basis in {"checked", "measured"}:
+        if not has_value(decision["dimensions"]):
+            errors.append("record a nonzero measurement with units or a ratio")
+    elif basis not in {"unmeasured", "assumed"}:
+        errors.append("invalid dimension basis")
+    elif stage == "detail":
+        errors.append("measure the feature before detail")
+    if status == "identified" and not present(decision["identity_proof"]):
+        errors.append("identified without discriminating evidence")
+    selected = decision["sources"].split()
+    uses = set()
+    for sid in selected:
+        src = refs.get(sid)
+        if not src or oid not in src["object_ids"].split():
+            errors.append(f"{sid}: source does not cover item")
+            continue
+        use = token(src["use"])
+        if use not in {"supports", "comparison", "rejected", "unchecked", "no_match"}:
+            errors.append(f"{sid}: invalid use")
+        if not all(present(src[k]) for k in ("title", "locator", "evidence")):
+            errors.append(f"{sid}: record title, page or search location, and evidence")
+        if use == "no_match":
+            if status != "unresolved":
+                errors.append(f"{sid}: failed search cannot establish an identity")
+        elif not reference_exists(root, src["url"]):
+            errors.append(f"{sid}: invalid URL or missing local source")
+        uses.add(use)
+    if route == "product":
+        if not present(decision["search_notes"]):
+            errors.append("record the product search or supplied drawing")
+        if not uses - {"unchecked"}:
+            errors.append("review a source or document an inconclusive search")
+        if status in {"identified", "candidate"} and "supports" not in uses:
+            errors.append("no supporting source")
+    if basis == "checked" and not uses.intersection({"supports", "comparison"}):
+        errors.append("no reference for checked dimensions")
+
+
+def valid_mark(r, cam):
+    try:
+        x, y, l, t, a, b = [float(r[k]) for k in ("px", "py", "x0", "y0", "x1", "y1")]
+        return (all(math.isfinite(v) for v in (x, y, l, t, a, b)) and
+                0 <= l <= x < a <= int(cam["width"]) and 0 <= t <= y < b <= int(cam["height"]))
+    except (ValueError, OverflowError):
+        return False
+
+
+def landmark_ok(row, groups):
+    mode = row["method"]
+    if not all(present(row[k]) for k in ("description", "basis", "status")):
+        return False
+    xyz = [row[k+"_m"] for k in "xyz"]
+    stats = [row[k] for k in ("max_error_px", "best_acute_angle_deg", "rms_if_2px_mm")]
+    if mode == "P":
+        return not any(xyz+stats) and present(row["note"])
+    try:
+        if not all(math.isfinite(float(v)) for v in xyz):
+            return False
+        if mode in {"S", "H"}:
+            return not any(stats) and present(row["note"])
+        if mode != "T" or len(groups) < 2:
+            return False
+        e, a, r = map(float, stats)
+        return (all(map(math.isfinite, (e, a, r))) and e >= 0 and 0 < a <= 90 and r >= 0 and
+                (token(row["status"]) != "caution" or present(row["note"])))
+    except (ValueError, OverflowError):
+        return False
+
+
+def check(root, item=None, stage="blockout", retrospective=False):
+    inv, decisions, refs, cameras, marks, points = tables(root)
+    require(inv, "empty inventory")
+    stamp = (root/"inventory.sha256").read_text(encoding="utf-8").split()
+    require(stamp and checksum(root) == stamp[0], "inventory changed: review additions, removals and edits before resealing")
+    require(item is None or item in inv, f"unknown item {item}")
+    require(decisions.keys() <= inv.keys(), "decisions outside inventory")
+    for sid, ref in refs.items():
+        owners = ref["object_ids"].split()
+        require(owners and set(owners) <= inv.keys(), f"{sid}: missing or unknown source owner")
+    groups = {oid: set() for oid in inv}
+    issues = {oid: [] for oid in inv}
+    point_groups = {pid: set() for pid in points}
+    allowed = {"fit", "review"} if retrospective else {"fit"}
+    seen, marked = set(), set()
+    for mid, mark in marks.items():
+        oid, pid, view = (mark[k] for k in ("object_id", "landmark_id", "view"))
+        require(oid in inv, f"{mid}: mark outside inventory")
+        err, cam, point = issues[oid], cameras.get(view), points.get(pid)
+        if not point or point["object_id"] != oid or mark.get("method", point["method"]) != point["method"]:
+            err.append(f"{mid}: missing or inconsistent point")
+            continue
+        if not cam or any(not present(cam[k]) or cam[k] != mark[k] for k in ("source", "role", "group")):
+            err.append(f"{mid}: check camera, group and split")
+            continue
+        if not valid_mark(mark, cam):
+            err.append(f"{mid}: check native pixel and crop")
+            continue
+        if (pid, view) in seen:
+            err.append(f"{mid}: duplicate observation")
+        seen.add((pid, view))
+        marked.add(pid)
+        if cam["role"] in allowed:
+            groups[oid].add(cam["group"])
+            point_groups[pid].add(cam["group"])
+        elif cam["role"] not in {"review", "test", "heldout"}:
+            err.append(f"{mid}: invalid role")
+    for pid, point in points.items():
+        oid = point["object_id"]
+        require(oid in inv, f"{pid}: point outside inventory")
+        if pid not in marked or not landmark_ok(point, point_groups[pid]):
+            issues[oid].append(f"{pid}: check observation, method, units, views or uncertainty")
+    rows = []
+    for oid, part in inv.items():
+        if item is not None and oid != item:
+            continue
+        errors = issues[oid]
+        n = len(groups[oid])
+        if not n or (stage == "detail" and n < 2):
+            errors.append("no working observation" if not n else "check a second working group")
+        if (part["priority"] not in {"1", "2", "3"} or token(part["research_required"]) not in {"product", "observed"}
+                or not all(present(part[k]) for k in ("name", "area", "variant"))):
+            errors.append("invalid inventory row")
+        decision = decisions.get(oid)
+        if decision:
+            inspect_decision(root, oid, part, decision, refs, stage, errors)
+        else:
+            errors.append("no decision")
+        rows.append(dict(object_id=oid, name=part["name"], priority=part["priority"],
+                         status=token(decision["status"]) if decision else "pending", groups=n,
+                         ready=not errors, issues=errors, next_check=decision["next_check"] if decision else "record decision"))
+    rows.sort(key=lambda r: (r["priority"], r["status"] != "revisit", r["object_id"]))
+    holds = [r for r in rows if not r["ready"]]
+    return dict(stage=stage, mode="retrospective" if retrospective else "production",
+                total=len(rows), ready=len(rows)-len(holds), blocked=len(holds),
+                next=holds[0]["object_id"] if holds else None, items=rows)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--root", type=Path, default=Path("research/register"))
+    p.add_argument("--item", help="check one object_id")
+    p.add_argument("--stage", choices=("blockout", "detail"), default="blockout")
+    p.add_argument("--retrospective", action="store_true", help="also count review observations")
+    p.add_argument("--json", action="store_true")
+    outputs = p.add_mutually_exclusive_group()
+    outputs.add_argument("--next", action="store_true", help="show first outstanding row")
+    outputs.add_argument("--all", action="store_true", help="also show ready rows in text output")
+    actions = p.add_mutually_exclusive_group()
+    actions.add_argument("--init", type=Path, metavar="NEW_DIR", help="create new blank tables")
+    actions.add_argument("--seal", action="store_true", help="record inventory hash once")
+    args = p.parse_args()
+    try:
+        if args.init is not None:
+            init(args.init)
+            print(json.dumps({"created": str(args.init)}, ensure_ascii=False))
+            return 0
+        if args.seal:
+            seal(args.root)
+            print(json.dumps({"sealed": str(args.root)}, ensure_ascii=False))
+            return 0
+        result = check(args.root, args.item, args.stage, args.retrospective)
+        if args.next:
+            result["items"] = [r for r in result["items"] if r["object_id"] == result["next"]]
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            print(f"{result['mode']} {args.stage}: {result['ready']}/{result['total']} documented, {result['blocked']} open")
+            for r in result["items"]:
+                if args.item or args.all or not r["ready"]:
+                    print(r["object_id"], r["name"], r["status"], " / ".join(r["issues"]) or "documented", "→", r["next_check"])
+        return 1 if result["blocked"] else 0
+    except (OSError, ValueError, csv.Error, OverflowError) as e:
+        print(json.dumps({"error": str(e)}, ensure_ascii=False), file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

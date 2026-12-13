@@ -6,7 +6,7 @@
 
 <p align="center"><strong>English</strong> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#030"><img src="docs/images/release-notes.png" alt="Release notes for v0.3.0" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT license" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#032"><img src="docs/images/release-notes.svg" alt="Release notes for v0.3.2" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT license" width="80" height="20"></a></p>
 
 ## Project purpose
 
@@ -16,7 +16,7 @@ This project uses Codex and Blender to reconstruct editable geometry and materia
 
 ## Reconstructions
 
-**[Explore the interactive reconstruction demo](https://mistral-yu.github.io/llm-assisted-3d-reconstruction-demo/)** (Japanese). Compare ETH3D Kicker photos with Blender and Three.js renders from 13 viewpoints, explore the room in 3D, or open the [map of all 31 camera positions](https://mistral-yu.github.io/llm-assisted-3d-reconstruction-demo/#view/6502/map).
+**[Explore the interactive reconstruction demo](https://mistral-yu.github.io/llm-assisted-3d-reconstruction-demo/?lang=en)**. Compare ETH3D Kicker photos with Blender and Three.js renders from 13 viewpoints, explore the room in 3D, or open the [map of all 31 camera positions](https://mistral-yu.github.io/llm-assisted-3d-reconstruction-demo/?lang=en#view/6502/map).
 
 **Counter** uses registered [Mip-NeRF 360 photographs](https://jonbarron.info/mipnerf360/) to reconstruct the kitchen from the island and sink to the range, window and dining area. [Results and editable Blender sample](docs/examples/counter/README.md)
 
@@ -33,6 +33,8 @@ This project uses Codex and Blender to reconstruct editable geometry and materia
 | Verify the reconstruction | Compare registered renders and photographs across views and review visible part silhouettes where masks are available. |
 
 ## Research and documentation
+
+Before blocking out a scene, [list the objects and variants](skills/llm-assisted-3d-reconstruction/references/subject-register.md), including small props. Check model numbers, dimensions and photo locations for each item. The optional offline checker flags missing records before blockout and detailing. It cannot confirm a product identity.
 
 The skill guides the agent in finding photographs from other angles, identifying models and variants, and consulting relevant drawings and manuals. During reconstruction, the agent records what it observed, which dimensions or materials it inferred, and how the findings informed the model.
 
@@ -111,6 +113,8 @@ flowchart TD
 Start at the first unfinished step. In chapter 1, point clouds, depth, and 3DGS can supplement the photographs. If chapter 4 reveals a discrepancy, revisit the relevant step in chapters 1–3, then render again and compare.
 
 The agent or reviewer selects evidence, interprets discrepancies, and decides which changes to accept. Camera and comparison tools compute reprojection error, image similarity, silhouette overlap, and boundary or depth differences where the inputs support those measurements.
+
+At milestones, survey the available working views. Conventional image processing and numerical optimization can flag regressions, locate appearance and silhouette discrepancies on visible 3D surfaces, and try a reversible contour fit. These calculations need no trained model. Review the source images and other views before accepting a change.
 
 ### 1. Evidence and cameras
 

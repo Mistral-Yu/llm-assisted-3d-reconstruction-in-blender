@@ -8,10 +8,12 @@ from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
-from audit_evidence import compare_reports, coverage_errors, find_test_overlaps, reference_key, review_stamp
+from audit_evidence import compare_reports, coverage_errors, find_test_overlaps, position_key, reference_key, review_stamp
 from compare_views import average, contour_metrics, grid_scores, grid_size, load_pixels, ssim_map, supported
+from inspection_views import shortlist
 from PIL import Image
 from view_registration import registration
+from world_errors import WorldErrors, load_positions
 
 
 def read_manifest(path, *, include_alignment=False):
@@ -167,7 +169,8 @@ def rank_surfaces(rows):
     }
 
 
-def audit(manifest, overlays=None, *, grid=(4, 3), view_ids=None):
+def audit(manifest, overlays=None, *, grid=(4, 3), view_ids=None, world_cell=None):
+    spatial = WorldErrors(world_cell) if world_cell is not None else None
     parts, views, alignment = read_manifest(manifest, include_alignment=True)
     if view_ids is not None:
         views = [v for v in views if v["id"] in view_ids]
@@ -224,6 +227,8 @@ def audit(manifest, overlays=None, *, grid=(4, 3), view_ids=None):
         if masks:
             row["review_stamp"] = review_stamp(base, parts, view)
         row["reference_key"] = reference_key(base, view, alignment, row["photo_key"], valid)
+        if spatial and view.get("render_positions") and not view.get("render_ids"):
+            raise ValueError(f"{view['id']}: positions require render_ids")
         if not masks and "render_ids" not in view:
             continue
         ids = load_ids(base / view["render_ids"], (height, width), allowed)
@@ -234,10 +239,16 @@ def audit(manifest, overlays=None, *, grid=(4, 3), view_ids=None):
         row["rendered_error_sources"], row["valid_mean_error"] = surface_residuals(
             similarity, ids, valid & frame_support, parts
         )
+        xyz = None
+        if spatial and view.get("render_positions"):
+            xyz = load_positions(base / view["render_positions"], ids, position_key(base, view, alignment, ids.shape))
+            spatial.appearance(row, xyz, ids, photo, render, valid, similarity, valid & frame_support)
         for j, (name, filename) in enumerate(masks.items()):
             reference = load_pixels(base / filename, mask=True, size=(width, height))
             mask_keys[name] = [parts[name]["index"], hashlib.sha256(reference).hexdigest()]
             candidate = ids == parts[name]["index"]
+            if xyz is not None:
+                spatial.contour(row, xyz, parts[name]["index"], name, reference, candidate, valid)
             score = contour_metrics(reference, candidate, valid)
             score.update(average(similarity, supported(reference & valid)))
             area = int((reference & valid).sum())
@@ -262,6 +273,7 @@ def audit(manifest, overlays=None, *, grid=(4, 3), view_ids=None):
     roles = sorted({r["role"] for r in rows})
     ranking = rank_parts(rows)
     return {
+        **({"world_errors": spatial.report(parts)} if spatial else {}),
         "full_frame": summarize_frames(rows),
         "test_photo_overlaps": find_test_overlaps(rows),
         "annotation_coverage": {
@@ -292,16 +304,44 @@ def main():
         "--overlays", type=Path, help="new directory for missing/excess overlays"
     )
     parser.add_argument("--baseline", type=Path, help="previous audit JSON for paired changes")
+    parser.add_argument("--shortlist", type=int, metavar="N",
+                        help="suggest up to N visual checks on a fit/review manifest")
+    parser.add_argument("--world-cell", type=float, metavar="SIZE",
+                        help="localize residuals in cubes of SIZE Blender units using render_positions")
+    parser.add_argument("--contour-trials", type=Path, metavar="DIR",
+                        help="screen verified fit masks and save numerical trials for configured parts")
+    parser.add_argument("--inspected", type=Path, help="JSON list of already inspected working view IDs")
     parser.add_argument("--require-role", action="append", default=[], choices=("fit", "review", "test"),
                         help="require all views of this role to score, repeatable")
     parser.add_argument("--require-view", action="append", default=[], help="require SSIM for this view ID")
     parser.add_argument("--require-part", action="append", default=[], help="require IoU in each required role")
     args = parser.parse_args()
     try:
-        result = audit(args.manifest, args.overlays, grid=args.grid)
+        if args.inspected and args.shortlist is None:
+            raise ValueError("--inspected requires --shortlist")
+        if args.shortlist is not None and args.shortlist < 1:
+            raise ValueError("--shortlist requires a positive limit")
+        if args.shortlist is not None or args.contour_trials:
+            parts, views = read_manifest(args.manifest)
+            if any(v["role"] not in {"fit", "review"} for v in views):
+                raise ValueError("working checks require a fit/review-only manifest")
+            for view in views:
+                if view.get("camera_bundle") and registration(view) == "verified":
+                    bundle = json.loads((args.manifest.parent / view["camera_bundle"]).read_bytes())
+                    role = bundle.get("role", "fit")
+                    if role not in {"fit", "review"} or (view["role"] == "fit" and role != "fit"):
+                        raise ValueError(f"{view['id']}: non-fit camera or reserved bundle in working set")
+        result = audit(args.manifest, args.overlays, grid=args.grid, world_cell=args.world_cell)
         if args.baseline:
             result["comparison"] = compare_reports(json.loads(args.baseline.read_bytes()), result)
+        if args.shortlist is not None:
+            inspected = json.loads(args.inspected.read_bytes()) if args.inspected else None
+            result["shortlist"] = shortlist(result, args.shortlist, inspected)
         result["coverage_errors"] = coverage_errors(result, args.require_role, args.require_view, args.require_part)
+        if args.contour_trials and not result["coverage_errors"]:
+            sys.path.insert(0, str(Path(__file__).resolve().parent / "contours"))
+            from audit_trials import trials
+            result["contour_trials"] = trials(args.manifest, parts, views, result, args.contour_trials)
     except (KeyError, TypeError, ValueError, OSError) as exc:
         parser.exit(2, f"audit_parts: {exc}\n")
     print(json.dumps(result, indent=2, allow_nan=False))

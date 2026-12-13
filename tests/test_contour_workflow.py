@@ -173,5 +173,87 @@ class ContourTest(unittest.TestCase):
             self.assertEqual(json.loads((dest/"proxy/report.json").read_bytes())["status"], "hold")
 
 
+class AuditTrialsTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        pts, tri = shape()
+        source = pts * [1.22, .8, 1.1]
+        np.savez(self.root / "mesh.npz", vertices=source, triangles=tri, cameras="{}", object_names=["part"])
+        self.parts = {"body": dict(index=1, objects=["part"], contour_trial=dict(mesh="mesh.npz", size=96))}
+        self.rows = []
+        for i, angle in enumerate(WIDE):
+            key = str(i)
+            cam = camera(*angle)
+            cam["exclude"] = f"{i}-exclude.png"
+            (self.root / f"{i}.json").write_text(json.dumps(cam))
+            for suffix, verts in [("mask", pts), ("ids", source)]:
+                mask = raster_coverage(project(verts, projection(cam)), tri, (100, 100))
+                Image.fromarray(mask.astype("uint8") * (255 if suffix == "mask" else 1)).save(
+                    self.root / f"{i}-{suffix}.png")
+            Image.new("L", (100, 100)).save(self.root / f"{i}-exclude.png")
+            self.rows.append(dict(id=key, role="fit", registration="verified", group=key,
+                                  camera_bundle=f"{i}.json", masks={"body":f"{i}-mask.png"},
+                                  photo=f"{i}-mask.png", render=f"{i}-mask.png", render_ids=f"{i}-ids.png",
+                                  part_visibility={"body":"clear"}))
+
+    def run_audit(self, rows, error=None):
+        manifest = self.root / "audit.json"
+        manifest.write_text(json.dumps(dict(parts=self.parts, views=rows)))
+        run = subprocess.run([sys.executable, str(SKILL_SCRIPTS / "audit_parts.py"), "audit.json",
+                              "--contour-trials", "trials"], cwd=self.root, capture_output=True, text=True)
+        if error:
+            self.assertEqual(run.returncode, 2)
+            self.assertIn(error, run.stderr)
+            return
+        self.assertEqual(run.returncode, 0, run.stderr)
+        return json.loads(run.stdout)["contour_trials"]["body"]
+
+    def test_auto_trial_and_reuse(self):
+        first = self.run_audit(self.rows)
+        self.assertFalse(first["reused"])
+        self.assertEqual(first["status"], "supported")
+        candidate = json.loads((self.root / "trials" / first["report"]).read_bytes())
+        self.assertGreater(candidate["validation"]["mean_gain"], 0)
+        self.assertEqual(candidate["model"], "contour-rbf-v1")
+        self.rows[0]["photo"] = "0-exclude.png"
+        self.assertTrue(self.run_audit(self.rows)["reused"])
+        Image.new("L", (100, 100), 255).save(self.root / "0-exclude.png")
+        second = self.run_audit(self.rows)
+        self.assertNotEqual(first["report"], second["report"])
+        self.assertFalse(second["reused"])
+
+    def test_trial_requires_distinct_verified_views(self):
+        self.assertEqual(self.run_audit(self.rows[:2])["status"], "insufficient_views")
+        self.assertEqual(self.run_audit([dict(v, group="same") for v in self.rows])["status"],
+                         "insufficient_views")
+        self.assertEqual(self.run_audit([dict(v, camera_bundle="0.json") for v in self.rows])["status"],
+                         "insufficient_directions")
+        for extra in (dict(role="review"), dict(registration="visual_only"),
+                      dict(part_visibility={"body":"occluded"})):
+            trial = self.run_audit(self.rows[:2] + [dict(v, **extra) for v in self.rows[2:]])
+            self.assertEqual(trial["eligible_views"], ["0", "1"])
+        self.run_audit([dict(self.rows[0], role="test", photo="absent")], "fit/review-only")
+        self.assertFalse((self.root / "trials").exists())
+
+    def test_trial_rejects_held_bundle_and_ignores_isolated_change(self):
+        p = self.root / "0.json"
+        p.write_text(json.dumps(dict(camera(), role="review")))
+        self.run_audit([dict(self.rows[0], photo="absent")], "non-fit camera")
+        p.write_text(json.dumps(camera()))
+        pts, tri = shape()
+        np.savez(self.root / "mesh.npz", vertices=pts, triangles=tri, cameras="{}", object_names=["part"])
+        mask = Image.open(self.root / "0-mask.png")
+        with mask:
+            Image.fromarray(np.roll(np.array(mask), 8, axis=1)).save(self.root / "offset.png")
+        self.rows[0]["masks"]["body"] = "offset.png"
+        for i in range(1, len(self.rows)):
+            with Image.open(self.root / f"{i}-mask.png") as im:
+                im.point(lambda x: int(x > 0)).save(self.root / f"{i}-ids.png")
+        self.assertEqual(self.run_audit(self.rows)["status"], "no_repeated_offset")
+        self.assertFalse((self.root / "trials").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

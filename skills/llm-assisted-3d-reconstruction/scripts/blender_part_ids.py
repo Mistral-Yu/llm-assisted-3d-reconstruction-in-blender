@@ -3,6 +3,7 @@ Run in a fresh Blender background process. The source .blend is never saved.
 """
 
 import argparse
+import hashlib
 import json
 import struct
 import sys
@@ -20,13 +21,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 previous_bytecode_setting = sys.dont_write_bytecode
 sys.dont_write_bytecode = True
 try:
+    from audit_evidence import position_key
     from blender_camera import apply_camera, apply_clip
     from view_registration import registration
 finally:
     sys.dont_write_bytecode = previous_bytecode_setting
 
 
-def export_channel(exr, dest, layer, allowed, expected_size):
+def export_channel(exr, dest, layer, allowed, expected_size, positions=None, binding=None):
     source = oiio.ImageInput.open(str(exr))
     if not source:
         raise ValueError(f"cannot open {exr}")
@@ -55,12 +57,35 @@ def export_channel(exr, dest, layer, allowed, expected_size):
         if block is None:
             raise ValueError(source.geterror())
         values = np.array(block, copy=True).reshape(spec.height, spec.width)
+        if positions:
+            subimage = 0
+            while source.seek_subimage(subimage, 0):
+                spec = source.spec()
+                channels = list(spec.channelnames)
+                if f"{layer}.Position.X" in channels:
+                    break
+                subimage += 1
+            else:
+                raise ValueError("Position pass missing")
+            start = channels.index(f"{layer}.Position.X")
+            if channels[start:start+3] != [f"{layer}.Position.{a}" for a in "XYZ"]:
+                raise ValueError("Expected XYZ position channels")
+            xyz = source.read_image(subimage, 0, start, start + 3, oiio.FLOAT)
+            if xyz is None:
+                raise ValueError(source.geterror())
     finally:
         source.close()
     ids = values.astype(np.uint16)
     if not np.array_equal(ids, values) or not set(np.unique(ids)).issubset(allowed):
         raise ValueError("unexpected, fractional or invalid object indices")
     dest.parent.mkdir(parents=True, exist_ok=True)
+
+    if positions:
+        positions.parent.mkdir(parents=True, exist_ok=True)
+        with positions.open("xb") as output:
+            np.savez_compressed(output, xyz=xyz[ids > 0],
+                                view_key=position_key(*binding, ids.shape),
+                                ids_sha256=hashlib.sha256(ids.astype("<u2")).hexdigest())
 
     # Store exact integer labels as network-order grayscale16, with PNG row filter zero.
     def chunk(tag, contents):
@@ -149,6 +174,11 @@ def run(path, view_layer):
         dest = (base / view["render_ids"]).resolve()
         if dest.suffix.lower() != ".png" or dest.exists() or dest in seen:
             raise ValueError(f"{dest}: expected a new distinct PNG path")
+        if view.get("render_positions"):
+            pos = (base / view["render_positions"]).resolve()
+            if pos.suffix.lower() != ".npz" or pos.exists() or pos in seen:
+                raise ValueError(f"{pos}: expected a new distinct NPZ path")
+            seen.add(pos)
         frame = view.get("frame", scene.frame_current)
         subframe = view.get("subframe", scene.frame_subframe if "frame" not in view else 0.0)
         if type(frame) is not int or not 0 <= subframe < 1:
@@ -189,9 +219,11 @@ def run(path, view_layer):
             if "clip" in view:
                 old_clip = camera.data.clip_start, camera.data.clip_end
                 apply_clip(camera, *view["clip"])
+            positions = base / view["render_positions"] if view.get("render_positions") else None
+            layer.use_pass_position = bool(positions)
             scene.render.filepath = str(exr)
             bpy.ops.render.render(write_still=True, layer=layer.name)
-            export_channel(exr, dest, layer.name, allowed, size)
+            export_channel(exr, dest, layer.name, allowed, size, positions, (base, view, data.get("alignment")))
             if bundle is not None:
                 camera_data = camera.data
                 bpy.data.objects.remove(camera, do_unlink=True)

@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <strong>日本語</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#030"><img src="docs/images/release-notes.png" alt="v0.3.0のリリースノート" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#032"><img src="docs/images/release-notes.svg" alt="v0.3.2のリリースノート" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
 
 ## プロジェクトの目的
 
@@ -16,7 +16,7 @@
 
 ## 制作事例
 
-**[3D再構築のデモを見る](https://mistral-yu.github.io/llm-assisted-3d-reconstruction-demo/)**　ETH3D「Kicker」の写真と、Blender・Three.jsの描画を13の視点で比較できます。[撮影マップ](https://mistral-yu.github.io/llm-assisted-3d-reconstruction-demo/#view/6502/map)では全31地点の位置と向きを確認し、その場所から室内を見回せます。
+**[3D再構築のデモを見る](https://mistral-yu.github.io/llm-assisted-3d-reconstruction-demo/?lang=ja)**　ETH3D「Kicker」の写真と、Blender・Three.jsの描画を13の視点で比較できます。[撮影マップ](https://mistral-yu.github.io/llm-assisted-3d-reconstruction-demo/?lang=ja#view/6502/map)では全31地点の位置と向きを確認し、その場所から室内を見回せます。
 
 **Counter** は、[Mip-NeRF 360の登録写真](https://jonbarron.info/mipnerf360/)から、島・シンク・コンロ・出窓・ダイニングまでキッチン全体を再構築した事例です。 [制作結果と編集用Blenderサンプル](docs/examples/counter/README.md)
 
@@ -33,6 +33,8 @@
 | 写真と照合 | 登録写真とレンダーを複数視点で照合します。マスクがあれば部品の輪郭も確認できます。 |
 
 ## 被写体の調査と記録
+
+仮組みの前に、小物や仕様違いも含めて[物品を一覧にします](skills/llm-assisted-3d-reconstruction/references/subject-register.md)。一つずつ型番候補、寸法の根拠、写真上の位置を調べます。仮組みと詳細造形の前に、付属のツールで記録の抜けを確認できます。製品の特定には写真と資料の照合が必要です。
 
 スキルを使うと、エージェントは別角度の写真を探し、型番や仕様違いを調べ、関連する図面や説明書を確認します。制作中は、観察できたこと、寸法や材質の推定、その結果をモデルにどう反映したかを記録します。
 
@@ -110,6 +112,8 @@ flowchart TD
 未完了の工程から始めます。点群・深度・3DGSは、必要に応じて1章で参照します。4章で差が見つかったら、原因に応じて1〜3章の該当工程を修正し、再レンダーして照合します。
 
 エージェントやレビュー担当者は、使う資料と検品の視点を選び、差の原因と修正の採否を判断します。条件が揃えば、ツールで再投影誤差、画像の類似度、輪郭の重なり、境界や深度の差を計測できます。
+
+工程の節目には、制作に使える視点を広く検品します。従来の画像処理と数値計算で、前回から悪化した視点を選び、見た目や輪郭のずれを3D上で探し、輪郭の補正を試せます。この計算に学習済みモデルは必要ありません。採用前に元写真と別の角度で結果を確かめます。
 
 ### 1. 資料とカメラをそろえる
 

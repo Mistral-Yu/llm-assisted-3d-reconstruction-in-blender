@@ -36,8 +36,8 @@ def mask_view(base, row, part, cameras, frame, vertices, size, max_size=None):
         if bundle.get("registration") == "visual_only":
             raise UnusableView("Camera was marked visual-only")
         if (row.get("role") == "fit" and
-                bundle.get("role") in ("test", "held", "held-out", "check", "validation")):
-            raise ValueError(f"{path}: a held-out camera is marked for fitting")
+                bundle.get("role", "fit") != "fit"):
+            raise ValueError(f"{path}: a non-fit camera is marked for fitting")
         if (bundle.get("schema") != 1 or bundle["size"] != [width, height]
                 or (any(bundle.get("lens_terms", {}).values()) and not bundle.get("rectified"))):
             raise ValueError(f"{path}: expected a matching rectified pinhole bundle")
@@ -96,7 +96,7 @@ def mask_view(base, row, part, cameras, frame, vertices, size, max_size=None):
 
 
 def masks(manifest, part, mesh_names, cameras, vertices, size, role="fit", skipped=None,
-          max_size=None, cuts=None, explicit=False):
+          max_size=None, cuts=None, explicit=False, view_ids=None):
     from audit_parts import read_manifest
     from estimate_part_placements import working_frame
     from view_registration import registration
@@ -108,6 +108,8 @@ def masks(manifest, part, mesh_names, cameras, vertices, size, role="fit", skipp
         raise ValueError("Choose a crop resolution between 32 and 2048")
     frame = working_frame(manifest.parent, alignment)
     for row in views:
+        if view_ids is not None and row["id"] not in view_ids:
+            continue
         if row.get("role") != role or part not in row.get("masks", {}):
             continue
         if explicit and row.get("registration") != "verified":
@@ -142,7 +144,7 @@ def measure(vertices, triangles, views):
     return result
 
 
-def fit(args):
+def prepare(args, view_ids=None):
     with np.load(args.mesh, allow_pickle=False) as mesh:
         vertices, triangles = mesh["vertices"], mesh["triangles"]
         cameras = json.loads(mesh["cameras"].item())
@@ -154,9 +156,14 @@ def fit(args):
         vertices, triangles, cuts = local_mesh(vertices, triangles, args.region, args.feather)
     skipped = {}
     pairs = list(masks(args.manifest, args.part, names, cameras, vertices, args.size, skipped=skipped,
-                       max_size=512, cuts=cuts, explicit=True))
+                       max_size=512, cuts=cuts, explicit=True, view_ids=view_ids))
     views, small = usable_views(view for view, _, _ in pairs)
     skipped.update(small)
+    return vertices, triangles, names, views, pairs, skipped
+
+
+def fit(args, prepared=None):
+    vertices, triangles, names, views, pairs, skipped = prepared or prepare(args)
     if len(views) < 2:
         return dict(validation={"status": "insufficient_views"}, skipped=skipped,
                     usable=[v.name for v in views], reason="Keep depth provisional; use image or plane checks")

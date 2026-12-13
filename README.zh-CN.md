@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <strong>简体中文</strong></p>
 
-<p align="center"><a href="CHANGELOG.md#030"><img src="docs/images/release-notes.png" alt="v0.3.0 发行说明" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#032"><img src="docs/images/release-notes.svg" alt="v0.3.2 发行说明" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
 
 ## 项目目的
 
@@ -16,7 +16,7 @@
 
 ## 重建案例
 
-**[打开交互式三维重建演示](https://mistral-yu.github.io/llm-assisted-3d-reconstruction-demo/)**（日文）。从 13 个视角对比 ETH3D Kicker 原始照片与 Blender、Three.js 的渲染结果。在[拍摄位置图](https://mistral-yu.github.io/llm-assisted-3d-reconstruction-demo/#view/6502/map)上查看全部 31 个机位和朝向，并从任意机位进入房间自由浏览。
+**[打开交互式三维重建演示](https://mistral-yu.github.io/llm-assisted-3d-reconstruction-demo/?lang=zh-CN)**。从 13 个视角对比 ETH3D Kicker 原始照片与 Blender、Three.js 的渲染结果。在[拍摄位置图](https://mistral-yu.github.io/llm-assisted-3d-reconstruction-demo/?lang=zh-CN#view/6502/map)上查看全部 31 个机位和朝向，并从任意机位进入房间自由浏览。
 
 **Counter** 使用 [Mip-NeRF 360 的配准照片](https://jonbarron.info/mipnerf360/) 重建厨房全景，覆盖岛台、水槽、灶具、凸窗和用餐区。 [重建结果与可编辑的 Blender 样例](docs/examples/counter/README.md)
 
@@ -33,6 +33,8 @@
 | 与原照片核对 | 从多个配准视角核对照片和渲染图。有蒙版时，也可检查部件轮廓。 |
 
 ## 对象调研与记录
+
+在搭建粗模前，[列出物品和不同款式](skills/llm-assisted-3d-reconstruction/references/subject-register.md)，包括小物件。逐项核查候选型号、尺寸依据及照片中的位置。可在粗模和细化前用离线工具检查记录缺漏。产品身份仍需根据照片和资料核实。
 
 使用该技能时，智能体会查找其他角度的照片，辨认型号及其版本，并查阅相关图纸和说明书。在重建过程中，它会分别记录观察结果、对尺寸或材质的推断，以及这些发现如何影响模型。
 
@@ -107,6 +109,8 @@ flowchart TD
 从尚未完成的步骤开始。第 1 节可使用点云、深度或 3DGS 补充照片资料。第 4 节发现差异时，请回到第 1–3 节中相关的步骤修正，然后重新渲染并比对。
 
 智能体或审阅者选择参考资料与检查视角，判断差异的原因并决定是否采纳修改。输入条件充分时，可用工具计算重投影误差、图像相似度、轮廓重合度、边界和深度差异。
+
+在关键阶段，尽量检查所有可用于制作的视角。传统图像处理和数值优化可以筛选出表现退步的视角，在可见的三维表面上定位外观和轮廓偏差，并尝试可撤销的轮廓拟合。这些计算无需预训练模型。采纳修改前，请结合原始照片和其他视角核实结果。
 
 ### 1. 整理资料并校验相机
 
