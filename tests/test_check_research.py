@@ -2,6 +2,7 @@
 import unittest
 import csv
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -154,3 +155,20 @@ class RegisterTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             cases = run(Path(d))
             self.assertGreater(len(cases), 20)
+
+    def test_legacy_windows_pipe(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "試験"
+            def invoke(*args):
+                return subprocess.run(
+                    [sys.executable, "-B", str(CHECK), "--root", str(root), *args],
+                    env={**os.environ, "PYTHONIOENCODING": "cp1252"},
+                    capture_output=True, check=True, encoding="cp1252",
+                ).stdout
+            self.assertEqual(json.loads(invoke("--init", str(root)))["created"], str(root))
+            for name, rows in seed().items():
+                write(root, name, rows)
+            invoke("--seal")
+            result = json.loads(invoke("--json", "--item", "box-a"))
+            self.assertEqual(result["items"][0]["name"], "青い箱")
+            self.assertIn("box-a", invoke("--all"))

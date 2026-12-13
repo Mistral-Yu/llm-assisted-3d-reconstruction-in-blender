@@ -286,17 +286,17 @@ def main():
     try:
         if args.init is not None:
             init(args.init)
-            print(json.dumps({"created": str(args.init)}, ensure_ascii=False))
+            print(json.dumps({"created": str(args.init)}))
             return 0
         if args.seal:
             seal(args.root)
-            print(json.dumps({"sealed": str(args.root)}, ensure_ascii=False))
+            print(json.dumps({"sealed": str(args.root)}))
             return 0
         result = check(args.root, args.item, args.stage, args.retrospective)
         if args.next:
             result["items"] = [r for r in result["items"] if r["object_id"] == result["next"]]
         if args.json:
-            print(json.dumps(result, ensure_ascii=False, indent=2))
+            print(json.dumps(result, indent=2))
         else:
             print(f"{result['mode']} {args.stage}: {result['ready']}/{result['total']} documented, {result['blocked']} open")
             for r in result["items"]:
@@ -304,9 +304,13 @@ def main():
                     print(r["object_id"], r["name"], r["status"], " / ".join(r["issues"]) or "documented", "→", r["next_check"])
         return 1 if result["blocked"] else 0
     except (OSError, ValueError, csv.Error, OverflowError) as e:
-        print(json.dumps({"error": str(e)}, ensure_ascii=False), file=sys.stderr)
+        print(json.dumps({"error": str(e)}), file=sys.stderr)
         return 2
 
 
 if __name__ == "__main__":
+    # A redirected Windows console may lack glyphs for names and the arrow.
+    # JSON uses the default ASCII escapes for lossless decoding across pipes.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
     sys.exit(main())
