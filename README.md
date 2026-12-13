@@ -36,6 +36,11 @@ This project uses Codex and Blender to reconstruct editable geometry and materia
 | Build an editable archive | Model the main shapes first, then refine UVs and materials. Check the saved Blender scene for editability and verify that it can render without the reference geometry. |
 | Verify the reconstruction | Compare registered renders and photographs across views and review visible part silhouettes where masks are available. |
 
+> [!NOTE]
+> This skill focuses on reconstructing 3D scenes and objects from reference material and verifying the results. Its Blender modeling guidance is general-purpose.
+>
+> We recommend pairing it with a custom skill or production guidelines that specify modeling techniques, topology, and texture requirements for your intended use and target platform.
+
 ## Research and documentation
 
 Before blocking out a scene, [list the objects and variants](skills/llm-assisted-3d-reconstruction/references/subject-register.md), including small props. Check model numbers, dimensions and photo locations for each item. The optional offline checker flags missing records before blockout and detailing. It cannot confirm a product identity. List larger objects first, followed by their parts. Stable IDs connect the numbered entries to photographs even when their order changes.
