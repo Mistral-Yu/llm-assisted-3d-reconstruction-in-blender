@@ -18,6 +18,10 @@
 
 **[3D再構築のデモを見る](https://mistral-yu.github.io/llm-assisted-3d-reconstruction-demo/?lang=ja)**　ETH3D「Kicker」の写真と、Blender・Three.jsの描画を13の視点で比較できます。[撮影マップ](https://mistral-yu.github.io/llm-assisted-3d-reconstruction-demo/?lang=ja#view/6502/map)では全31地点の位置と向きを確認し、その場所から室内を見回せます。
 
+[![左にETH3Dの写真 DSC_6502、右にBlender Cyclesのレンダーを並べた比較画面を開く](docs/images/kicker-demo-ja.jpg)](https://mistral-yu.github.io/llm-assisted-3d-reconstruction-demo/?lang=ja#view/6502/compare/photo,cg)
+
+<sub>[スクリーンショットの出典](NOTICE.md#eth3d-kicker) · [ETH3D Kicker](https://www.eth3d.net/datasets) · [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)</sub>
+
 **Counter** は、[Mip-NeRF 360の登録写真](https://jonbarron.info/mipnerf360/)から、島・シンク・コンロ・出窓・ダイニングまでキッチン全体を再構築した事例です。 [制作結果と編集用Blenderサンプル](docs/examples/counter/README.md)
 
 [![Counterのキッチンを異なる4方向から比較。左が元写真、右が最終Blenderレンダー](docs/examples/counter/counter-photo-final.jpg)](docs/examples/counter/counter-photo-final.jpg)

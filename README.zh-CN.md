@@ -18,6 +18,10 @@
 
 **[打开交互式三维重建演示](https://mistral-yu.github.io/llm-assisted-3d-reconstruction-demo/?lang=zh-CN)**。从 13 个视角对比 ETH3D Kicker 原始照片与 Blender、Three.js 的渲染结果。在[拍摄位置图](https://mistral-yu.github.io/llm-assisted-3d-reconstruction-demo/?lang=zh-CN#view/6502/map)上查看全部 31 个机位和朝向，并从任意机位进入房间自由浏览。
 
+[![打开对比视图，左侧为 ETH3D 照片 DSC_6502，右侧为 Blender Cycles 渲染图](docs/images/kicker-demo-zh-CN.jpg)](https://mistral-yu.github.io/llm-assisted-3d-reconstruction-demo/?lang=zh-CN#view/6502/compare/photo,cg)
+
+<sub>[截图来源](NOTICE.md#eth3d-kicker) · [ETH3D Kicker](https://www.eth3d.net/datasets) · [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)</sub>
+
 **Counter** 使用 [Mip-NeRF 360 的配准照片](https://jonbarron.info/mipnerf360/) 重建厨房全景，覆盖岛台、水槽、灶具、凸窗和用餐区。 [重建结果与可编辑的 Blender 样例](docs/examples/counter/README.md)
 
 [![从四个方向对比 Counter 厨房，左侧是原始照片，右侧是最终 Blender 渲染](docs/examples/counter/counter-photo-final.jpg)](docs/examples/counter/counter-photo-final.jpg)
