@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <strong>简体中文</strong></p>
 
-<p align="center"><a href="CHANGELOG.md#035"><img src="docs/images/release-notes.svg" alt="v0.3.5 发行说明" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#036"><img src="docs/images/release-notes.svg" alt="v0.3.6 发行说明" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
 
 ## 项目目的
 
@@ -105,8 +105,9 @@ flowchart TD
 
     chapter1 --> calibrated["使用已验证的相机视角"]
     chapter1 --> photos["SfM 不适用时<br/>从照片判断比例和接触关系"]
-    calibrated --> chapter2
-    photos --> chapter2
+    calibrated --> coverage["补足遗漏区域与交界处<br/>确认目标在照片中可见"]
+    photos --> coverage
+    coverage --> chapter2
     chapter2 --> chapter3
     chapter3 --> chapter4
     chapter4 -->|保留已验证的最佳版本| chapter5
@@ -159,12 +160,20 @@ flowchart TD
     visual -->|难以配准| approximate
     manual -->|通过核验| verified
     manual -->|仍不确定| approximate
-    verified --> nextStep
-    approximate --> nextStep
+    verified --> tracks["有匹配点时检查<br/>空间覆盖和视差"]
+    approximate --> catalog["按可见物体和拍摄方向归类"]
+    tracks --> choose["从工作照片中选出全景<br/>和能补足局部的视角"]
+    catalog --> choose
+    choose --> visible{"目标部位是否入镜<br/>且未被遮挡？"}
+    visible -->|可见| nextStep
+    visible -->|另选角度| choose
+    visible -->|没有合适的角度| provisional["资料不足时标为暂定"] --> nextStep
 
     classDef chapter stroke-width:2px
     class chapter1 chapter
 ```
+
+[选择工作视角并检查覆盖范围](skills/llm-assisted-3d-reconstruction/references/view-coverage.md) · 可用匹配点查找覆盖缺口，点稀疏或未配准的区域仍需查看照片。先用少量互补的全景照片确定整体布局，再沿共同地标逐步扩展。覆盖率统计已观测的网格单元。双视角覆盖率只统计两个视角以足够视差观测到同一特征点的单元。两者都不代表模型完成度。
 
 - 照片很少且缺乏重叠或视差时，可[在没有可靠位姿的情况下继续建模](skills/llm-assisted-3d-reconstruction/references/camera-registration.md#work-from-photographs-without-reliable-poses)。根据比例和接触关系推断形状。若 SfM 仅部分成功，按区域选用可靠视角。
 - 先[确定要还原的内容](skills/llm-assisted-3d-reconstruction/references/evidence-and-cameras.md#decide-what-to-reconstruct)。静态记录一般省略经过的行人或车辆。主体的可动部件按照片中有依据的状态还原。
@@ -200,7 +209,7 @@ flowchart TD
     scan -->|覆盖或质量不足| model
     reduce --> fit
     model --> fit
-    fit --> inspect
+    fit --> seam["用跨区照片核对相邻区域的衔接"] --> inspect
     inspect --> ready
     ready -->|形状与证据不符| alignment
     alignment -->|配准需要修正| review_camera
@@ -246,12 +255,12 @@ flowchart TD
     mapping --> materials
     materials --> texture
     texture --> light
-    light --> relight
+    light --> spread["大范围调整后<br/>从其他工作视角复核"] --> relight
     relight -->|响应通过验证| finish
     relight -->|外观需要修正| edit
-    edit --> relight
+    edit --> spread
     relight -->|试验发现形状问题| shape
-    shape --> relight
+    shape --> spread
 
     classDef chapter stroke-width:2px
     class chapter3 chapter
@@ -287,8 +296,10 @@ flowchart TD
     baseline --> compare
     compare -->|相机已验证| measured["必要时遮罩动态区域<br/>测量稳定区域"]
     compare -->|相机未验证| visual["并排目视核对可见特征"]
-    measured --> decision
-    visual --> decision
+    measured --> metrics["测量 SSIM 和感知色差<br/>有掩码时检查 IoU 与轮廓"]
+    metrics --> coverage["检查偏差大的位置<br/>及尚未核查的物体和区域"]
+    visual --> coverage
+    coverage --> decision
     decision -->|达到标准| record
     decision -->|达到工作或证据上限| gaps
     gaps --> record
@@ -345,7 +356,7 @@ flowchart TD
     check -->|局部仍不一致| fallback["恢复自制材质基线"]
     fallback --> freeze
     freeze --> verify
-    verify --> evidence
+    verify --> limits["记录未检查的区域、<br/>缺失部件与资料局限"] --> evidence
     evidence -->|有依据修正| rework
     rework --> detail
     evidence -->|达到标准或已记录局限| package

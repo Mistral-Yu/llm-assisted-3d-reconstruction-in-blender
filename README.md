@@ -6,7 +6,7 @@
 
 <p align="center"><strong>English</strong> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#035"><img src="docs/images/release-notes.svg" alt="Release notes for v0.3.5" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT license" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#036"><img src="docs/images/release-notes.svg" alt="Release notes for v0.3.6" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT license" width="80" height="20"></a></p>
 
 ## Project purpose
 
@@ -109,8 +109,9 @@ flowchart TD
 
     chapter1 --> calibrated["Verified camera views"]
     chapter1 --> photos["Photos without reliable poses<br/>Use visual proportions and contacts"]
-    calibrated --> chapter2
-    photos --> chapter2
+    calibrated --> coverage["Choose views for gaps and joins<br/>Check that the feature is visible"]
+    photos --> coverage
+    coverage --> chapter2
     chapter2 --> chapter3
     chapter3 --> chapter4
     chapter4 -->|Keep the best verified version| chapter5
@@ -163,12 +164,20 @@ flowchart TD
     visual -->|No reliable fit| approximate
     manual -->|Verified| verified
     manual -->|Uncertain| approximate
-    verified --> nextStep
-    approximate --> nextStep
+    verified --> tracks["Where tracks exist, check<br/>spatial coverage and parallax"]
+    approximate --> catalog["List visible subjects<br/>and viewing directions"]
+    tracks --> choose["Select overviews and local views<br/>from the working photos"]
+    catalog --> choose
+    choose --> visible{"Is the target feature in frame<br/>and unobstructed?"}
+    visible -->|Visible| nextStep
+    visible -->|Try another angle| choose
+    visible -->|No useful alternative| provisional["Record uncertainty if no view suffices"] --> nextStep
 
     classDef chapter stroke-width:2px
     class chapter1 chapter
 ```
+
+[Plan working views and check coverage](skills/llm-assisted-3d-reconstruction/references/view-coverage.md) · Use matched features to locate gaps when available. Check sparse or unregistered areas against the photos. Start with complementary overviews and extend one layout through shared landmarks. Coverage counts observed cells. Paired coverage requires two views of the same feature with useful parallax. Neither measures model completeness.
 
 - If the available photographs have little overlap or parallax, [continue without a camera solution](skills/llm-assisted-3d-reconstruction/references/camera-registration.md#work-from-photographs-without-reliable-poses). Use relative proportions and visible contacts. With partial registration, check each region separately and keep the useful views.
 - [Choose what belongs in the reconstruction](skills/llm-assisted-3d-reconstruction/references/evidence-and-cameras.md#decide-what-to-reconstruct). For a static record, usually omit passing people and traffic. Retain moving parts of the subject in a documented state.
@@ -204,7 +213,7 @@ flowchart TD
     scan -->|Coverage or quality insufficient| model
     reduce --> fit
     model --> fit
-    fit --> inspect
+    fit --> seam["Check the same feature across<br/>a shared boundary where visible"] --> inspect
     inspect --> ready
     ready -->|Evidence shows a mismatch| alignment
     alignment -->|Registration needs correction| review_camera
@@ -250,12 +259,12 @@ flowchart TD
     mapping --> materials
     materials --> texture
     texture --> light
-    light --> relight
+    light --> spread["After broad edits, compare<br/>other working views"] --> relight
     relight -->|Response verified| finish
     relight -->|Appearance needs correction| edit
-    edit --> relight
+    edit --> spread
     relight -->|Test reveals a shape problem| shape
-    shape --> relight
+    shape --> spread
 
     classDef chapter stroke-width:2px
     class chapter3 chapter
@@ -291,8 +300,10 @@ flowchart TD
     baseline --> compare
     compare -->|Verified poses| measured["Check any motion masks<br/>Measure stable regions"]
     compare -->|Unverified poses| visual["Compare visible features side by side"]
-    measured --> decision
-    visual --> decision
+    measured --> metrics["SSIM and perceptual color difference<br/>IoU and contours with masks"]
+    metrics --> coverage["Inspect discrepancies and gaps<br/>in subjects and regions"]
+    visual --> coverage
+    coverage --> decision
     decision -->|Criteria met| record
     decision -->|Work or evidence limit reached| gaps
     gaps --> record
@@ -349,7 +360,7 @@ flowchart TD
     check -->|Patch fails| fallback["Restore the authored baseline"]
     fallback --> freeze
     freeze --> verify
-    verify --> evidence
+    verify --> limits["Record unchecked areas,<br/>missing parts and limits"] --> evidence
     evidence -->|Revision warranted| rework
     rework --> detail
     evidence -->|Criteria met or limits recorded| package

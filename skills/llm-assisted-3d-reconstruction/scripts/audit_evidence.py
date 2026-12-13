@@ -74,6 +74,29 @@ def difference(before, after):
     return None if before is None or after is None else after - before
 
 
+def _part_changes(rows):
+    """Keep improvements and regressions separate, including within one part."""
+    result = {}
+    directions = {"iou_delta": 1, "ssim_delta": 1, "boundary_p95_px_delta": -1,
+                  "delta_e_ok_change": -1}
+    for row in rows:
+        for name, metrics in row["parts"].items():
+            part = result.setdefault(name, {})
+            for metric, sign in directions.items():
+                change = metrics.get(metric)
+                entry = part.setdefault(metric, dict(improved=[], regressed=[], unchanged=[], unpaired=[]))
+                if change is None:
+                    key = "unpaired"
+                elif change == 0:
+                    key = "unchanged"
+                else:
+                    key = "improved" if change * sign > 0 else "regressed"
+                entry[key].append(row["id"])
+    for part in result.values():
+        part["mixed"] = all(any(part[m][key] for m in directions) for key in ("improved", "regressed"))
+    return result
+
+
 def compare_reports(before, after):
     """Candidate minus baseline. Never impute an unavailable measurement."""
     previous = {r["id"]: r for r in before["views"]}
@@ -111,8 +134,13 @@ def compare_reports(before, after):
             "worst_color_cell": max(color_changes, key=lambda c: c["delta_e_ok_change"], default=None),
             "worst_cell": min(cells, key=lambda c: c["ssim_delta"], default=None),
             "parts": {
-                name: {metric + "_delta": difference(old["parts"][name][metric], part[metric])
-                       for metric in ("iou", "boundary_p95_px", "ssim")}
+                name: {
+                    **{metric + "_delta": difference(old["parts"][name][metric], part[metric])
+                       for metric in ("iou", "boundary_p95_px", "ssim")},
+                    "delta_e_ok_change": difference(
+                        old["parts"][name].get("color", {}).get("delta_e_ok"),
+                        part.get("color", {}).get("delta_e_ok")),
+                }
                 for name, part in row["parts"].items()
             },
         })
@@ -122,6 +150,7 @@ def compare_reports(before, after):
         deltas = [r["ssim_delta"] for r in group if r["ssim_delta"] is not None]
         colors = [r["delta_e_ok_change"] for r in group if r["delta_e_ok_change"] is not None]
         summaries[role] = {
+            "part_changes": _part_changes(group),
             "color_paired": len(colors),
             "mean_delta_e_ok_change": sum(colors) / len(colors) if colors else None,
             "paired": len(deltas), "unpaired": after["by_role"][role]["views"] - len(deltas),

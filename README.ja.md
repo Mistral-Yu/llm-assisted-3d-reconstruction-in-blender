@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <strong>日本語</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#035"><img src="docs/images/release-notes.svg" alt="v0.3.5のリリースノート" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#036"><img src="docs/images/release-notes.svg" alt="v0.3.6のリリースノート" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
 
 ## プロジェクトの目的
 
@@ -108,8 +108,9 @@ flowchart TD
 
     chapter1 --> calibrated["検証できたカメラを使う"]
     chapter1 --> photos["SfMが使えない写真は<br/>比率や接地を目視で確認"]
-    calibrated --> chapter2
-    photos --> chapter2
+    calibrated --> coverage["未確認の場所を補う視点を選び<br/>対象が写っているか確かめる"]
+    photos --> coverage
+    coverage --> chapter2
     chapter2 --> chapter3
     chapter3 --> chapter4
     chapter4 -->|確認済みの最良版へ| chapter5
@@ -162,12 +163,20 @@ flowchart TD
     visual -->|位置合わせが困難| approximate
     manual -->|整合| verified
     manual -->|不確か| approximate
-    verified --> nextStep
-    approximate --> nextStep
+    verified --> tracks["対応点があれば<br/>観測範囲と視差を確認"]
+    approximate --> catalog["写っている物と方向を整理"]
+    tracks --> choose["制作写真から全景と<br/>不足部分の視点を選ぶ"]
+    catalog --> choose
+    choose --> visible{"確認したい部位が<br/>隠れずに写っているか"}
+    visible -->|見える| nextStep
+    visible -->|別角度を探せる| choose
+    visible -->|他の資料も不足| provisional["資料が足りない箇所は暫定"] --> nextStep
 
     classDef chapter stroke-width:2px
     class chapter1 chapter
 ```
+
+[制作視点を選び、観測範囲を確認する](skills/llm-assisted-3d-reconstruction/references/view-coverage.md) · 対応点から観測の偏りを探し、点の少ない場所は写真で確認します。少数の全景写真で全体を押さえ、共通の目印をたどって一つの配置を広げます。観測率は写真で確認できる区画の割合です。2視点の観測率には、同じ特徴点を十分な視差で捉えた区画だけを含めます。どちらもモデルの完成度を示す値ではありません。
 
 - 数枚の写真しかなく、重なりや視差が乏しい場合は、[カメラを推定せずに制作を進められます](skills/llm-assisted-3d-reconstruction/references/camera-registration.md#work-from-photographs-without-reliable-poses)。比率や接地を手掛かりにし、SfMが一部だけ成功した場合は領域ごとに使える視点を判断します。
 - [何を復元するか](skills/llm-assisted-3d-reconstruction/references/evidence-and-cameras.md#decide-what-to-reconstruct)を先に決めます。静的な記録では通行人や通過車両は原則省き、被写体の可動部は写真で確認できる状態を選びます。
@@ -203,7 +212,7 @@ flowchart TD
     scan -->|範囲や品質が不足| model
     reduce --> fit
     model --> fit
-    fit --> inspect
+    fit --> seam["隣接領域にまたがる部位を<br/>同じ写真で照合"] --> inspect
     inspect --> ready
     ready -->|根拠と形状にずれ| alignment
     alignment -->|位置合わせに修正が必要| review_camera
@@ -249,12 +258,12 @@ flowchart TD
     mapping --> materials
     materials --> texture
     texture --> light
-    light --> relight
+    light --> spread["広い範囲を変更したら<br/>別の制作視点でも照合"] --> relight
     relight -->|反応を確認| finish
     relight -->|見え方に修正が必要| edit
-    edit --> relight
+    edit --> spread
     relight -->|形状の問題が見つかった| shape
-    shape --> relight
+    shape --> spread
 
     classDef chapter stroke-width:2px
     class chapter3 chapter
@@ -290,8 +299,10 @@ flowchart TD
     baseline --> compare
     compare -->|カメラ検証済み| measured["必要なら動体をマスクし<br/>安定した領域を計測"]
     compare -->|カメラ未検証| visual["見える特徴を並べて目視照合"]
-    measured --> decision
-    visual --> decision
+    measured --> metrics["SSIM・知覚色差を計測<br/>マスクがあればIoU・輪郭も照合"]
+    metrics --> coverage["誤差の大きい箇所と<br/>未確認の物・領域を調べる"]
+    visual --> coverage
+    coverage --> decision
     decision -->|基準を達成| record
     decision -->|作業・資料の限界で終了| gaps
     gaps --> record
@@ -348,7 +359,7 @@ flowchart TD
     check -->|不整合が残る| fallback["自前材質に戻す"]
     fallback --> freeze
     freeze --> verify
-    verify --> evidence
+    verify --> limits["未検品の範囲・不足部品・<br/>資料の限界を記録"] --> evidence
     evidence -->|修正の根拠あり| rework
     rework --> detail
     evidence -->|達成、または限界を記録| package

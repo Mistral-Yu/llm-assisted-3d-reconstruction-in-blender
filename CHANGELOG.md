@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.6
+
+- [Plan complementary views](skills/llm-assisted-3d-reconstruction/references/view-coverage.md) from shared tracks, parallax and regional gaps. Use photo groups and subject records when camera poses are uncertain.
+- Start with complementary overviews, extend from inspected photos with `--propagate` and focus on specific 3D landmarks with `--target`. Use adaptive zones to find gaps while maintaining one scene layout.
+- Inspect boundaries between regions and distinguish photographed, inspected and scored areas. Keep missing evidence separate from missing geometry.
+- Connect working render audits to the view inventory with `audit_parts.py --coverage`. Review missing mask overlap and optional matched position passes alongside existing image scores. Compare gains and regressions for individual parts across views.
+
 ## 0.3.5
 
 - [Retrieve research by item ID](skills/llm-assisted-3d-reconstruction/references/research-context.md) before modeling, copying or revising a part. Review dimensions, variants, conflicting evidence, working photo crops and recent trials together.
