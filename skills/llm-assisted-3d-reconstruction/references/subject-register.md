@@ -4,6 +4,23 @@ Use this for a scene with several objects, repeated variants or a requested item
 
 For scene lighting, [record physical sources and fixture specifications](lighting.md#maintain-the-lighting-records). Include the individual `light_ids` in the subject inventory before sealing. The same checks then flag missing sources at blockout and detail. Use `--stage rig` after setting up lights.
 
+## Organize objects and parts
+
+For a scene or complex assembly, start with the largest structures and objects, then visit each object's parts before the next object. Order siblings roughly by physical extent or assembly order where size is uncertain. Preserve uncertain or missing items. Keep one stable `object_id` per record across languages and revisions. Use separate display numbers so reordering leaves photos, landmarks, sources and links intact.
+
+| outline | object_id | parent_id | relation | name |
+| --- | --- | --- | --- | --- |
+| 1 | desk | | | Work desk |
+| 1-1 | desk-leg | desk | part_of | Support leg |
+| 1-2 | lamp | desk | on | Task lamp |
+| 1-2-1 | shade | lamp | part_of | Shade |
+
+Use `part_of` for components. Use `mounted_on`, `on`, `inside`, `under` or `near` for documented spatial associations. Keep an independent item at the top level if the association is unclear. Distinguish location from ownership and record other links separately. Keep roots free of parent and relation values. Display numbers can change when a new item is found. Preserve old sealed inventories.
+
+For a hierarchical register, fill `outline`, `parent_id` and `relation` in `inventory.csv` before sealing. Each child names the stable ID at its immediate numeric prefix. Use positive integers separated by hyphens. Treat this column as text when importing spreadsheets. The checker sorts display paths numerically and rejects duplicate or orphan paths. `--next` retains research priority. Old registers and simple lists may leave all three columns absent or empty.
+
+Use the same rows for a UTF-8 CSV and a readable Markdown outline where useful. Include stable IDs, parent links, relationship, name, evidence status, photo or landmark references and limitations. Link the corresponding records. Avoid merged cells and indentation-only relationships. Check that both exports preserve every ID exactly once, parents precede children and links survive localization. Share only the approved subset.
+
 ## Work through one item at a time
 
 1. Separate working photographs from reserved views. Sweep each area in the working images, including borders, narrow gaps and supports. Create an ID per subject or repeated family before using the modeled parts as a guide. Give distinct variants and exceptions their own rows. Keep exclusions, later discoveries and any merges in the research history.

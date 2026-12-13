@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4
+
+- Organize inventories by object and part with stable IDs, numeric outlines and explicit spatial relationships. Check parent links before sealing and keep research priority separate from display order.
+
 ## 0.3.3
 
 - Survey physical light sources before blockout. Research fixture variants, photometric files and operating states, then reconcile the reopened rig with the inventory.

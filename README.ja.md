@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <strong>日本語</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#033"><img src="docs/images/release-notes.svg" alt="v0.3.3のリリースノート" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#034"><img src="docs/images/release-notes.svg" alt="v0.3.4のリリースノート" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
 
 ## プロジェクトの目的
 
@@ -34,7 +34,7 @@
 
 ## 被写体の調査と記録
 
-仮組みの前に、小物や仕様違いも含めて[物品を一覧にします](skills/llm-assisted-3d-reconstruction/references/subject-register.md)。一つずつ型番候補、寸法の根拠、写真上の位置を調べます。仮組みと詳細造形の前に、付属のツールで記録の抜けを確認できます。製品の特定には写真と資料の照合が必要です。
+仮組みの前に、小物や仕様違いも含めて[物品を一覧にします](skills/llm-assisted-3d-reconstruction/references/subject-register.md)。一つずつ型番候補、寸法の根拠、写真上の位置を調べます。仮組みと詳細造形の前に、付属のツールで記録の抜けを確認できます。製品の特定には写真と資料の照合が必要です。大きな物品から順に、各物品の下に部品を並べます。表示番号と固有IDを分け、順序が変わっても写真や計測記録をたどれるようにします。
 
 [室内などの照明](skills/llm-assisted-3d-reconstruction/references/lighting.md)は、仮組み前に写真を横断して器具の数を確かめ、型番と配光資料（IES・LDT）を調べます。同型の器具は仕様を共有し、位置と点灯状態を1台ずつ記録します。保存後に台帳と光源設定を照合します。
 

@@ -95,7 +95,7 @@ def init(root, lighting=False):
     else:
         (root/"data").mkdir()
         columns = dict(COLUMNS)
-        columns["inventory.csv"] += " light_ids"
+        columns["inventory.csv"] += " light_ids outline parent_id relation"
     for name, fields in columns.items():
         with (root/name).open("x", encoding="utf-8-sig", newline="") as stream:
             csv.writer(stream).writerow(fields.split())
@@ -105,6 +105,29 @@ def checksum(root):
     return hashlib.sha256((root/"inventory.csv").read_bytes()).hexdigest()
 
 
+def outline_order(inv):
+    """Validate optional display paths independently of stable research IDs."""
+    if not any(row.get(k) for row in inv.values() for k in ("outline", "parent_id", "relation")):
+        return {}
+    paths = {}
+    for oid, row in inv.items():
+        number = row.get("outline", "")
+        require(re.fullmatch(r"[1-9][0-9]*(?:-[1-9][0-9]*)*", number),
+                f"{oid}: expected outline like 1 or 1-2")
+        require(number not in paths, f"{oid}: duplicate outline {number}")
+        paths[number] = oid
+    for number, oid in paths.items():
+        prefix = number.rpartition("-")[0]
+        parent, relation = (inv[oid].get(k, "") for k in ("parent_id", "relation"))
+        if prefix:
+            require(parent and paths.get(prefix) == parent, f"{oid}: parent_id must match outline {prefix}")
+            require(relation in {"part_of", "mounted_on", "on", "inside", "under", "near"},
+                    f"{oid}: specify the relationship to {parent}")
+        else:
+            require(not parent and not relation, f"{oid}: root must have empty parent_id and relation")
+    return {oid: tuple(map(int, number.split("-"))) for number, oid in paths.items()}
+
+
 def seal(root):
     inv = tables(root)[0]
     require(inv, "An empty inventory cannot be sealed")
@@ -112,6 +135,7 @@ def seal(root):
         require(row["priority"] in ("1", "2", "3") and token(row["research_required"]) in {"product", "observed"}
                 and all(present(row[k]) for k in ("area", "name", "variant")), f"{oid}: finish inventory fields")
     light_owners(inv)
+    outline_order(inv)
     with (root/"inventory.sha256").open("x", encoding="utf-8") as f:
         f.write(checksum(root)+"  inventory.csv\n")
 
@@ -328,6 +352,7 @@ def check(root, item=None, stage="blockout", retrospective=False, lighting=None)
     require(inv, "empty inventory")
     stamp = (root/"inventory.sha256").read_text(encoding="utf-8").split()
     require(stamp and checksum(root) == stamp[0], "inventory changed: review additions, removals and edits before resealing")
+    order = outline_order(inv)
     require(item is None or item in inv, f"unknown item {item}")
     require(decisions.keys() <= inv.keys(), "decisions outside inventory")
     for sid, ref in refs.items():
@@ -389,8 +414,13 @@ def check(root, item=None, stage="blockout", retrospective=False, lighting=None)
         rows.append(dict(object_id=oid, name=part["name"], priority=part["priority"],
                          status=token(decision["status"]) if decision else "pending", groups=n,
                          ready=not errors, issues=errors, next_check=decision["next_check"] if decision else "record decision"))
+        if order:
+            rows[-1].update(outline=part["outline"], parent_id=part.get("parent_id", ""),
+                            relation=part.get("relation", ""))
     rows.sort(key=lambda r: (r["priority"], r["status"] != "revisit", r["object_id"]))
     holds = [r for r in rows if not r["ready"]]
+    if order:
+        rows.sort(key=lambda r: order[r["object_id"]])
     return dict(stage=stage, mode="retrospective" if retrospective else "production",
                 total=len(rows), ready=len(rows)-len(holds), blocked=len(holds),
                 next=holds[0]["object_id"] if holds else None, items=rows)
@@ -434,7 +464,8 @@ def main():
             print(f"{result['mode']} {args.stage}: {result['ready']}/{result['total']} documented, {result['blocked']} open")
             for r in result["items"]:
                 if args.item or args.all or not r["ready"]:
-                    print(r["object_id"], r["name"], r["status"], " / ".join(r["issues"]) or "documented", "→", r["next_check"])
+                    label = f"{r['outline']} {r['object_id']}" if "outline" in r else r["object_id"]
+                    print(label, r["name"], r["status"], " / ".join(r["issues"]) or "documented", "→", r["next_check"])
         return 1 if result["blocked"] else 0
     except (OSError, ValueError, csv.Error, OverflowError) as e:
         print(json.dumps({"error": str(e)}), file=sys.stderr)
