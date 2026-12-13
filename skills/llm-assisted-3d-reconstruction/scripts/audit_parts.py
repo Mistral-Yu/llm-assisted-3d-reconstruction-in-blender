@@ -11,6 +11,7 @@ import numpy as np
 from audit_evidence import compare_reports, coverage_errors, find_test_overlaps, position_key, reference_key, review_stamp
 from compare_views import average, contour_metrics, grid_scores, grid_size, load_pixels, ssim_map, supported
 from inspection_views import shortlist
+from color_difference import differences, summarize
 from PIL import Image
 from view_registration import registration
 from world_errors import WorldErrors, load_positions
@@ -59,6 +60,7 @@ def load_ids(path, shape, allowed):
 def summarize_frames(rows):
     scored = [r for r in rows if r["ssim"] is not None]
     scores = [r["ssim"] for r in scored]
+    color = [r for r in rows if r.get("color", {}).get("pixels")]
     scope = "full_frame"
     if any(r["motion_exclude"] for r in rows):
         scope = "stable_area"
@@ -69,6 +71,9 @@ def summarize_frames(rows):
         "scored_views": len(scored),
         "visual_only_views": sum(r.get("registration") == "visual_only" for r in rows),
         "scope": scope,
+        "color_views": len(color),
+        "mean_delta_e_ok": float(np.mean([r["color"]["delta_e_ok"] for r in color])) if color else None,
+        "worst_color_view": max(color, key=lambda r: r["color"]["delta_e_ok"])["id"] if color else None,
         "mean_ssim": float(np.mean(scores)) if scores else None,
         "p10_ssim": float(np.percentile(scores, 10)) if scores else None,
         "worst_view": min(scored, key=lambda r: r["ssim"])["id"] if scored else None,
@@ -120,6 +125,10 @@ def rank_parts(rows, role=None):
 def surface_residuals(similarity, ids, valid, parts):
     # Group registered image errors by the frontmost rendered surface at each window center.
     error = np.where(valid, np.maximum(0, 1 - similarity), 0)
+    return surface_contributions(error, ids, valid, parts)
+
+
+def surface_contributions(error, ids, valid, parts):
     weights = np.bincount(ids.ravel(), weights=error.ravel())
     counts = np.bincount(ids[valid].ravel(), minlength=len(weights))
     total = weights.sum()
@@ -142,13 +151,13 @@ def surface_residuals(similarity, ids, valid, parts):
     return result, float(total / valid_pixels) if valid_pixels else None
 
 
-def rank_surfaces(rows):
+def rank_surfaces(rows, metric="valid_mean_error", sources="rendered_error_sources"):
     """Allocate the mean image error over mapped views with equal weight per view."""
-    measured = [r for r in rows if r.get("valid_mean_error") is not None]
-    total = sum(r["valid_mean_error"] for r in measured)
+    measured = [r for r in rows if r.get(metric) is not None]
+    total = sum(r[metric] for r in measured)
     observed = defaultdict(list)
     for row in measured:
-        for part in row["rendered_error_sources"]:
+        for part in row[sources]:
             observed[part["part"]].append((part["error_per_frame_pixel"], row["id"]))
     ranking = []
     assigned = 0.0
@@ -202,6 +211,7 @@ def audit(manifest, overlays=None, *, grid=(4, 3), view_ids=None, world_cell=Non
                 valid &= ~load_pixels(base / mask, mask=True, size=(width, height))
         frame_support = supported(valid) if image_exclude or motion else valid.copy()
         similarity = ssim_map(photo, render)
+        colors = differences(photo, render)
         view_grid = min(grid[0], width), min(grid[1], height)
         pixels = hashlib.sha256(str(photo.shape).encode())
         pixels.update(photo)
@@ -216,7 +226,8 @@ def audit(manifest, overlays=None, *, grid=(4, 3), view_ids=None, world_cell=Non
             "retained_pixels": int(valid.sum()),
             **average(similarity, frame_support),
             "grid_shape": list(view_grid),
-            "grid": grid_scores(similarity, frame_support, view_grid),
+            "color": summarize(colors, valid),
+            "grid": grid_scores(similarity, frame_support, view_grid, colors, valid),
             "parts": {},
         }
         rows.append(row)
@@ -230,6 +241,7 @@ def audit(manifest, overlays=None, *, grid=(4, 3), view_ids=None, world_cell=Non
         if spatial and view.get("render_positions") and not view.get("render_ids"):
             raise ValueError(f"{view['id']}: positions require render_ids")
         if not masks and "render_ids" not in view:
+            del colors
             continue
         ids = load_ids(base / view["render_ids"], (height, width), allowed)
         if view.get("exclude"):
@@ -239,10 +251,13 @@ def audit(manifest, overlays=None, *, grid=(4, 3), view_ids=None, world_cell=Non
         row["rendered_error_sources"], row["valid_mean_error"] = surface_residuals(
             similarity, ids, valid & frame_support, parts
         )
+        row["rendered_color_sources"], row["valid_mean_delta_e_ok"] = surface_contributions(
+            np.where(valid, colors[4], 0), ids, valid, parts
+        )
         xyz = None
         if spatial and view.get("render_positions"):
             xyz = load_positions(base / view["render_positions"], ids, position_key(base, view, alignment, ids.shape))
-            spatial.appearance(row, xyz, ids, photo, render, valid, similarity, valid & frame_support)
+            spatial.appearance(row, xyz, ids, photo, render, valid, similarity, valid & frame_support, colors)
         for j, (name, filename) in enumerate(masks.items()):
             reference = load_pixels(base / filename, mask=True, size=(width, height))
             mask_keys[name] = [parts[name]["index"], hashlib.sha256(reference).hexdigest()]
@@ -250,6 +265,7 @@ def audit(manifest, overlays=None, *, grid=(4, 3), view_ids=None, world_cell=Non
             if xyz is not None:
                 spatial.contour(row, xyz, parts[name]["index"], name, reference, candidate, valid)
             score = contour_metrics(reference, candidate, valid)
+            score["color"] = summarize(colors, valid & reference & candidate)
             score.update(average(similarity, supported(reference & valid)))
             area = int((reference & valid).sum())
             predicted = int((candidate & valid).sum())
@@ -268,6 +284,7 @@ def audit(manifest, overlays=None, *, grid=(4, 3), view_ids=None, world_cell=Non
                 filename = f"view-{n:04d}-part-{j:03d}.png"
                 Image.fromarray(pixels).save(overlays / filename)
                 score["overlay"] = filename
+        del colors
         if masks:
             row["part_keys"] = {"valid": hashlib.sha256(valid).hexdigest(), "masks": mask_keys}
     roles = sorted({r["role"] for r in rows})
@@ -282,6 +299,11 @@ def audit(manifest, overlays=None, *, grid=(4, 3), view_ids=None, world_cell=Non
         },
         "by_role": {
             role: summarize_frames([r for r in rows if r["role"] == role])
+            for role in roles
+        },
+        "color_budget_by_role": {
+            role: rank_surfaces([r for r in rows if r["role"] == role],
+                                "valid_mean_delta_e_ok", "rendered_color_sources")
             for role in roles
         },
         "surface_error_budget": rank_surfaces(rows),

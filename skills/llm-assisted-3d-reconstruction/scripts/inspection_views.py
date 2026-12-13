@@ -11,7 +11,7 @@ def signals(row, delta, paired):
         priorities["low_frame"] = score
         if change is not None and change < 0:
             priorities["frame_drop"] = change
-        elif not paired or change is not None:
+        elif (not paired or change is not None) and (delta.get("delta_e_ok_change") or 0) <= 0:
             priorities["control"] = -score
     cells = [c for c in row["grid"] if c["ssim"] is not None]
     cell = min(cells, key=lambda c: c["ssim"], default=None)
@@ -20,6 +20,17 @@ def signals(row, delta, paired):
     changed = delta.get("worst_cell")
     if changed and changed["ssim_delta"] < 0:
         priorities["cell_drop"] = changed["ssim_delta"]
+
+    color = row.get("color", {}).get("delta_e_ok")
+    if color is not None:
+        priorities["high_color_error"] = -color
+    color_cells = [c for c in row["grid"] if c.get("color", {}).get("delta_e_ok") is not None]
+    worst_color = max(color_cells, key=lambda c: c["color"]["delta_e_ok"], default=None)
+    if worst_color:
+        priorities["high_cell_color_error"] = -worst_color["color"]["delta_e_ok"]
+    color_growth = delta.get("worst_color_cell")
+    if color_growth and color_growth["delta_e_ok_change"] > 0:
+        priorities["color_regression"] = -color_growth["delta_e_ok_change"]
 
     # Thin valid areas can support silhouettes even without a complete SSIM window.
     parts = {}
@@ -38,6 +49,8 @@ def signals(row, delta, paired):
     return priorities, {
         "id": row["id"], "group": row["group"], "ssim": score, "ssim_delta": change,
         "window_centers": row["window_centers"], "lowest_cell": cell,
+        "color": row.get("color"), "delta_e_ok_change": delta.get("delta_e_ok_change"),
+        "highest_color_cell": worst_color, "worst_color_cell_change": color_growth,
         "worst_cell_change": changed, "part_signals": parts,
     }
 
@@ -54,8 +67,8 @@ def shortlist(report, limit, inspected=None):
         raise ValueError("inspected IDs must belong to this working set")
     covered = {working[k]["group"] for k in seen}
     changes = {d["id"]: d for d in report.get("comparison", {}).get("views", [])}
-    order = ("low_frame", "frame_drop", "iou_drop", "cell_drop", "part_drop",
-             "low_iou", "low_cell", "control", "boundary_growth")
+    order = ("low_frame", "frame_drop", "iou_drop", "cell_drop", "color_regression", "part_drop",
+             "low_iou", "control", "high_color_error", "low_cell", "boundary_growth", "high_cell_color_error")
     rankings = {cue: [] for cue in order}
     candidates = {}
     for key, row in working.items():

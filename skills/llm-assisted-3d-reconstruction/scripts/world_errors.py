@@ -54,14 +54,18 @@ class WorldErrors:
                 if value > item[3]:
                     item[3:] = value, row["id"]
 
-    def appearance(self, row, xyz, ids, photo, render, valid, similarity, support):
+    def appearance(self, row, xyz, ids, photo, render, valid, similarity, support, colors):
         if not valid.any():
             return
         self.views[row["role"]] += 1
         take = valid & (ids > 0)
         # Windowed SSIM can leak onto neighbors. Keep direct RGB error separate.
         rgb = photo[take].astype(np.int16) - render[take]
-        scores = {"rgb_mae": np.abs(rgb).mean(axis=1) / (255 * int(valid.sum()))}
+        pixels = int(valid.sum())
+        scores = {"rgb_mae": np.abs(rgb).mean(axis=1) / (255 * pixels)}
+        scores.update(delta_e_ok=colors[4][take] / pixels,
+                      abs_delta_l=np.abs(colors[0][take]) / pixels,
+                      ab_distance=colors[3][take] / pixels)
         if support.any():
             scores["ssim_loss"] = np.where(support[take], np.maximum(0, 1 - similarity[take]), 0) / support.sum()
         self._record(row, ids[take], xyz[take], scores)

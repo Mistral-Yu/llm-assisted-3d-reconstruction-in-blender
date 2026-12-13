@@ -10,6 +10,7 @@ from PIL import Image
 from scipy import ndimage as ndi
 
 from image_pixels import load_pixels
+from color_difference import differences, summarize
 
 RADIUS = 5
 LUMA = np.array([0.2126, 0.7152, 0.0722])
@@ -119,7 +120,7 @@ def grid_size(value):
     raise argparse.ArgumentTypeError("use positive COLSxROWS, e.g. 4x3")
 
 
-def grid_scores(values, valid, grid):
+def grid_scores(values, valid, grid, colors=None, color_mask=None):
     height, width = values.shape
     cols, rows = grid
     cells = []
@@ -128,9 +129,10 @@ def grid_scores(values, valid, grid):
             x0, x1 = col * width // cols, (col + 1) * width // cols
             y0, y1 = row * height // rows, (row + 1) * height // rows
             area = np.s_[y0:y1, x0:x1]
-            cells.append(
-                {"box_xyxy": [x0, y0, x1, y1], **average(values[area], valid[area])}
-            )
+            cell = {"box_xyxy": [x0, y0, x1, y1], **average(values[area], valid[area])}
+            if colors is not None:
+                cell["color"] = summarize(colors[:, y0:y1, x0:x1], color_mask[area])
+            cells.append(cell)
     return cells
 
 
@@ -151,11 +153,13 @@ def compare(args):
         valid &= ~load_pixels(args.exclude, mask=True, size=size)
     usable = supported(valid)
     values = ssim_map(photo, render)
+    colors = differences(photo, render)
     report = {
         "image_size": list(size),
         "grid_shape": [cols, rows],
         "overall": average(values, usable),
-        "grid": grid_scores(values, usable, args.grid),
+        "color": summarize(colors, valid),
+        "grid": grid_scores(values, usable, args.grid, colors, valid),
         "regions": {},
         "parts": {},
     }
@@ -164,6 +168,7 @@ def compare(args):
             raise ValueError(f"duplicate region: {name}")
         mask = load_pixels(path, mask=True, size=size)
         report["regions"][name] = average(values, usable & supported(mask))
+        report["regions"][name]["color"] = summarize(colors, valid & mask)
     overlays = []
     for index, (name, reference, candidate) in enumerate(args.part, start=1):
         if name in report["parts"]:
@@ -173,6 +178,7 @@ def compare(args):
         )
         metrics = contour_metrics(a, b, valid)
         metrics.update(average(values, usable & supported(a)))
+        metrics["color"] = summarize(colors, valid & a & b)
         report["parts"][name] = metrics
         if args.shape_diagnostic:
             diagnostic, aligned = shape_diagnostic(a, b, valid)

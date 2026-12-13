@@ -8,6 +8,12 @@ Before revising a part, [review its evidence and prior trials](research-context.
 
 Work in one image domain with a recorded resolution, crop, lens treatment, exposure, and display transform. Keep the original photo. Exclude clipped highlights from calibration. Check light and material changes with a fixed display transform. Once the physical scene is stable, optionally [estimate one shared display response](appearance-fitting.md#estimate-tone-mapping-last) and verify it across other views. JPEG compression, sharpening, clipped highlights, reflections in glass, or a change of exhibit may explain a difference. Model the physical cause when supported. Keep camera degradation experiments in a separate diagnostic image so they cannot degrade the asset to improve its score.
 
+## Read perceptual color difference
+
+Compare matched 8-bit sRGB display images. Convert other encodings first. Report **perceptual color difference ΔE<sub>OK</sub>** (JSON `color.delta_e_ok`) as the mean pixel distance in Oklab, lower is closer. Use the [native scale](https://www.w3.org/TR/css-color-4/) with white L = 1, without multiplying by 100. Do not apply CIELAB or CIEDE2000 thresholds. Retain RGB MAE as a secondary diagnostic.
+
+Check `mean_abs_delta_l` for lightness and `mean_ab_distance` for distance in the color plane. Signed mean offsets are render minus photo. Positive `bias_l`, `bias_a`, `bias_b` suggest a lighter, redder or yellower render respectively. Opposing shifts can cancel. Inspect the affected patch in another view and distinguish registration, shadows, reflections and exposure from surface color. These values do not measure radiance.
+
 ## Choose render quality
 
 - **Layout.** Start with a fast neutral preview that still resolves the contacts and openings you need to judge. Use visible IDs for silhouettes.

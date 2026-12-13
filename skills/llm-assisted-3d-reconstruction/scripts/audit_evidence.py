@@ -93,15 +93,22 @@ def compare_reports(before, after):
                 or old["grid_shape"] != row["grid_shape"]):
             raise ValueError(f"{row['id']}: rerun baseline with the same references and grid")
         cells = []
+        color_changes = []
         for a, b in zip(old["grid"], row["grid"], strict=True):
             if a["box_xyxy"] != b["box_xyxy"]:
                 raise ValueError(f"{row['id']}: baseline grid differs")
+            color = difference(a.get("color", {}).get("delta_e_ok"), b.get("color", {}).get("delta_e_ok"))
+            if color is not None:
+                color_changes.append(dict(box_xyxy=b["box_xyxy"], delta_e_ok_change=color))
             change = difference(a["ssim"], b["ssim"])
             if change is not None:
                 cells.append({"box_xyxy": b["box_xyxy"], "ssim_delta": change})
         changes.append({
             "id": row["id"], "role": row["role"],
             "ssim_delta": difference(old["ssim"], row["ssim"]),
+            "delta_e_ok_change": difference(old.get("color", {}).get("delta_e_ok"),
+                                            row.get("color", {}).get("delta_e_ok")),
+            "worst_color_cell": max(color_changes, key=lambda c: c["delta_e_ok_change"], default=None),
             "worst_cell": min(cells, key=lambda c: c["ssim_delta"], default=None),
             "parts": {
                 name: {metric + "_delta": difference(old["parts"][name][metric], part[metric])
@@ -113,7 +120,10 @@ def compare_reports(before, after):
     for role in after["by_role"]:
         group = [r for r in changes if r["role"] == role]
         deltas = [r["ssim_delta"] for r in group if r["ssim_delta"] is not None]
+        colors = [r["delta_e_ok_change"] for r in group if r["delta_e_ok_change"] is not None]
         summaries[role] = {
+            "color_paired": len(colors),
+            "mean_delta_e_ok_change": sum(colors) / len(colors) if colors else None,
             "paired": len(deltas), "unpaired": after["by_role"][role]["views"] - len(deltas),
             "mean_ssim_delta": sum(deltas) / len(deltas) if deltas else None,
             "increased": sum(x > 0 for x in deltas), "decreased": sum(x < 0 for x in deltas),

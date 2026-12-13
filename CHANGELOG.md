@@ -6,6 +6,11 @@
 - Initialize project instructions and progress notes while preserving existing files. Build a searchable index from the register and read live records when reviewing an item.
 - Log decisions with the observations and sources used. Reject stale entries, incomplete acceptance evidence and conflicts with reserved capture groups.
 
+**Post-tag update on `main`** (after `v0.3.5`)
+
+- [Measure perceptual color difference](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md#read-perceptual-color-difference) with Oklab ΔE<sub>OK</sub> across views, grid cells, visible parts and 3D regions. Separate lightness and color shifts when choosing what to inspect.
+- Check display color when reviewing lighting, material and tone adjustments. Retain RGB error as a secondary check and preserve calibrated scene-linear fitting.
+
 ## 0.3.4
 
 - Organize inventories by object and part with stable IDs, numeric outlines and explicit spatial relationships. Check parent links before sealing and keep research priority separate from display order.

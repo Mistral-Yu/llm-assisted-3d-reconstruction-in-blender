@@ -79,7 +79,10 @@ class BlenderPartIDsTest(unittest.TestCase):
             audit = subprocess.run([sys.executable, str(SKILL_SCRIPTS / "audit_parts.py"),
                                     str(root / "audit.json"), "--world-cell", "0.5"],
                                    capture_output=True, check=True)
-            cells = json.loads(audit.stdout)["world_errors"]["by_role"]["fit"]["regions"]["rgb_mae"]
+            regions = json.loads(audit.stdout)["world_errors"]["by_role"]["fit"]["regions"]
+            self.assertEqual(regions["delta_e_ok"][0]["objects"], ["knob"])
+            self.assertEqual(regions["abs_delta_l"][0]["objects"], ["knob"])
+            cells = regions["rgb_mae"]
             self.assertEqual(cells[0]["objects"], ["knob"])
             self.assertLessEqual(cells[0]["min_xyz"][2], 1)
             self.assertGreaterEqual(cells[0]["max_xyz"][2], 1)

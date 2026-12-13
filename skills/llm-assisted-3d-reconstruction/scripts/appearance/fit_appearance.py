@@ -14,6 +14,7 @@ from scipy.ndimage import maximum_filter, minimum_filter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from image_pixels import load_pixels
+from color_difference import differences, summarize
 from observations import exposure_stops, registered
 from ordinal import bracket_order, fit_order
 from photometry import IDENTITY, Y, Samples, decode, encode, fit_component, forward, improves, mean, response_fit, scores, stable_luminance
@@ -161,12 +162,17 @@ def display(data, ev, response):
     return np.rint(encode(forward(data["linear"] * ev, response)) * 255).astype(np.uint8)
 
 
-def frame_errors(reference, image, valid, linear, *, structure=True):
+def frame_errors(reference, image, valid, linear, *, structure=True, colors=None):
     def luminance(rgb):
         values = rgb[valid] if linear else decode(rgb[valid])
         return np.log2(np.maximum(values @ Y, 0) + .002)
     result = dict(rgb=float(np.abs(reference[valid].astype(float) - image[valid]).mean()),
                   log_y=float(np.abs(luminance(reference) - luminance(image)).mean()))
+    if not linear:
+        if colors is None:
+            colors = differences(reference, image)
+        result["color"] = summarize(colors, valid)
+        result["delta_e_ok"] = result["color"]["delta_e_ok"]
     if not linear and structure:
         from compare_views import ssim_map
         result["ssim"] = float(ssim_map(reference, image)[valid].mean())
@@ -195,25 +201,36 @@ def compare_checks(root, info, response, other=None, linear=False, parts=(), cac
         valid = supported(valid)
         if not valid.any():
             continue
-        ref = target if linear else np.rint(encode(target) * 255)
+        ref = target if linear else np.rint(encode(target) * 255).astype(np.uint8)
         original = render(root) if other else load_pixels((root / row["file"]).with_suffix(".png"), size=size)
         key = row["id"]
-        native[key] = frame_errors(ref, original, valid, linear)
-        adjusted[key] = frame_errors(ref, output, valid, linear)
         if parts:
             with np.load(root / row["file"], allow_pickle=False) as data:
                 ids = data["index"]
+            # Only compare homogeneous 3x3 neighborhoods. Avoid one full mask per material.
+            interior = valid & (minimum_filter(ids, 3) == maximum_filter(ids, 3))
+        for label, image, report in (("before", original, native), ("after", output, adjusted)):
+            colors = None if linear else differences(ref, image)
+            report[key] = frame_errors(ref, image, valid, linear, colors=colors)
             for name in parts:
-                inside = valid & minimum_filter(ids == info["materials"][name], 3)
-                if inside.sum() >= 32:
-                    for label, image in (("before", original), ("after", output)):
-                        regions[name][label][key] = frame_errors(ref, image, inside, linear, structure=False)
+                inside = interior & (ids == info["materials"][name])
+                if inside.sum() < 32:
+                    continue
+                regions[name][label][key] = frame_errors(
+                    ref, image, inside, linear, structure=False, colors=colors)
+            del colors
     # Require a full-frame gain for a new display response or light rig. For local materials
     # require the gain inside the selected regions and bound collateral change elsewhere.
+    def verified(before, after, gain):
+        if not improves(before, after, gain=gain) or not stable_luminance(before, after):
+            return False
+        # Never treat a calibrated linear signal as a display color. For an sRGB
+        # check require a perceptual gain, allowing the existing small frame tolerance for local edits.
+        return linear or improves(before, after, metric="delta_e_ok", gain=min(0., gain))
+
     keep = [name for name, record in regions.items()
-            if improves(record["before"], record["after"], gain=.01)
-            and stable_luminance(record["before"], record["after"])]
-    passed = improves(native, adjusted, gain=-.002 if parts else .015) and stable_luminance(native, adjusted)
+            if verified(record["before"], record["after"], gain=.01)]
+    passed = verified(native, adjusted, gain=-.002 if parts else .015)
     if native and not linear:
         passed &= (mean(adjusted, "ssim") >= mean(native, "ssim") - .003
                    and all(adjusted[k]["ssim"] >= native[k]["ssim"] - .015 for k in native))

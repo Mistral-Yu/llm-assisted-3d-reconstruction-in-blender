@@ -55,6 +55,8 @@ blender -b trial.blend --python-exit-code 1 -P "$A/blender_appearance.py" -- ren
 python "$A/fit_appearance.py" verify base review.json --against review --proposal light.json
 ```
 
+When checking display images, review [ΔE<sub>OK</sub>](comparison-loop.md#read-perceptual-color-difference) alongside RGB error, log luminance and SSIM. The recheck requires mean color improvement for a light rig, display response or edited material, with per-view regression limits. A local edit allows the existing small full-frame tolerance. The physical fit and calibrated linear checks do not use this display metric.
+
 Adopt a `supported` trial only after inspecting the checked regions, other views and a relight. Rebuild the baseline from the accepted scene before the next fit. Otherwise reuse the original passes. Omit `--groups` when no light fit is planned. Repeated fits can share `--cache private-cache` for resized photo copies. Increase `--samples` or `--percent` consistently if render noise or small parts affect the decision.
 
 ## Estimate tone mapping last
