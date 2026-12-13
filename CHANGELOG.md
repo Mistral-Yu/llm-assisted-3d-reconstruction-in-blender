@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.3
+
+- Survey physical light sources before blockout. Research fixture variants, photometric files and operating states, then reconcile the reopened rig with the inventory.
+- Extend the optional research checker with per-instance photo evidence, family counts, shared specifications and rig checks. Existing non-lighting registers remain compatible.
+
 ## 0.3.2
 
 - Inventory objects and variants before blockout. Record product research, photo locations, dimensional evidence and unresolved alternatives for each item, including small props.

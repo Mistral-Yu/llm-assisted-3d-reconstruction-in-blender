@@ -8,6 +8,8 @@ For a complex assembly, track each part's distinguishing features, support, thic
 
 Follow the [research index](evidence-and-cameras.md#organize-the-research) to the relevant part notes and sources. For fitted views, replay a representative projection from the saved [camera record](camera-registration.md#record-the-camera-fit) when possible. Report missing evidence or discrepancies. Include the index with the research handoff. For an [item register](subject-register.md), reconcile the reopened scene with the latest inventory. Report the count checked, unresolved decisions, missing observations and any exceptions, separately from identification confidence.
 
+For a reconstructed lighting rig, [compare the reopened lights with the physical inventory](lighting.md#build-and-verify-the-rig). Report fixture counts separately from renderer lights, fitted groups and unverified sources.
+
 For working mechanisms, repeat the [motion checks](build-model.md#check-moving-parts) on the reopened asset and any simplified or exported version. Exercise the actual clip or controls when available. Record the tested pairs, range, sampling, intended contacts and remaining limitations.
 
 If the archive supports further study, optionally record observations from independent human and LLM reviews, separating supported findings from leads for verification. Use relative links for permitted files included in the package and shared URLs for originals the recipient can access. For a source that stays in the working project, keep its citation and record how access can be obtained. Check the package and source links from the recipient’s environment or an isolated copy without access to the working tree.

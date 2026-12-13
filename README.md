@@ -6,7 +6,7 @@
 
 <p align="center"><strong>English</strong> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#032"><img src="docs/images/release-notes.svg" alt="Release notes for v0.3.2" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT license" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#033"><img src="docs/images/release-notes.svg" alt="Release notes for v0.3.3" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT license" width="80" height="20"></a></p>
 
 ## Project purpose
 
@@ -35,6 +35,8 @@ This project uses Codex and Blender to reconstruct editable geometry and materia
 ## Research and documentation
 
 Before blocking out a scene, [list the objects and variants](skills/llm-assisted-3d-reconstruction/references/subject-register.md), including small props. Check model numbers, dimensions and photo locations for each item. The optional offline checker flags missing records before blockout and detailing. It cannot confirm a product identity.
+
+For [scene lighting](skills/llm-assisted-3d-reconstruction/references/lighting.md), count physical sources across photos and check fixture models and IES or LDT data before blockout. Share specifications across identical units and record each unit’s position and switch state. Check the saved rig against that inventory.
 
 The skill guides the agent in finding photographs from other angles, identifying models and variants, and consulting relevant drawings and manuals. During reconstruction, the agent records what it observed, which dimensions or materials it inferred, and how the findings informed the model.
 

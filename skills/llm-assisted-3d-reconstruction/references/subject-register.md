@@ -2,6 +2,8 @@
 
 Use this for a scene with several objects, repeated variants or a requested item checklist. For a simple subject a short note covering the same decisions is enough. Keep project records in `research/`, separate from the installed skill. The [evidence guide](evidence-and-cameras.md#track-each-subject-before-construction) describes what to observe.
 
+For scene lighting, [record physical sources and fixture specifications](lighting.md#maintain-the-lighting-records). Include the individual `light_ids` in the subject inventory before sealing. The same checks then flag missing sources at blockout and detail. Use `--stage rig` after setting up lights.
+
 ## Work through one item at a time
 
 1. Separate working photographs from reserved views. Sweep each area in the working images, including borders, narrow gaps and supports. Create an ID per subject or repeated family before using the modeled parts as a guide. Give distinct variants and exceptions their own rows. Keep exclusions, later discoveries and any merges in the research history.

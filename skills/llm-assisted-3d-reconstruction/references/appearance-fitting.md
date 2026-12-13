@@ -1,6 +1,6 @@
 # Fit lighting, materials and the final display response
 
-Use this optional numerical step after checking geometry and camera registration. It needs a saved, editable Cycles scene. Start with a plausible light rig and materials. Use the results as relative proposals. A photograph alone cannot separate absolute illumination, reflectance and camera response.
+Use this optional numerical step after checking geometry and camera registration. It needs a saved, editable Cycles scene. For scenes, first [account for physical sources and helper lights](lighting.md#build-and-verify-the-rig). Start with a plausible light rig and materials. Use the results as relative proposals. A photograph alone cannot separate absolute illumination, reflectance and camera response.
 
 ## Prepare the comparison
 

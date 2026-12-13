@@ -1,6 +1,6 @@
-"""Check item evidence before blockout or detailing, offline.
+"""Check item evidence before blockout, detailing or lighting review, offline.
 
-Read only unless --init creates a new directory or --seal creates its first
+Read only unless --init or --init-lighting creates a new directory or --seal creates its first
 inventory hash. Exit 0 for complete selected records, 1 for holds, 2 for
 structural errors. See references/subject-register.md for the data contract.
 """
@@ -21,6 +21,12 @@ COLUMNS = {
     "data/cameras.csv": "view source role group width height",
     "data/photo-points.csv": "observation_id object_id landmark_id view source role group px py x0 y0 x1 y1",
     "data/landmarks.csv": "landmark_id object_id description method basis status note x_m y_m z_m max_error_px best_acute_angle_deg rms_if_2px_mm",
+}
+# Optional in existing registers. New inventories include it in the sealed file.
+LIGHTING = {
+    "inventory.csv": "light_id landmark_id state state_basis orientation extent confidence",
+    "specifications.csv": "object_id kind count count_basis search profile source_id flux_lm cct_k distribution basis",
+    "rig.csv": "light_id mode control objects settings basis validation",
 }
 # The initial working records used Japanese controlled values. Free text can use any language.
 ALIASES = dict(zip(
@@ -59,9 +65,9 @@ def require(test, message):
         raise ValueError(message)
 
 
-def tables(root):
+def tables(root, columns=COLUMNS):
     result = []
-    for name, fields in COLUMNS.items():
+    for name, fields in columns.items():
         with (root/name).open(encoding="utf-8-sig", newline="") as f:
             reader = csv.DictReader(f, strict=True)
             header = reader.fieldnames or []
@@ -80,10 +86,17 @@ def tables(root):
     return result
 
 
-def init(root):
+def init(root, lighting=False):
     root.mkdir(parents=True, exist_ok=False)
-    (root/"data").mkdir()
-    for name, fields in COLUMNS.items():
+    if lighting:
+        for folder in ("references", "photometry"):
+            (root/folder).mkdir()
+        columns = LIGHTING
+    else:
+        (root/"data").mkdir()
+        columns = dict(COLUMNS)
+        columns["inventory.csv"] += " light_ids"
+    for name, fields in columns.items():
         with (root/name).open("x", encoding="utf-8-sig", newline="") as stream:
             csv.writer(stream).writerow(fields.split())
 
@@ -98,6 +111,7 @@ def seal(root):
     for oid, row in inv.items():
         require(row["priority"] in ("1", "2", "3") and token(row["research_required"]) in {"product", "observed"}
                 and all(present(row[k]) for k in ("area", "name", "variant")), f"{oid}: finish inventory fields")
+    light_owners(inv)
     with (root/"inventory.sha256").open("x", encoding="utf-8") as f:
         f.write(checksum(root)+"  inventory.csv\n")
 
@@ -137,7 +151,7 @@ def inspect_decision(root, oid, part, decision, refs, stage, errors):
             errors.append("record a nonzero measurement with units or a ratio")
     elif basis not in {"unmeasured", "assumed"}:
         errors.append("invalid dimension basis")
-    elif stage == "detail":
+    elif stage != "blockout":
         errors.append("measure the feature before detail")
     if status == "identified" and not present(decision["identity_proof"]):
         errors.append("identified without discriminating evidence")
@@ -201,7 +215,115 @@ def landmark_ok(row, groups):
         return False
 
 
-def check(root, item=None, stage="blockout", retrospective=False):
+def light_owners(inv):
+    owners = {}
+    for oid, row in inv.items():
+        for lid in row.get("light_ids", "").split():
+            require(present(lid) and lid not in owners, f"{oid}: invalid or duplicate light ID {lid}")
+            owners[lid] = oid
+    return owners
+
+
+def inspect_lighting(root, directory, inv, points, point_groups, pixels, decisions, refs, stage, issues):
+    owners = light_owners(inv)
+    if not owners and stage != "rig" and directory is None:
+        return
+    require(owners, "declare light_ids in the subject inventory before checking lighting")
+    families = set(owners.values())
+    try:
+        lights, specs, rig = tables(directory or root.parent/"lighting", LIGHTING)
+    except FileNotFoundError as e:
+        for oid in families:
+            issues[oid].append(f"missing lighting table {Path(e.filename).name}")
+        return
+    require(lights.keys() <= owners.keys() and rig.keys() <= owners.keys(), "unlisted light ID")
+    require(specs.keys() <= families, "unlisted lighting family")
+    observations = {}
+    controls = {}
+    for oid in sorted(families):
+        spec = specs.get(oid)
+        err = issues[oid]
+        if not spec:
+            err.append("missing lighting specifications")
+            continue
+        kind = spec["kind"]
+        if kind not in {"fixture", "emissive", "daylight", "inferred"}:
+            err.append("invalid source kind")
+        if kind == "fixture" and token(inv[oid]["research_required"]) != "product":
+            err.append("research the fixture as a product")
+        if spec["count"] != str(len(inv[oid]["light_ids"].split())) or not present(spec["count_basis"]):
+            err.append("reconcile source count with sealed IDs and photo evidence")
+        if kind == "fixture":
+            if not present(spec["search"]) or spec["profile"] not in {"matched", "unavailable", "unverified"}:
+                err.append("document photometry search and profile decision")
+            if spec["profile"] == "matched":
+                sid = spec["source_id"]
+                decision = decisions.get(oid, {})
+                if (token(decision.get("status")) != "identified" or
+                        sid not in decision.get("sources", "").split() or
+                        token(refs.get(sid, {}).get("use")) != "supports"):
+                    err.append("matched profile needs an identified variant and supporting source")
+            for field in ("flux_lm", "cct_k"):
+                if spec[field]:
+                    try:
+                        value = float(spec[field])
+                        if not math.isfinite(value) or value <= 0:
+                            raise ValueError
+                    except ValueError:
+                        err.append(f"invalid {field}, leave unknown values blank")
+            if not present(spec["distribution"]) or not present(spec["basis"]):
+                err.append("record distribution and basis or explain missing specifications")
+    for lid, oid in owners.items():
+        row = lights.get(lid)
+        err = issues[oid]
+        if not row:
+            err.append(f"{lid}: missing physical source")
+            continue
+        pid = row["landmark_id"]
+        if points.get(pid, {}).get("object_id") != oid:
+            err.append(f"{lid}: link a landmark from this family")
+        elif len(point_groups[pid]) < (1 if stage == "blockout" else 2):
+            err.append(f"{lid}: insufficient working groups for {pid}")
+        # A renamed copy of the same observations cannot establish a second fixture.
+        if pid in pixels:
+            signature = frozenset(pixels[pid])
+            observations.setdefault(signature, []).append(lid)
+        if row["state"] not in {"on", "off", "uncertain", "variable"}:
+            err.append(f"{lid}: record observed state")
+        for key in ("state_basis", "orientation", "extent", "confidence"):
+            if not present(row[key]):
+                err.append(f"{lid}: missing {key}")
+        if stage != "rig":
+            continue
+        setup = rig.get(lid)
+        if not setup:
+            err.append(f"{lid}: missing rig record")
+            continue
+        mode = setup["mode"]
+        if mode not in {"individual", "group", "fixed", "off"}:
+            err.append(f"{lid}: unresolved rig mode")
+        if (row["state"] == "off" and mode != "off") or (row["state"] == "on" and mode == "off"):
+            err.append(f"{lid}: check off state against rig")
+        for key in ("objects", "settings", "basis", "validation"):
+            if not present(setup[key]):
+                err.append(f"{lid}: missing rig {key}")
+        key = setup["control"]
+        if mode in {"individual", "group"}:
+            if not present(key):
+                err.append(f"{lid}: name the power control")
+            else:
+                controls.setdefault(key, []).append((lid, mode))
+    for ids in observations.values():
+        if len(ids) > 1:
+            for lid in ids:
+                issues[owners[lid]].append(f"{lid}: use a distinct landmark, identical photo evidence for {', '.join(ids)}")
+    for key, members in controls.items():
+        if len(members) > 1 and any(mode == "individual" for _, mode in members):
+            for lid, _ in members:
+                issues[owners[lid]].append(f"{lid}: individual control {key} is shared")
+
+
+def check(root, item=None, stage="blockout", retrospective=False, lighting=None):
     inv, decisions, refs, cameras, marks, points = tables(root)
     require(inv, "empty inventory")
     stamp = (root/"inventory.sha256").read_text(encoding="utf-8").split()
@@ -216,6 +338,7 @@ def check(root, item=None, stage="blockout", retrospective=False):
     point_groups = {pid: set() for pid in points}
     allowed = {"fit", "review"} if retrospective else {"fit"}
     seen, marked = set(), set()
+    pixels = {}
     for mid, mark in marks.items():
         oid, pid, view = (mark[k] for k in ("object_id", "landmark_id", "view"))
         require(oid in inv, f"{mid}: mark outside inventory")
@@ -236,6 +359,7 @@ def check(root, item=None, stage="blockout", retrospective=False):
         if cam["role"] in allowed:
             groups[oid].add(cam["group"])
             point_groups[pid].add(cam["group"])
+            pixels.setdefault(pid, set()).add((cam["source"], float(mark["px"]), float(mark["py"])))
         elif cam["role"] not in {"review", "test", "heldout"}:
             err.append(f"{mid}: invalid role")
     for pid, point in points.items():
@@ -243,13 +367,16 @@ def check(root, item=None, stage="blockout", retrospective=False):
         require(oid in inv, f"{pid}: point outside inventory")
         if pid not in marked or not landmark_ok(point, point_groups[pid]):
             issues[oid].append(f"{pid}: check observation, method, units, views or uncertainty")
+    if stage == "rig" and item is not None:
+        require(inv[item].get("light_ids"), f"{item}: no declared lights for rig check")
+    inspect_lighting(root, lighting, inv, points, point_groups, pixels, decisions, refs, stage, issues)
     rows = []
     for oid, part in inv.items():
         if item is not None and oid != item:
             continue
         errors = issues[oid]
         n = len(groups[oid])
-        if not n or (stage == "detail" and n < 2):
+        if not n or (stage != "blockout" and n < 2):
             errors.append("no working observation" if not n else "check a second working group")
         if (part["priority"] not in {"1", "2", "3"} or token(part["research_required"]) not in {"product", "observed"}
                 or not all(present(part[k]) for k in ("name", "area", "variant"))):
@@ -273,17 +400,23 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--root", type=Path, default=Path("research/register"))
     p.add_argument("--item", help="check one object_id")
-    p.add_argument("--stage", choices=("blockout", "detail"), default="blockout")
+    p.add_argument("--stage", choices=("blockout", "detail", "rig"), default="blockout")
     p.add_argument("--retrospective", action="store_true", help="also count review observations")
+    p.add_argument("--lighting", type=Path, help="lighting directory (default: sibling of register)")
     p.add_argument("--json", action="store_true")
     outputs = p.add_mutually_exclusive_group()
     outputs.add_argument("--next", action="store_true", help="show first outstanding row")
     outputs.add_argument("--all", action="store_true", help="also show ready rows in text output")
     actions = p.add_mutually_exclusive_group()
     actions.add_argument("--init", type=Path, metavar="NEW_DIR", help="create new blank tables")
+    actions.add_argument("--init-lighting", type=Path, metavar="NEW_DIR", help="create blank lighting tables")
     actions.add_argument("--seal", action="store_true", help="record inventory hash once")
     args = p.parse_args()
     try:
+        if args.init_lighting is not None:
+            init(args.init_lighting, lighting=True)
+            print(json.dumps({"created": str(args.init_lighting)}))
+            return 0
         if args.init is not None:
             init(args.init)
             print(json.dumps({"created": str(args.init)}))
@@ -292,7 +425,7 @@ def main():
             seal(args.root)
             print(json.dumps({"sealed": str(args.root)}))
             return 0
-        result = check(args.root, args.item, args.stage, args.retrospective)
+        result = check(args.root, args.item, args.stage, args.retrospective, args.lighting)
         if args.next:
             result["items"] = [r for r in result["items"] if r["object_id"] == result["next"]]
         if args.json:
