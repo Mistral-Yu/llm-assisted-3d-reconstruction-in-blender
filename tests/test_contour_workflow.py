@@ -210,6 +210,27 @@ class AuditTrialsTest(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stderr)
         return json.loads(run.stdout)["contour_trials"]["body"]
 
+    def test_rigid_trial_preserves_lengths_and_reports_each_check(self):
+        pts, tri = shape()
+        source = pts @ Rotation.from_euler("xyz", [7, -10, 9], degrees=True).as_matrix() + [.11, .09, -.09]
+        np.savez(self.root/"pose.npz", vertices=source, triangles=tri, cameras="{}", object_names=["part"])
+        (self.root/"m.json").write_text(json.dumps(dict(parts=self.parts, views=self.rows)))
+        cmd = [sys.executable, str(TOOLS/"fit_registered.py"), "pose.npz", "m.json", "body", "out.json", "--rigid"]
+        for opt in (["--nodes", "2"], ["--axis", "1", "0", "0"]):
+            self.assertEqual(subprocess.run(cmd+opt, cwd=self.root, capture_output=True).returncode, 2)
+        subprocess.run(cmd, cwd=self.root, capture_output=True, check=True)
+        result = json.loads((self.root/"out.json").read_bytes())
+        trial = local_positions(source, result)
+        self.assertEqual(result["validation"]["status"], "supported")
+        self.assertLess(np.linalg.norm(trial-pts), .25 * np.linalg.norm(source-pts))
+        for fold in result["validation"]["folds"]:
+            gains = fold["iou_gain_by_view"]
+            self.assertEqual(set(gains), set(fold["check"]))
+            self.assertAlmostEqual(np.mean(list(gains.values())), fold["gain"])
+        def lengths(x):
+            return np.linalg.norm(x[:, None]-x, axis=2)
+        np.testing.assert_allclose(lengths(source), lengths(trial), atol=1e-12)
+
     def test_auto_trial_and_reuse(self):
         first = self.run_audit(self.rows)
         self.assertFalse(first["reused"])

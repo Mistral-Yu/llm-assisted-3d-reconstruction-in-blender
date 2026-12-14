@@ -308,3 +308,26 @@ class InspectionPlanTest(unittest.TestCase):
                        overview_target=1, min_gain_ratio=.07)
         s.keys = np.array([[i, 0, 0] for i in range(108)])
         self.assertEqual(plan(s, set())["overview"]["views"], ["0", "1", "2"])
+
+    def test_shape_anchor_and_snapshot_isolation(self):
+        import io
+        from coverage_plan import comparison_anchors
+        from select_views import inspection_rounds
+        s = self.space([{0, 1, 2}]*3, [[0, 2]]*10 + [[1, 2]]*5)
+        s.pairs = {(0, 2): {0}, (1, 2): {1, 2}}
+        row = comparison_anchors(s, {"0", "1"}, ["2"])["2"]
+        self.assertEqual((row["anchor"], row["shape_anchor"], row["new_paired_cells"]), ("0", "1", 2))
+        local = comparison_anchors(s, {"0", "1"}, ["2"], focus={0})["2"]
+        self.assertNotIn("shape_anchor", local)
+        self.assertEqual(local["new_paired_cells"], 1)
+        s.planning["shared_tracks"] = 11
+        row = comparison_anchors(s, {"0", "1"}, ["2"])["2"]
+        self.assertTrue(row["weak_shape_link"])
+        self.assertNotIn("anchor", row)
+        active = {"a": {}, "b": {}}
+        a, b = inspection_rounds(active, io.StringIO('["a"]\n["b"]\n'))
+        self.assertTrue(a["a"]["inspected"])
+        self.assertFalse(b["a"]["inspected"])
+        self.assertNotIn("inspected", active["a"])
+        with self.assertRaises(ValueError):
+            list(inspection_rounds(active, ['["test"]']))

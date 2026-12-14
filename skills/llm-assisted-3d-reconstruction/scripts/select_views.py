@@ -3,6 +3,7 @@
 import argparse
 from itertools import combinations
 import json
+import sys
 from pathlib import Path
 
 from view_coverage import inventory, load_tracks
@@ -61,13 +62,12 @@ def select(active, space, count, stage="balanced", region=None, *, target=None, 
     if target is not None:
         from target_views import targeted
         return targeted(space, used, target, count, margin)
-    focus = pool = None
+    focus = pool = linked = None
     if propagate:
         from coverage_plan import frontier
         linked = frontier(space, used)
         pool = set(linked)
         focus = set(range(len(space.keys)))
-        anchors = {space.ids[i]: link for i, link in linked.items()}
     if zone is not None:
         from coverage_plan import zone_focus
         pool, focus = zone_focus(space, zone)
@@ -79,6 +79,7 @@ def select(active, space, count, stage="balanced", region=None, *, target=None, 
                  if all(-1 <= int(c)-r*space.block <= space.block for c, r in zip(key, region))}
         if not any(tuple((key // space.block).tolist()) == tuple(region) for key in space.keys):
             raise ValueError("region has no supported cells")
+    checked = used.copy()
     batches = []
     # Preserve a scarce observation of a named subject even on textureless surfaces.
     if count >= 3 and focus is None and space is not None:
@@ -113,18 +114,35 @@ def select(active, space, count, stage="balanced", region=None, *, target=None, 
             if not any(rank(k)) and (used or len(remaining) > 1):
                 break
             choice = dict(views=[k], reason="visual_inventory")
-        if propagate:
-            choice["anchors"] = {k: anchors[k] for k in choice["views"]}
         batches.append(choice)
         used.update(choice["views"])
         count -= len(choice["views"])
+    if focus is not None and checked:
+        from coverage_plan import comparison_anchors
+        anchors = comparison_anchors(space, checked, [k for b in batches for k in b["views"]],
+                                     linked, None if propagate else focus)
+        for b in batches:
+            b["anchors"] = {k: anchors[k] for k in b["views"] if k in anchors}
     return batches
+
+
+def inspection_rounds(active, stream):
+    """Each line is a complete snapshot of checked working IDs."""
+    for line in stream:
+        ids = json.loads(line)
+        if (not isinstance(ids, list) or not all(isinstance(k, str) for k in ids)
+                or len(set(ids)) != len(ids) or set(ids) - active.keys()):
+            raise ValueError("expected distinct working view IDs")
+        checked = set(ids)
+        yield {k: dict(v, inspected=k in checked) for k, v in active.items()}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("inventory", type=Path)
     parser.add_argument("--add", type=int, required=True)
+    parser.add_argument("--rounds", action="store_true",
+                        help="read one JSON array of inspected IDs per stdin line, reusing fixed inputs")
     parser.add_argument("--stage", choices=["survey", "balanced", "shape"], default="balanced")
     spatial = parser.add_mutually_exclusive_group()
     spatial.add_argument("--propagate", action="store_true",
@@ -141,9 +159,12 @@ def main():
         if args.target and space is not None:
             from target_views import load_projections
             space.projections = load_projections(args.inventory, data, active, space.ids)
-        batches = select(active, space, args.add, args.stage, args.region,
-                         target=args.target, margin=args.margin, zone=args.zone, propagate=args.propagate)
-        print(json.dumps(dict(batches=batches, working=len(active)), indent=2, allow_nan=False))
+        rounds = inspection_rounds(active, sys.stdin) if args.rounds else (active,)
+        for current in rounds:
+            batches = select(current, space, args.add, args.stage, args.region,
+                             target=args.target, margin=args.margin, zone=args.zone, propagate=args.propagate)
+            print(json.dumps(dict(batches=batches, working=len(active)),
+                             indent=None if args.rounds else 2, allow_nan=False), flush=True)
     except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
         parser.error(str(exc))
 

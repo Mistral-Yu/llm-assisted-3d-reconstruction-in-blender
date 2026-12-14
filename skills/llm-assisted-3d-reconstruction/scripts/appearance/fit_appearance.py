@@ -256,6 +256,19 @@ def verify(args, info):
     return result
 
 
+def light_support(data, names):
+    """Baseline luminance fractions on retained fit patches, not inferred power changes."""
+    result = {}
+    for view in np.unique(data.view[data.fit]):
+        mask = data.fit & (data.view == view)
+        total = data.rgb[mask].sum(axis=0) @ Y
+        if total > 0:
+            shares = Y @ data.basis[mask].sum(axis=0) / total
+            result[str(view)] = dict(patches=int(mask.sum()), by_light=dict(zip(names, shares.tolist())),
+                                     remainder=float(1 - shares.sum()))
+    return result
+
+
 def propose(args, info, response):
     trials = [read(folder / "passes.json") for folder in args.trials]
     if args.stage == "roughness":
@@ -272,6 +285,11 @@ def propose(args, info, response):
     data = pool(args.root, info, args.stage, args.linear, args.trials, args.cache)
     report = dict(stage=args.stage, scene_sha256=info["scene_sha256"], status="hold", linear=args.linear,
                   response=response, changes={}, evidence={})
+    if args.stage == "lights":
+        if args.diagnose_lights:
+            report["diagnostic_only"] = True
+        report["adjustable_lights"] = info["lights"]
+        report["reference_materials"] = info.get("anchors", [])
     if data is None or not data.supported():
         report["reason"] = "Need patches in two fitting groups and a separate check group"
         return report
@@ -295,9 +313,14 @@ def propose(args, info, response):
     if args.stage == "lights":
         if anchors:
             data = data.select(fixed)
-        values, evidence = fit_component(data, response, "lights", True) if args.linear else fit_order(data)
+        if data.basis.shape[-1] != len(info["lights"]) or len(set(info["lights"])) != len(info["lights"]):
+            raise ValueError("light names must be unique and match the rendered groups")
+        values, evidence = (fit_component(data, response, "lights", True) if args.linear
+                            else fit_order(data, light_names=info["lights"], diagnose_lights=args.diagnose_lights))
         report["evidence"] = evidence
-        if values is not None:
+        if values is None:
+            report["fit_luminance_fractions"] = light_support(data, info["lights"])
+        else:
             report["changes"] = dict(zip(info["lights"], values))
     else:
         for name in info[args.stage]:
@@ -330,6 +353,25 @@ def preview(root, info, output, response):
         Image.fromarray(image).save(output / (Path(row["file"]).stem + ".png"))
 
 
+def light_setup(root, info, linear):
+    """Hash the actual working inputs, ignoring the output directory."""
+    h = hashlib.sha256()
+    settings = {k: v for k, v in info.items() if k != "views"}
+    settings.update(linear=linear, views=list(views(info)))
+    h.update(json.dumps(settings, sort_keys=True, allow_nan=False).encode())
+    for row in settings["views"]:
+        inputs = [root / row["file"], Path(row["photo"])]
+        if row.get("exclude"):
+            inputs.append(Path(row["exclude"]))
+        for path in inputs:
+            digest = hashlib.sha256()
+            with path.open("rb") as stream:
+                for block in iter(lambda: stream.read(1024 * 1024), b""):
+                    digest.update(block)
+            h.update(digest.digest())
+    return h.hexdigest()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices=["response", "lights", "base_colors", "roughness", "verify", "preview"])
@@ -340,10 +382,17 @@ def main():
     parser.add_argument("--linear", action="store_true", help="Use normalized scene-linear NPY reference photographs")
     parser.add_argument("--response", type=Path, help="Apply the final display response only to previews")
     parser.add_argument("--cache", type=Path, help="Optional private directory for resized photograph copies")
+    parser.add_argument("--diagnose-lights", action="store_true",
+                        help="Inspect an ordinal light fit for up to 24 steps without proposing edits")
+    parser.add_argument("--previous", type=Path, help="compare a previous light proposal's setup")
     parser.add_argument("--trials", type=Path, nargs="+", default=[])
     parser.add_argument("--against", type=Path, help="Pass directory from reopening the adjusted scene")
     parser.add_argument("--proposal", type=Path, help="Report used to save the adjusted scene")
     args = parser.parse_args()
+    if args.diagnose_lights and (args.stage != "lights" or args.linear):
+        parser.error("--diagnose-lights requires lights without --linear")
+    if args.previous and args.stage != "lights":
+        parser.error("--previous applies to lights only")
     if args.stage == "verify" and not (args.against and args.proposal):
         parser.error("Supply --against and --proposal to verify a trial")
     if args.stage != "verify" and (args.against or args.proposal):
@@ -366,7 +415,20 @@ def main():
         if args.stage == "preview":
             preview(args.root, info, args.output, response)
             return
+        if args.stage == "lights":
+            setup = light_setup(args.root, info, args.linear)
         result = verify(args, info) if args.stage == "verify" else propose(args, info, response)
+        if args.stage == "lights":
+            if setup != light_setup(args.root, read(args.root / "passes.json"), args.linear):
+                raise ValueError("light fitting inputs changed during estimation")
+            result["setup_sha256"] = setup
+            if args.previous:
+                old = read(args.previous)
+                if old.get("stage") != "lights" or not old.get("setup_sha256"):
+                    raise ValueError("expected previous lights report with a setup fingerprint")
+                result["same_setup"] = old["setup_sha256"] == result["setup_sha256"]
+                if result["same_setup"]:
+                    print("Unchanged light fitting setup. Verify the intended change.", file=sys.stderr)
         payload = json.dumps(result, indent=2, allow_nan=False)
         with args.output.open("x", encoding="utf-8") as f:
             f.write(payload + "\n")

@@ -34,6 +34,49 @@ class TriangulateLandmarkTest(unittest.TestCase):
         path.write_text(json.dumps({"landmark": "joint", "observations": views}))
         return path
 
+    def test_rectangles_in_shared_batch(self):
+        path = self.root / "points.json"
+        items = []
+        for name, x, y in [('a', -1, -.6), ('b', 1, -.6), ('c', 1, .6), ('d', -1, .6)]:
+            rows = [self.view(side, [t, 0, 0], [60 + 20*(x-t), 60 - 20*y])
+                    for side, t in [('l', -1.85), ('r', 1.85)]]
+            items.append(dict(landmark=name, observations=rows))
+        face = dict(corners=list('abcd'), max_error=.25)
+        data = dict(landmarks=items, rectangles=dict(tile=face))
+        def run():
+            path.write_text(json.dumps(data))
+            return estimate(path, 1)
+        out = run()
+        tile = out["rectangles"]["tile"]
+        self.assertEqual(out["status"], "provisional")
+        np.testing.assert_allclose(tile["center"], [0, 0, -5], atol=1e-10)
+        np.testing.assert_allclose(tile["axes"], np.eye(3), atol=1e-10)
+        np.testing.assert_allclose(tile["spans"], [2, 1.2])
+        face["corners"] = list("abac")
+        with self.assertRaises(ValueError):
+            run()
+        face["corners"] = list("abcd")
+        items[-1]["observations"][0]["pixel"][1] += 8
+        out = run()
+        self.assertEqual(out["status"], "partial")
+        self.assertEqual(out["rectangles"]["tile"]["reason"], "unresolved_corner")
+        self.assertNotIn("center", out["rectangles"]["tile"])
+
+    def test_rotated_face_and_holds(self):
+        from triangulate_landmark import rectangle
+        face = dict(corners=list("abcd"), max_error=.05)
+        r = np.array([[0., 1, 0], [0, 0, 1], [1, 0, 0]])
+        pts = np.array([[0., 0, 0], [3, 0, 0], [3, 2, 0], [0, 2, 0]]) @ r + 10
+        rows = {k: dict(xyz=v, rms_sensitivity_2px=.01) for k, v in zip("abcd", pts)}
+        np.testing.assert_allclose(rectangle(face, rows)["axes"], r)
+        rows['a']['rms_sensitivity_2px'] = .1
+        self.assertEqual(rectangle(face, rows)["reason"], "sensitive_corner")
+        rows['a']['rms_sensitivity_2px'] = .01
+        pts[2, 0] += 1
+        self.assertEqual(rectangle(face, rows)["reason"], "inconsistent_rectangle")
+        pts[:, [0, 2]] = 0
+        self.assertEqual(rectangle(face, rows)["reason"], "insufficient_span")
+
     def test_reports_xyz_in_the_requested_frame(self):
         first = self.view("left", [-1, 0, 0], [80, 55])
         second = self.view("right", [1, 0, 0], [40, 55])
@@ -104,3 +147,52 @@ class TriangulateLandmarkTest(unittest.TestCase):
             estimate(self.manifest([first, {**second, "role": "test"}]), 0.5)
         with self.assertRaisesRegex(ValueError, "visual_only"):
             estimate(self.manifest([first, {**second, "registration": "visual_only"}]), 0.5)
+
+    def test_batch_distance_checks_and_pixel_sensitivity(self):
+        left = self.view("left", [-1, 0, 0], [80, 60])
+        right = self.view("right", [1, 0, 0], [40, 60])
+        check = self.view("check", [0, 0, 0], [60, 60])
+        row = dict(landmark="a", observations=[left, right], checks=[check])
+        b = dict(landmark="b", observations=[dict(left, pixel=[100, 60]), dict(right, pixel=[60, 60])])
+        file = self.root / "batch.json"
+
+        def run():
+            file.write_text(json.dumps(dict(landmarks=[row, b], distances=[["a", "b"]])))
+            return estimate(file, .5)
+
+        result = run()
+        self.assertAlmostEqual(result["distances"][0]["distance"], 1)
+        self.assertTrue(result["landmarks"][0]["checks"][0]["passed"])
+        # Central differences independently verify sensitivity at a known point.
+        total = 0.
+        for obs in (left, right):
+            for axis in (0, 1):
+                original = obs["pixel"][axis]
+                values = []
+                for step in (-.01, .01):
+                    obs["pixel"][axis] = original + step
+                    values.append(estimate(self.manifest([left, right]), 1)["xyz"])
+                obs["pixel"][axis] = original
+                total += np.linalg.norm(np.subtract(*values)/.02)**2
+        self.assertAlmostEqual(result["landmarks"][0]["rms_sensitivity_2px"], 2*total**.5, places=6)
+        check["pixel"][0] += 5
+        self.assertEqual(run()["unresolved"], ["a"])
+        self.assertIsNone(run()["distances"][0]["distance"])
+        row["checks"] = [left]
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            run()
+        row["checks"] = [dict(check, role="test")]
+        with self.assertRaisesRegex(ValueError, "fitting or review"):
+            run()
+
+    def test_camera_role_and_mixed_frames(self):
+        a = self.view("a", [-1, 0, 0], [80, 60])
+        b = self.view("b", [1, 0, 0], [40, 60])
+        path = self.root / "b.json"
+        data = json.loads(path.read_bytes())
+        path.write_text(json.dumps(dict(data, role="test")))
+        with self.assertRaisesRegex(ValueError, "reserved"):
+            estimate(self.manifest([a, b]), 1)
+        path.write_text(json.dumps(dict(data, world_frame="export")))
+        with self.assertRaisesRegex(ValueError, "world_frame"):
+            estimate(self.manifest([a, b]), 1)

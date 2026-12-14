@@ -40,6 +40,8 @@ python fit_registered.py part.npz audit.json panel trial.json
 blender -b scene.blend --python-exit-code 1 --python blender_mesh.py -- trial.blend "Panel" --parameters trial.json
 ```
 
+Use the default fit for shape changes. Only try `--rigid` when dimensions are independently supported and the residual suggests a pose error. Omit plane, direction, region, node and smoothing options. Inspect `validation.folds[].iou_gain_by_view` for regressions hidden by group means. Each fold refits without its check views. The decision still uses fold averages. Recheck the actual candidate separately. A gain alone cannot identify the cause of a mismatch. Keep any required contacts and verify them separately.
+
 Choose the mask resolution separately from the beauty render. Start with the default 224 px crop. Thin masks can trigger automatic resampling up to 512 px, but a narrow detail on a broad part may not. Inspect the smallest feature that matters in the original mask and check the report’s `crops` and `sampled_sizes`. A source width of *w* pixels spans about *w × sampled size / crop width* working pixels.
 
 If the feature disappears or a real offset falls below the working grid’s uncertainty, isolate the part or rerun from the same mesh and original masks with a larger `--size` (32–2048). Stop when the decision stabilizes or the source limits it. Upsampling cannot recover missing edges. Keep the uncertainty tied to the coarser grid. Compare both candidates on the same source masks and separate views where available.

@@ -42,6 +42,79 @@ def observations(light=True, gamma=1., scale=1., shift=True, seed=90):
 
 
 class Recovery(unittest.TestCase):
+    def test_light_support_uses_fit_groups_and_retains_remainder(self):
+        from fit_appearance import light_support
+        s, _ = observations()
+        s.rgb[:] = 1
+        s.basis[:] = [.25, .5]
+        s.view[:] = 0
+        s.basis[~s.fit] = 0
+        rows = light_support(s, ["key", "fill"])
+        self.assertEqual(rows["0"]["patches"], s.fit.sum())
+        self.assertAlmostEqual(rows["0"]["by_light"]["key"], .25)
+        self.assertAlmostEqual(rows["0"]["remainder"], .25)
+
+    def test_light_iteration_cap_and_unavailable_checks(self):
+        s, _ = observations()
+        with patch("ordinal.np.linalg.solve", return_value=np.array([.001, -.001])):
+            change, evidence = fit_order(s, light_names=["key", "fill"])
+            self.assertIsNone(change)
+            self.assertEqual(evidence["iterations"], 12)
+            change, evidence = fit_order(s, light_names=["key", "fill"], diagnose_lights=True)
+        self.assertIsNone(change)
+        self.assertEqual(evidence["iterations"], 24)
+        self.assertEqual(evidence["last_step_ev"], {"key": -.001, "fill": .001})
+        s.photo[~s.fit] = .4
+        change, evidence = fit_order(s, light_names=["key", "fill"])
+        self.assertIsNone(change)
+        self.assertIn("insufficient ordered pairs", evidence["reason"])
+        self.assertIn("iterations", evidence)
+
+    def test_extended_light_diagnosis_never_proposes_a_change(self):
+        s, _ = observations()
+        ordinary, base = fit_order(s, light_names=["key", "fill"])
+        self.assertIsNotNone(ordinary)
+        change, result = fit_order(s, light_names=["key", "fill"], diagnose_lights=True)
+        self.assertIsNone(change)
+        self.assertEqual(result, base)
+        with self.assertRaises(ValueError):
+            fit_order(s, material=1, diagnose_lights=True)
+
+    def test_convergence_is_not_acceptance(self):
+        s, _ = observations()
+        s.photo[~s.fit] = s.rgb[~s.fit]
+        change, evidence = fit_order(s, light_names=["a", "b"])
+        self.assertIsNone(change)
+        self.assertTrue(evidence["fit_improved"])
+        self.assertFalse(evidence["checks_passed"])
+        self.assertEqual(evidence["reason"], "light check failed")
+
+    def test_hold_identifies_light_without_applying_step(self):
+        s, _ = observations()
+        s.photo = (s.rgb + s.basis @ np.array([0., 3.])) / 4
+        change, details = fit_order(s, light_names=["fill", "rim"])
+        self.assertIsNone(change)
+        self.assertEqual(details["exceeded"][0]["light"], "rim")
+        self.assertGreater(details["exceeded"][0]["attempted_ev"], details["limit_ev"])
+        self.assertEqual(set(details["matches_by_view"]), {"0", "1", "2"})
+
+    def test_light_retry_fingerprint_excludes_test_and_tracks_mask(self):
+        from fit_appearance import light_setup
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            active = dict(id="work", registration="verified", role="fit", camera="a",
+                          file="pass", photo=str(root/"photo"), exclude=str(root/"mask"))
+            held = dict(id="held", registration="verified", role="test", camera="b",
+                        file="unread", photo=str(root/"unread"))
+            info = dict(views=[active, held], lights=["key", "fill"])
+            for f in ("pass", "photo", "mask"):
+                (root/f).write_bytes(b"first")
+            first = light_setup(root, info, False)
+            self.assertEqual(first, light_setup(root, info, False))
+            self.assertNotEqual(first, light_setup(root, dict(info, lights=["key"]), False))
+            (root/"mask").write_bytes(b"second")
+            self.assertNotEqual(first, light_setup(root, info, False))
+
     def test_calibrated_change_and_fixed_reference(self):
         for light, kind in ((True, "lights"), (False, "base_colors")):
             s, truth = observations(light)
@@ -201,6 +274,8 @@ class Evidence(unittest.TestCase):
             proposal.write_text(json.dumps(dict(scene_sha256="original", stage="response",
                                                  linear=False, status="candidate", response=IDENTITY)))
             for stage, extra in [("base_colors", ["--tone"]), ("lights", ["--response", proposal]),
+                                 ("lights", ["--linear", "--diagnose-lights"]),
+                                 ("base_colors", ["--diagnose-lights"]),
                                  ("response", ["--linear", "--tone"]), ("preview", ["--response", proposal])]:
                 out = d / "out"
                 with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()), patch.object(

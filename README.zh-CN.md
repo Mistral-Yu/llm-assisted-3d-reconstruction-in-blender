@@ -406,6 +406,10 @@ flowchart TD
 ### 论文和数据集
 
 - [AHa-3D: 3D-Based Feedback and Refinement Loop for Agentic Real2Sim](https://arxiv.org/abs/2612.15487) · Xu, Bian and Gao, 2026. 为部件检查中的候选视角推荐和差异叠加提供了思路。
+- [Fitting Parameterized Three-Dimensional Models to Images](https://www.cs.ubc.ca/~lowe/papers/pami91/pamilatex.html) · Lowe, 1991. 参考了轮廓法线方向的误差和投影导数。
+- [Embedded Deformation for Shape Manipulation](https://doi.org/10.1145/1276377.1276478) · Sumner, Schmid and Pauly, 2007. 借鉴了空间变形控制的思路。本实现结合仿射变换与按距离加权的位移。
+- [Large Steps in Inverse Rendering of Geometry](https://rgl.epfl.ch/publications/Nicolet2021Large) · Nicolet et al., 2021. [Shape from Silhouette Probability Maps](https://openaccess.thecvf.com/content_cvpr_2013/papers/Tabb_Shape_from_Silhouette_2013_CVPR_paper.pdf) · Tabb, 2013. 用于了解变形平滑性以及掩膜和相机误差对细薄形状的影响。
+- [Visual Hull](https://cgvg.polito.it/vhull.html) · Laurentini. [Regularised Marching Tetrahedra](https://doi.org/10.1016/S0097-8493(99)00076-X) · Treece et al., 1999. 用于了解如何从多视角轮廓的视锥交集提取等值面，生成可选的初始网格。
 - [Mip-NeRF 360](https://jonbarron.info/mipnerf360/) · Barron et al., CVPR 2022. Counter 案例的原始照片来源。
 - [Structure-from-Motion Revisited](https://openaccess.thecvf.com/content_cvpr_2016/papers/Schonberger_Structure-From-Motion_Revisited_CVPR_2016_paper.pdf) · Schönberger and Frahm, CVPR 2016. 通过运动恢复结构与相机配准。
 - [3D Gaussian Splatting for Real-Time Radiance Field Rendering](https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/) · Kerbl et al., SIGGRAPH 2023. 用于检查场景布局和遮挡的 3DGS 方法。

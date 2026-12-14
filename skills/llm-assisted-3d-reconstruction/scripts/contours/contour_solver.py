@@ -568,8 +568,10 @@ def cross_validate(vertices, triangles, observations, *, uncertainty=2., **optio
             candidate = local_positions(vertices, parameters)
             def score(points):
                 shape = (points-center)/size
-                return np.mean([views[i].measure(shape, triangles) for i in hold], axis=0)
-            before, after = score(vertices), score(candidate)
+                return np.array([views[i].measure(shape, triangles) for i in hold])
+            base, trial = score(vertices), score(candidate)
+            record["iou_gain_by_view"] = dict(zip(record["check"], (trial[:, 1] - base[:, 1]).tolist()))
+            before, after = base.mean(axis=0), trial.mean(axis=0)
             record.update(before=float(before[1]), after=float(after[1]),
                           gain=float(after[1]-before[1]), loss_reduction=float(before[0]-after[0]))
         except (ValueError, np.linalg.LinAlgError) as error:

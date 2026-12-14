@@ -19,6 +19,10 @@ def _links(space):
     minimum = options.get("shared_tracks", 5)
     if not 0 < threshold <= 1 or type(minimum) is not int or minimum < 1:
         raise ValueError("invalid observation link settings")
+    # Geometry and tracks belong to one immutable inventory snapshot.
+    key = (minimum, threshold)
+    if getattr(space, "_link_key", None) == key:
+        return space._link_graph
     n = len(space.ids)
     # A ubiquitous feature is weak evidence for joining two local neighborhoods.
     rows = [t for t in space.tracks if len(t) <= 64]
@@ -33,7 +37,9 @@ def _links(space):
     similarity = common.data / np.sqrt(support[common.row] * support[common.col])
     keep = (common.row < common.col) & (common.data >= minimum) & (similarity >= threshold)
     upper = csr_matrix((similarity[keep], (common.row[keep], common.col[keep])), shape=(n, n))
-    return upper + upper.T
+    space._link_graph = upper + upper.T
+    space._link_key = key
+    return space._link_graph
 
 
 def frontier(space, inspected):
@@ -53,6 +59,50 @@ def frontier(space, inspected):
             if j not in result or strength > result[j]["overlap"]:
                 result[int(j)] = dict(anchor=space.ids[i], overlap=float(strength))
     return result
+
+
+def comparison_anchors(space, checked, proposed, linked=None, focus=None):
+    """Describe direct comparisons against the checked set, never a proposed chain."""
+    if not checked or not proposed:
+        return {}
+    if linked is None:
+        linked = frontier(space, checked)
+    graph = _links(space)
+    index = {k: i for i, k in enumerate(space.ids)}
+    known = {index[k] for k in checked if k in index}
+    paired = set().union(*(cells for (i, j), cells in space.pairs.items()
+                           if i in known and j in known))
+    def gain_for(i, j):
+        cells = space.pairs.get(tuple(sorted((i, j))), set())
+        if focus is not None:
+            cells = cells & focus
+        return len(cells - paired)
+
+    results = {}
+    for name in proposed:
+        i = index[name]
+        row = dict(linked.get(i, {}))
+        best = (0, 0., 0)
+        links = graph.getrow(i)
+        for j, overlap in zip(links.indices, links.data):
+            if j not in known:
+                continue
+            best = max(best, (gain_for(i, int(j)), float(overlap), -int(j)))
+        if not best[0]:
+            # Some long tracks support a ray pair but cannot establish a
+            # reliable overlap link. Only offer that pair for visual review.
+            for j in known:
+                best = max(best, (gain_for(i, j), 0., -j))
+        gain, strength, neg_index = best
+        row["new_paired_cells"] = gain
+        if gain and space.ids[-neg_index] != row.get("anchor"):
+            row["shape_anchor"] = space.ids[-neg_index]
+            if strength:
+                row["shape_overlap"] = strength
+            else:
+                row["weak_shape_link"] = True
+        results[name] = row
+    return results
 
 
 def _groups(space):
@@ -222,6 +272,7 @@ def _overview(space, zones, subjects):
     batch = options.get("probe_views", 8)
     return dict(views=probes, coverage=growth, target=target, stop_reason=reason,
                 shape_views=extra, shape_budget=budget,
+                shape_anchors=comparison_anchors(space, set(probes), extra),
                 combined_coverage=seen / total if total else None,
                 paired_coverage=paired / total if total else None,
                 batches=[order[i:i+batch] for i in range(0, len(order), batch)],

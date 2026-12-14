@@ -86,6 +86,12 @@ python -B "$SKILL_DIR/scripts/triangulate_landmark.py" landmark.json landmark-re
 
 The helper excludes landmarks in the bundle’s invalid rectification mask and lists them in `excluded_views`. Fewer than two usable views leave XYZ unresolved. A weak viewing angle, a point behind a camera, or a residual above tolerance leaves XYZ unresolved. Check a provisional point in another fitting or review photo when visible. With no reliable common landmark, compare contours, contacts and known support planes, or use qualified depth. Leave uncertain depth and unseen extents open.
 
+For a batch, use the same command with a top-level `landmarks` array of the records above. Keep `alignment` and `units` at the root. Use cameras from one verified reconstruction. Conflicting frame labels are rejected, but identical labels cannot establish a shared origin. Give each point a unique `landmark` ID, optionally an `object_id` and `checks` (same format as observations, from other working views). For a review camera bundle set `"role":"review"` explicitly in its row. Checks never enter the solve. Request lengths with e.g. `"distances":[["left","right"]]`. A failed check or weak fit leaves the point and dependent lengths null. Exit 1 preserves the report for review. Invalid input exits 2.
+
+For a known rectangular face, optionally add `"rectangles":{"panel":{"corners":["a","b","c","d"],"max_error":0.02}}` to the batch. Mark four physical corners in perimeter order. Set the tolerance in output units. The provisional center, spans and unit axes (first edge, adjacent edge from the first corner, their cross product) describe that face only. Winding controls the normal. Verify the fit in another working view. A missing corner, sensitivity or residual above tolerance, or span ≤ four tolerances holds the face (exit 1). Recheck the correspondence and scale before relaxing tolerance.
+
+Save the report with the subject notes. Inspect residuals, ray angles and `rms_sensitivity_2px` (local RMS displacement in output units for independent two-pixel errors per coordinate). Confirm the same physical feature across separate camera groups. Re-mark doubtful points or request another angle. Transfer only reviewed evidence into the register, converting units only with verified scale.
+
 ### Optional source-photo proposals on macOS
 
 On Windows, use the manual masks or segmentation model described above and supply the same reviewed PNG masks.

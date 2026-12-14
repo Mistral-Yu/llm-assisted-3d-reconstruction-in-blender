@@ -24,6 +24,12 @@ Compare the same surface locations across complementary fitting photos. Look for
 
 Recreate the supported detail with painted or procedural textures and authored decals. Put markings and pigment in base color, and keep supported wear or relief editable in roughness and bump. Check the material under changed light and from another view. Apply photo pixels only in the [optional projection step](#recover-detail-with-multi-view-projection).
 
+### Check a texture sample before reuse
+
+For a repeating crop, run `python "$SKILL_DIR/scripts/check_texture_patch.py" patch.png --tile repeat.png`. Inspect the 3×3 preview for foreign shapes or seams. Omit `--tile` for unique markings. Optional inputs share the exact pixel grid: `--mask target.png` (white target), `--depth depth.npy` (positive camera depth), and `--peer other.png` (another working view already aligned to the same surface). Use working photos only.
+
+Review connected edges, off-target pixels, depth breaks and weak pattern agreement against the source. Genuine patterns can trigger warnings. A quiet report cannot prove visibility or cleanliness. Re-crop, mask or author the texture when in doubt.
+
 ## Recover detail with multi-view projection
 
 Use projection late, after the geometry, registered cameras, UVs and authored material are verified. Reserve it for stable detail still worth recovering, such as unique wear or complex markings. Retain the authored material as a separate, usable baseline. Take source images from complementary registered fitting views and require overlapping usable observations of the specific surface. Keep reserved test views out of the texture sources.

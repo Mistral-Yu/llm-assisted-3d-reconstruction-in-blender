@@ -412,6 +412,10 @@ We aim to improve this benchmarking procedure by drawing on [AgentReconArena](ht
 ### Research and datasets
 
 - [AHa-3D: 3D-Based Feedback and Refinement Loop for Agentic Real2Sim](https://arxiv.org/abs/2612.15487) · Xu, Bian and Gao, 2026. Inspired the use of suggested viewpoints and discrepancy overlays to guide part-level review.
+- [Fitting Parameterized Three-Dimensional Models to Images](https://www.cs.ubc.ca/~lowe/papers/pami91/pamilatex.html) · Lowe, 1991. Contour-normal residuals and projection derivatives.
+- [Embedded Deformation for Shape Manipulation](https://doi.org/10.1145/1276377.1276478) · Sumner, Schmid and Pauly, 2007. Inspired spatial control of deformation. This solver combines an affine transform with distance-weighted displacements.
+- [Large Steps in Inverse Rendering of Geometry](https://rgl.epfl.ch/publications/Nicolet2021Large) · Nicolet et al., 2021. [Shape from Silhouette Probability Maps](https://openaccess.thecvf.com/content_cvpr_2013/papers/Tabb_Shape_from_Silhouette_2013_CVPR_paper.pdf) · Tabb, 2013. Background on smooth deformation and the sensitivity of thin shapes to mask and camera errors.
+- [Visual Hull](https://cgvg.polito.it/vhull.html) · Laurentini. [Regularised Marching Tetrahedra](https://doi.org/10.1016/S0097-8493(99)00076-X) · Treece et al., 1999. Background for the optional initial mesh from silhouettes and isosurface extraction.
 - [Mip-NeRF 360](https://jonbarron.info/mipnerf360/) · Barron et al., CVPR 2022. Source photographs for the Counter example.
 - [Structure-from-Motion Revisited](https://openaccess.thecvf.com/content_cvpr_2016/papers/Schonberger_Structure-From-Motion_Revisited_CVPR_2016_paper.pdf) · Schönberger and Frahm, CVPR 2016. Structure-from-motion and registered camera poses.
 - [3D Gaussian Splatting for Real-Time Radiance Field Rendering](https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/) · Kerbl et al., SIGGRAPH 2023. A method and reference representation for checking layout and occlusion.

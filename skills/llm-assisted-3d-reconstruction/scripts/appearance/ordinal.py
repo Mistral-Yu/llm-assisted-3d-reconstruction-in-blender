@@ -79,8 +79,10 @@ def equal_pairs(data, material):
     return np.hstack(matches) if matches else np.empty((3, 0), dtype=int)
 
 
-def fit_order(data, material=None):
+def fit_order(data, material=None, *, light_names=None, diagnose_lights=False):
     """Use near-equality for fitting and well-separated ordered pairs for checking."""
+    if diagnose_lights and material is not None:
+        raise ValueError("extended diagnostics are only for light groups")
     i, j, c = equal_pairs(data, material)
     if len(np.unique(data.view[i])) < 2 or len(np.unique(i)) < 24 or np.bincount(c, minlength=3).min() < 8:
         return None, {"reason": "insufficient same-frame matches in the fitting groups"}
@@ -100,7 +102,8 @@ def fit_order(data, material=None):
     p = np.zeros(a.shape[1])
     damping = .008**2 * np.eye(len(p))
     limit = 1.5 if light else .65
-    for iteration in range(12):
+    threshold = .0001
+    for iteration in range(24 if diagnose_lights else 12):
         gain = np.exp2(p)
         u, v = x + a @ (gain-1), y + b @ (gain-1)
         total = np.maximum(u+v, 1e-12)
@@ -114,25 +117,46 @@ def fit_order(data, material=None):
         step = np.linalg.solve(lhs @ jac + damping, lhs @ error + damping @ p)
         p -= np.clip(step, -.5, .5)
         if np.max(np.abs(p)) > limit:
-            return None, {"reason": "estimated change exceeds trust region"}
-        if np.max(np.abs(step)) < .0001:
+            report = dict(reason="estimated change exceeds trust region",
+                          iteration=iteration + 1, limit_ev=limit)
+            if light:
+                names = list(range(len(p))) if light_names is None else light_names
+                report["exceeded"] = [dict(light=names[k], attempted_ev=float(p[k]))
+                                      for k in np.flatnonzero(np.abs(p) > limit)]
+                # The solve weights views equally. Match counts describe support, not blame.
+                report["matches_by_view"] = {str(v): int(n) for v, n in
+                                              zip(*np.unique(data.view[i], return_counts=True))}
+            return None, report
+        if np.max(np.abs(step)) < threshold:
             break
     else:
-        return None, {"reason": "insufficient convergence"}
+        report = {"reason": "insufficient convergence"}
+        if light and light_names is not None:
+            report.update(iterations=iteration + 1, tolerance_ev=threshold,
+                          last_step_ev=dict(zip(light_names, (-np.clip(step, -.5, .5)).tolist())))
+        return None, report
     gain = np.exp2(p)
     delta = gain-1
     sample = pairs(data, material)
     if len(np.unique(sample[0][~data.fit[sample[0]]])) < 8:
-        return None, {"reason": "insufficient ordered pairs in check views"}
+        report = {"reason": "insufficient ordered pairs in check views"}
+        if light:
+            report["iterations"] = iteration + 1
+        return None, report
     change = (data.basis @ delta if light else
               (data.material == material)[:, None] * data.diffuse * delta)
     before = _order_errors(data, sample, data.rgb, fit=False)
     candidate = _order_errors(data, sample, data.rgb + change, fit=False)
     train_before = _order_errors(data, sample, data.rgb, fit=True)
     train_after = _order_errors(data, sample, data.rgb + change, fit=True)
-    supported = (len(train_before) >= 2 and mean(train_after, "disagreement") < mean(train_before, "disagreement")
-                 and improves(before, candidate, "disagreement", .02))
-    return gain.tolist() if supported else None, dict(before=before, predicted=candidate, ratios=gain.tolist())
+    fit_ok = len(train_before) >= 2 and mean(train_after, "disagreement") < mean(train_before, "disagreement")
+    check_ok = improves(before, candidate, "disagreement", .02)
+    report = dict(before=before, predicted=candidate, ratios=gain.tolist())
+    if light:
+        report.update(iterations=iteration + 1, fit_improved=fit_ok, checks_passed=check_ok)
+        if not (fit_ok and check_ok):
+            report["reason"] = "insufficient fit improvement" if not fit_ok else "light check failed"
+    return gain.tolist() if fit_ok and check_ok and not diagnose_lights else None, report
 
 
 def bracket_order(data, values):

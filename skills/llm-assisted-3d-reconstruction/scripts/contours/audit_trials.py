@@ -35,7 +35,7 @@ def screen(part, views, scores, uncertainty):
 def trial_key(args, prepared):
     # Bind reuse to exactly the geometry and sampled masks used by the solver.
     vertices, triangles, names, views, _, _ = prepared
-    digest = hashlib.sha256(b"contour-trial-v1")
+    digest = hashlib.sha256(b"contour-trial-v2")
 
     def array(data):
         digest.update(str((data.shape, data.dtype)).encode())

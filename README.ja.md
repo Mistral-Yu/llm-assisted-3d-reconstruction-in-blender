@@ -410,6 +410,10 @@ $llm-assisted-3d-reconstruction を使い、各モデルで [課題一覧] を
 ### 論文とデータセット
 
 - [AHa-3D: 3D-Based Feedback and Refinement Loop for Agentic Real2Sim](https://arxiv.org/abs/2612.15487) · Xu, Bian and Gao, 2026. 部品ごとの検品で候補視点を提案し、差分を重ねて確認する着想を得た研究。
+- [Fitting Parameterized Three-Dimensional Models to Images](https://www.cs.ubc.ca/~lowe/papers/pami91/pamilatex.html) · Lowe, 1991. 輪郭の法線方向の誤差と投影の微分を参考にしました。
+- [Embedded Deformation for Shape Manipulation](https://doi.org/10.1145/1276377.1276478) · Sumner, Schmid and Pauly, 2007. 空間内で変形を制御する着想を得ました。本実装はアフィン変換と距離で重み付けした変位を組み合わせます。
+- [Large Steps in Inverse Rendering of Geometry](https://rgl.epfl.ch/publications/Nicolet2021Large) · Nicolet et al., 2021. [Shape from Silhouette Probability Maps](https://openaccess.thecvf.com/content_cvpr_2013/papers/Tabb_Shape_from_Silhouette_2013_CVPR_paper.pdf) · Tabb, 2013. 変形の滑らかさと、細い形状に対するマスクやカメラの誤差の影響を調べた際の参考文献です。
+- [Visual Hull](https://cgvg.polito.it/vhull.html) · Laurentini. [Regularised Marching Tetrahedra](https://doi.org/10.1016/S0097-8493(99)00076-X) · Treece et al., 1999. 輪郭から初期メッシュを作る任意工程で、視体積の共通部分と等値面の抽出を調べた際の参考文献です。
 - [Mip-NeRF 360](https://jonbarron.info/mipnerf360/) · Barron et al., CVPR 2022. Counterで使った元写真の配布元。
 - [Structure-from-Motion Revisited](https://openaccess.thecvf.com/content_cvpr_2016/papers/Schonberger_Structure-From-Motion_Revisited_CVPR_2016_paper.pdf) · Schönberger and Frahm, CVPR 2016. SfMによるカメラ登録。
 - [3D Gaussian Splatting for Real-Time Radiance Field Rendering](https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/) · Kerbl et al., SIGGRAPH 2023. 配置や遮蔽の確認に使う3DGSの手法。

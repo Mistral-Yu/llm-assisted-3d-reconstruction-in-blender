@@ -170,6 +170,8 @@ def fit(args, prepared=None):
     options = dict(nodes=args.nodes, iterations=args.iterations, limit=args.limit, plane=args.plane,
                    smoothness=args.smoothness, robust=True, axis=args.axis, tangent_normal=args.tangent_normal,
                    region=args.region, feather=args.feather)
+    if getattr(args, "rigid", False):
+        options.update(rigid=True, nodes=0, smoothness=0.)
     parameters, trace = solve(vertices, triangles, views, **options)
     validation = (cross_validate(vertices, triangles, views, uncertainty=args.uncertainty, **options)
                   if trace["status"] == "candidate" else {"status": "unchanged"})
@@ -191,7 +193,7 @@ def main():
     parser.add_argument("output", type=Path, help="New candidate JSON for blender_mesh.py --parameters")
     parser.add_argument("--skill-scripts", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--size", type=int, default=224, help="Initial crop size. Thin masks may use up to 512 native pixels")
-    parser.add_argument("--nodes", type=int, default=32, help="3D control count, 0 for affine only")
+    parser.add_argument("--nodes", type=int, help="3D control count (default 32), 0 for affine only")
     parser.add_argument("--iterations", type=int, default=8, help="Iteration bound per stage")
     parser.add_argument("--limit", type=float, default=.20, help="Displacement cap relative to mesh diameter")
     parser.add_argument("--uncertainty", type=float, default=2.,
@@ -200,11 +202,16 @@ def main():
     parser.add_argument("--plane", type=float, nargs=4, metavar=("NX", "NY", "NZ", "D"),
                         help="Optional support plane n dot X >= D, in mesh coordinates")
     direction = parser.add_mutually_exclusive_group()
+    direction.add_argument("--rigid", action="store_true", help="Try translation and rotation only")
     direction.add_argument("--axis", type=float, nargs=3, help="Allow motion along a known world axis")
     direction.add_argument("--tangent-normal", type=float, nargs=3, help="Preserve position along this normal")
     parser.add_argument("--region", type=float, nargs=6, help="World bounds x0 y0 z0 x1 y1 z1")
     parser.add_argument("--feather", type=float, help="Outside transition width in working units")
     args = parser.parse_args()
+    if args.rigid and any(x is not None for x in (args.region, args.plane, args.smoothness, args.nodes)):
+        parser.error("--rigid requires a whole part without plane, smoothing or node options")
+    if args.nodes is None:
+        args.nodes = 32
     if (args.region is None) != (args.feather is None):
         parser.error("Use --region and --feather together")
     sys.path.insert(0, str(args.skill_scripts.resolve()))
