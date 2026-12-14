@@ -141,7 +141,7 @@ flowchart TD
     scope["Choose the subject and its state<br/>Identify transient occluders"]
     roles["Group by capture and purpose<br/>Reserve suitable checks"]
     route{"Available evidence<br/>for this region?"}
-    sparse["Try SfM on stable features"]
+    sparse["Run SfM with COLMAP or similar<br/>Estimate camera poses and a sparse point cloud"]
     pair["Pair photos with cameras<br/>Check crop, lens and frame"]
     assess{"Do landmarks and projections<br/>support the intended detail?"}
     fix["Correct a specific input<br/>or change the photo subset"]
