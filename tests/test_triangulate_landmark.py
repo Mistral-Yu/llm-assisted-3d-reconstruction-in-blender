@@ -10,7 +10,7 @@ from PIL import Image
 from skill_paths import SKILL_SCRIPTS
 
 sys.path.insert(0, str(SKILL_SCRIPTS))
-from triangulate_landmark import estimate
+from alignment.triangulate_landmark import estimate
 
 
 class TriangulateLandmarkTest(unittest.TestCase):
@@ -63,7 +63,7 @@ class TriangulateLandmarkTest(unittest.TestCase):
         self.assertNotIn("center", out["rectangles"]["tile"])
 
     def test_rotated_face_and_holds(self):
-        from triangulate_landmark import rectangle
+        from alignment.triangulate_landmark import rectangle
         face = dict(corners=list("abcd"), max_error=.05)
         r = np.array([[0., 1, 0], [0, 0, 1], [1, 0, 0]])
         pts = np.array([[0., 0, 0], [3, 0, 0], [3, 2, 0], [0, 2, 0]]) @ r + 10

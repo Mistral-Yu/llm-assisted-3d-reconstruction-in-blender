@@ -6,9 +6,12 @@ import json
 from pathlib import Path
 import sys
 
-import check_research as reg
-from check_research import require
-from research_context import source_key
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from research import check_research as reg
+from research.check_research import require
+from research.research_context import source_key
 
 
 def working(cameras):

@@ -10,7 +10,7 @@ Use existing multi-view depth or a dense scan when it can resolve a placement, p
 
 ## Compare against an editable model
 
-Use [blender_mvs_audit.py](../scripts/blender_mvs_audit.py) in Blender background mode with NumPy. The inputs below form a JSON file. Paths are relative to that file or absolute.
+Use [blender_mvs_audit.py](../scripts/scans/blender_mvs_audit.py) in Blender background mode with NumPy. The inputs below form a JSON file. Paths are relative to that file or absolute.
 
 ```json
 {
@@ -32,7 +32,7 @@ The optional reference geometry is an XYZ `(N,3)` array named `xyz` in an NPZ po
 
 ```sh
 blender -b --factory-startup --disable-autoexec model.blend --python-exit-code 1 \
-  -P "$SKILL_DIR/scripts/blender_mvs_audit.py" -- audit.json checks/mvs-audit --stride 4
+  -P "$SKILL_DIR/scripts/scans/blender_mvs_audit.py" -- audit.json checks/mvs-audit --stride 4
 ```
 
 Read `report.json` for reference support, paired samples, missing model hits, median signed difference and P95 absolute difference. Use per-view regions of interest and the source validity mask to check weak regions separately. Good agreement with the reference can also carry through its errors; check suspect regions against the photographs. The per-view NPZ files contain sampled pixel coordinates and both depth arrays. Positive differences mean the model is farther from the camera. The helper compares the first intersections of evaluated meshes from objects in the active layer. Treat transparency, object or collection instances, particles and render-only displacement separately. Inspect missing samples and use the same view, ROI and stride on candidate versions. The scores are diagnostics. Check each view's status. `no_reference_support` identifies a view with no valid depth samples, and `no_model_overlap` identifies reference samples with no paired model hit. The report is still written. A mixed run is `partial`; a run with zero pairs across all views is `unmeasurable` and exits nonzero.
@@ -44,11 +44,11 @@ With `reference_geometry` and `reference_frame` declared, `--save-reference` cre
 Use a known-good OpenMVS build for the host OS and CPU architecture. Pass the folder containing the programs to `--openmvs-bin`. The helper uses the `.exe` names on Windows. Prepare a rectified COLMAP workspace using the [OpenMVS import instructions](https://github.com/cdcseacave/openMVS/wiki/Usage). Keep the camera/image pairing and coordinates of the original capture. For camera models that are already pinhole, the matching full images and COLMAP model can be staged as `images/` and `sparse/`; no pose refit is required. For classic COLMAP dense stereo on a compatible host, its [dense reconstruction documentation](https://colmap.github.io/tutorial.html#dense-reconstruction) describes another producer.
 
 ```sh
-python -B "$SKILL_DIR/scripts/build_mvs_reference.py" rectified checks/mvs-reference \
+python -B "$SKILL_DIR/scripts/scans/build_mvs_reference.py" rectified checks/mvs-reference \
   --openmvs-bin /path/to/openmvs/bin --mesh --dry-run
 ```
 
-[build_mvs_reference.py](../scripts/build_mvs_reference.py) plans import, densification and optional untextured meshing. The dry run prints a plan without launching OpenMVS. Before running it, create the output parent (for example, `mkdir -p checks`), then drop `--dry-run`. It gives OpenMVS all registered cameras in the supplied model. Depth creation still depends on usable neighbors and may skip unsupported views. Begin with a representative, overlapping subset if the capture is large or available RAM matters, then use the full workspace when additional coverage justifies the cost. Tune `--max-resolution`, `--threads` and `--timeout` for the host. Review the stage logs, `dense.ply` and optional `reference.ply`; both use the source frame. Reuse observed depth where present and use mesh-derived depth for supplemental geometric context. Reserve any [photo texture projection](authored-surfaces.md#recover-detail-with-multi-view-projection) for optional finishing.
+[build_mvs_reference.py](../scripts/scans/build_mvs_reference.py) plans import, densification and optional untextured meshing. The dry run prints a plan without launching OpenMVS. Before running it, create the output parent (for example, `mkdir -p checks`), then drop `--dry-run`. It gives OpenMVS all registered cameras in the supplied model. Depth creation still depends on usable neighbors and may skip unsupported views. Begin with a representative, overlapping subset if the capture is large or available RAM matters, then use the full workspace when additional coverage justifies the cost. Tune `--max-resolution`, `--threads` and `--timeout` for the host. Review the stage logs, `dense.ply` and optional `reference.ply`; both use the source frame. Reuse observed depth where present and use mesh-derived depth for supplemental geometric context. Reserve any [photo texture projection](authored-surfaces.md#recover-detail-with-multi-view-projection) for optional finishing.
 
 For the bundled comparison path, generate `reference.ply` with `--mesh`, then set `reference_geometry` to that mesh and `reference_frame` to `source` in the audit manifest. Supply the matching camera in each view and omit its `depth` and `depth_frame`. The comparison raycasts the mesh. For direct depth, convert the producer's `.dmap` files externally to the NPZ contract above. Verify camera IDs, intrinsics, dimensions, validity and camera-axis Z in source units before measuring. A dense point-only PLY can serve as a viewport reference.
 

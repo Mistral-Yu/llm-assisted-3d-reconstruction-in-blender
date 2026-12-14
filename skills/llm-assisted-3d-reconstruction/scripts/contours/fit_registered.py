@@ -7,11 +7,14 @@ import sys
 import numpy as np
 from PIL import Image
 
-from contour_solver import (Observation, cross_validate, interior_fraction, pixel_camera,
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from contours.contour_solver import (Observation, cross_validate, interior_fraction, pixel_camera,
                             project, solve, usable_views)
-from constraints import WeakEvidence, exclude_cuts, local_mesh
-from deformation import local_positions
-from portable_raster import raster_coverage
+from contours.constraints import WeakEvidence, exclude_cuts, local_mesh
+from contours.deformation import local_positions
+from contours.portable_raster import raster_coverage
 
 
 class UnusableView(ValueError):
@@ -97,8 +100,8 @@ def mask_view(base, row, part, cameras, frame, vertices, size, max_size=None):
 
 def masks(manifest, part, mesh_names, cameras, vertices, size, role="fit", skipped=None,
           max_size=None, cuts=None, explicit=False, view_ids=None):
-    from audit_parts import read_manifest
-    from estimate_part_placements import working_frame
+    from inspection.audit_parts import read_manifest
+    from alignment.estimate_part_placements import working_frame
     from view_registration import registration
 
     parts, views, alignment = read_manifest(manifest, include_alignment=True)
@@ -130,7 +133,7 @@ def masks(manifest, part, mesh_names, cameras, vertices, size, role="fit", skipp
 
 
 def measure(vertices, triangles, views):
-    from compare_views import contour_metrics
+    from inspection.compare_views import contour_metrics
     from scipy.ndimage import binary_fill_holes
 
     result = {}

@@ -12,7 +12,7 @@ If registration holds only in part of a frame, define that region from independe
 Use the same audit manifest and output scores to make small comparison sheets. The helper automatically refreshes fitting and review rows when a mask or ID pass changes size or modification time, or when prior scores lack this information. See `refreshed_views` in the sheet report. It leaves the original scores intact. Rerun the audit for updated appearance metrics or if a copy preserved timestamps:
 
 ```sh
-python -B "$SKILL_DIR/scripts/review_parts.py" audit.json scores.json checks/part-review --parts 3 --views 2
+python -B "$SKILL_DIR/scripts/inspection/review_parts.py" audit.json scores.json checks/part-review --parts 3 --views 2
 ```
 
 Open the part and view order in `review.json`. The helper ranks discrepancies using fitting and review scores, prefers views with a sufficiently visible reference, then looks for a usable different camera `group`. Assign groups by which side or elevation is visible. Without angle groups, a second view is a suggestion and its viewpoint difference is unknown. A single usable photo still produces a sheet. The candidates list flags frame clipping, small or masked reference support, and any `part_visibility` supplied as a per-view mapping from part ID to `clear`, `occluded` or `clipped`. Occlusion must come from the source review. A missing render with a visible photo mask remains a discrepancy.

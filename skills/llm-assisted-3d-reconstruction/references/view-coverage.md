@@ -7,7 +7,7 @@ Before blockout, inventory the working photos across the whole subject or site. 
 Use the [project interpreter](platform-tools.md). For COLMAP, start with an inventory of registered image names. The helper reads a text or binary sparse model. It assigns **unused** to every row. Review the list before selection. Include missing or unregistered photos separately. If present, `expected_views` must list every current `views[].id`, including reserved rows. When renaming an ID, retain the registered image name in `image` and update both lists. Keep this inventory in the project.
 
 ```sh
-python -B "$SKILL_DIR/scripts/view_coverage.py" sparse/0 > inventory.json
+python -B "$SKILL_DIR/scripts/cameras/view_coverage.py" sparse/0 > inventory.json
 ```
 
 Use stable IDs shared with the audit. Assign [roles](multiview-parts.md#choose-cameras-for-the-decision) before iteration. Only `fit` and `review` participate. Keep `test` and `unused` out of selection and working audits. A shared upstream reconstruction can still reflect those photos. Mark weak poses `visual_only`. Mark `inspected` only after actually looking at the relevant photo. Reset it when starting a new inspection cycle.
@@ -42,12 +42,12 @@ Use `spatial.inspection_plan.overview` to establish one layout. Inspect its `bat
 - Set these fractions in the inventory's `planning` object. The separate `probe_views` setting limits each batch and regional probe, never the total overview. The regional `coverage` setting only guides inspection zones. Use zones for finding gaps while keeping shared structures in a common frame.
 
 ```sh
-python -B "$SKILL_DIR/scripts/audit_coverage.py" inventory.json --add 0 > gaps.json
+python -B "$SKILL_DIR/scripts/cameras/audit_coverage.py" inventory.json --add 0 > gaps.json
 # After inspecting the initial batches and updating the inventory
-python -B "$SKILL_DIR/scripts/select_views.py" inventory.json --propagate --add 2
-python -B "$SKILL_DIR/scripts/select_views.py" inventory.json --target 2 1 3 --target 2 1 4 --add 2
-python -B "$SKILL_DIR/scripts/select_views.py" inventory.json --stage shape --add 2 --region 0 -1 0
-python -B "$SKILL_DIR/scripts/audit_parts.py" working.json --coverage inventory.json --add-views 4 > checked.json
+python -B "$SKILL_DIR/scripts/cameras/select_views.py" inventory.json --propagate --add 2
+python -B "$SKILL_DIR/scripts/cameras/select_views.py" inventory.json --target 2 1 3 --target 2 1 4 --add 2
+python -B "$SKILL_DIR/scripts/cameras/select_views.py" inventory.json --stage shape --add 2 --region 0 -1 0
+python -B "$SKILL_DIR/scripts/inspection/audit_parts.py" working.json --coverage inventory.json --add-views 4 > checked.json
 ```
 
 For later checks, use `select_views.py` with a budget for the decision. `survey` favors new cells, `shape` favors new pairs, and `balanced` trades off both. Each round compares single views and complementary pairs by marginal gain. A batch of three or more can include an unseen subject first. Use a region index from the report to focus on its core and a one-cell overlap. Inspect the photos for sharpness, occlusions and useful scale. Stop when more evidence would not change the decision.

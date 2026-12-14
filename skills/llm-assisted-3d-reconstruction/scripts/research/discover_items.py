@@ -9,13 +9,16 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 
-import check_research as reg
-from check_research import require
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from research import check_research as reg
+from research.check_research import require
 from color_difference import differences
-from compare_views import LUMA, ssim_map, supported
+from inspection.compare_views import LUMA, ssim_map, supported
 from image_pixels import load_pixels
-from inventory_review import photo_path, read, region_cells, validate_box, working, write_json
-from research_context import source_key
+from research.inventory_review import photo_path, read, region_cells, validate_box, working, write_json
+from research.research_context import source_key
 
 
 def edge_strength(rgb):

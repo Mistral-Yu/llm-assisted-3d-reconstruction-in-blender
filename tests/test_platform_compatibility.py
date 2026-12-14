@@ -17,7 +17,7 @@ from PIL import Image
 from skill_paths import SKILL_SCRIPTS
 
 sys.path.insert(0, str(SKILL_SCRIPTS))
-from build_mvs_reference import main as plan_mvs
+from scans.build_mvs_reference import main as plan_mvs
 
 
 class PlatformCompatibilityTest(unittest.TestCase):
@@ -61,7 +61,7 @@ class PlatformCompatibilityTest(unittest.TestCase):
             )
             out = root / "camera output"
             result = subprocess.run(
-                [sys.executable, str(SKILL_SCRIPTS / "prepare_camera.py"), "colmap", str(root), str(photo), str(out)],
+                [sys.executable, str(SKILL_SCRIPTS / "cameras" / "prepare_camera.py"), "colmap", str(root), str(photo), str(out)],
                 text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=30,
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -79,7 +79,7 @@ class PlatformCompatibilityTest(unittest.TestCase):
                     source, out = root / f"入力{index}.json", root / f"出力{index}.json"
                     source.write_bytes(json.dumps(controls).encode(encoding))
                     result = subprocess.run(
-                        [sys.executable, str(SKILL_SCRIPTS / "fit_world_frame.py"), str(source), str(out)],
+                        [sys.executable, str(SKILL_SCRIPTS / "alignment" / "fit_world_frame.py"), str(source), str(out)],
                         text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=30,
                     )
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -112,7 +112,7 @@ class PlatformCompatibilityTest(unittest.TestCase):
 
                 scripts, root = map(Path, sys.argv[-2:])
                 sys.path.insert(0, str(scripts))
-                from blender_texrecon import prepare_views
+                from appearance.blender_texrecon import prepare_views
 
                 staging = root / "staged views"
                 staging.mkdir()

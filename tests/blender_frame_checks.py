@@ -13,8 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from skill_paths import SKILL_SCRIPTS
 
 sys.path.insert(0, str(SKILL_SCRIPTS))
-from blender_camera import apply_camera, check_points
-from fit_world_frame import fit_frame
+from cameras.blender_camera import apply_camera, check_points
+from alignment.fit_world_frame import fit_frame
 
 
 def run():

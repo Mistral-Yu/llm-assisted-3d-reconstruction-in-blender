@@ -56,7 +56,7 @@ class BlenderReferenceAuditTest(unittest.TestCase):
                 capture_output=True, text=True, timeout=90,
             )
             self.assertEqual(created.returncode, 0, created.stdout + created.stderr)
-            script = SKILL_SCRIPTS / "blender_reference_audit.py"
+            script = SKILL_SCRIPTS / "scene" / "blender_reference_audit.py"
             for filename, collection, status, changed in (
                 ("stable", "Production", "independent_geometry", []),
                 ("dependent", "Production", "changed", ["Anchor"]),

@@ -6,7 +6,7 @@ from collections import defaultdict
 import numpy as np
 from scipy import ndimage as ndi
 
-from compare_views import visible_outline
+from inspection.compare_views import visible_outline
 
 
 def load_positions(path, ids, view_key):

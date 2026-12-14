@@ -12,8 +12,8 @@ from PIL import Image
 from skill_paths import SKILL_SCRIPTS
 
 sys.path.insert(0, str(SKILL_SCRIPTS))
-from audit_parts import audit
-from compare_views import compare
+from inspection.audit_parts import audit
+from inspection.compare_views import compare
 
 
 class MultiViewAuditTest(unittest.TestCase):
@@ -151,7 +151,7 @@ class MultiViewAuditTest(unittest.TestCase):
     def test_cli_reports_zero_scored_views_as_unsuccessful(self):
         Image.new("L", (48, 36), 255).save(self.root / "exclude.png")
         manifest = self.root / "audit.json"
-        command = [sys.executable, str(SKILL_SCRIPTS / "audit_parts.py"), str(manifest)]
+        command = [sys.executable, str(SKILL_SCRIPTS / "inspection" / "audit_parts.py"), str(manifest)]
         unscored = dict(self.view, image_exclude="exclude.png")
         for views, expected_count in (([unscored], 0), ([unscored, dict(self.view, id="b")], 1)):
             with self.subTest(scored_views=expected_count):

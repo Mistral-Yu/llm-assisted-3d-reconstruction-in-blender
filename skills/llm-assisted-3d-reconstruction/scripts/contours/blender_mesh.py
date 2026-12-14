@@ -49,7 +49,7 @@ def export(scene, objects, path):
 
 
 def write_local_shape_key(objects, parameters, output, preview=False):
-    from deformation import local_positions
+    from contours.deformation import local_positions
     enabled = preview or parameters.get("validation", {}).get("status") == "supported"
     for obj in objects:
         inverse = obj.matrix_world.inverted()
@@ -83,7 +83,7 @@ def main():
     scene = bpy.context.scene
     objects = choose(scene, args.meshes)
     if args.parameters:
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
         attached = choose(scene, args.deform_with) if args.deform_with else []
         selected = list(dict.fromkeys(objects + attached))
         parameters = json.loads(args.parameters.read_text(encoding="utf-8"))

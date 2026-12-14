@@ -13,9 +13,9 @@ from scipy.linalg import cho_factor, cho_solve
 from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
 
-from constraints import WeakEvidence, observable_axes
-from deformation import local_positions, radial_basis, taper
-from portable_raster import raster_coverage, rasterize
+from contours.constraints import WeakEvidence, observable_axes
+from contours.deformation import local_positions, radial_basis, taper
+from contours.portable_raster import raster_coverage, rasterize
 
 
 @dataclass

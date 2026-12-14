@@ -29,10 +29,10 @@ When the asset is meant to move, verify the pivot or travel axis, attachments an
 For suspected interference, inspect sections or sample evaluated surfaces in Blender. For example, replace the object names and frame range below:
 
 ```sh
-blender -b --factory-startup --disable-autoexec asset.blend --python-exit-code 2 -P "$SKILL_DIR/scripts/blender_motion_audit.py" -- --moving "Moving assembly" --against "Surround" --frames 1 40 --out motion.json
+blender -b --factory-startup --disable-autoexec asset.blend --python-exit-code 2 -P "$SKILL_DIR/scripts/scene/blender_motion_audit.py" -- --moving "Moving assembly" --against "Surround" --frames 1 40 --out motion.json
 ```
 
-The [optional helper](../scripts/blender_motion_audit.py) samples mesh, curve, surface and text objects in two disjoint hierarchies in the active scene. Repeat either selector for additional roots. Use a fresh output path. Inspect reported pairs and frames (exit 1). For fast motion use e.g. `--substeps 4`. Check instanced geometry on a realized copy. If evaluation fails, report the gap. A clear sample (exit 0) cannot rule out containment, inadequate clearance or contact between samples. Check those separately where relevant.
+The [optional helper](../scripts/scene/blender_motion_audit.py) samples mesh, curve, surface and text objects in two disjoint hierarchies in the active scene. Repeat either selector for additional roots. Use a fresh output path. Inspect reported pairs and frames (exit 1). For fast motion use e.g. `--substeps 4`. Check instanced geometry on a realized copy. If evaluation fails, report the gap. A clear sample (exit 0) cannot rule out containment, inadequate clearance or contact between samples. Check those separately where relevant.
 
 ## Reduce a qualified scan mesh
 

@@ -13,8 +13,8 @@ from PIL.TiffImagePlugin import IFDRational
 
 from skill_paths import SKILL_SCRIPTS
 
-sys.path.insert(0, str(SKILL_SCRIPTS / "appearance"))
-from inspect_photos import main, measure
+sys.path.insert(0, str(SKILL_SCRIPTS))
+from appearance.inspect_photos import main, measure
 
 
 class PhotoResearch(unittest.TestCase):

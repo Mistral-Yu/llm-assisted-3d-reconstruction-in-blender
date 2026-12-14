@@ -7,11 +7,11 @@ Use this loop for a scene, complex assembly or item checklist. For a single simp
 In an authorized, dedicated reconstruction project, run `init` once from the project root. Use the [project interpreter](platform-tools.md) and substitute the installed skill path for `$SKILL_DIR`.
 
 ```sh
-python -B "$SKILL_DIR/scripts/research_context.py" init
+python -B "$SKILL_DIR/scripts/research/research_context.py" init
 # Populate the inventory and related_ids, then seal the inventory once.
-python -B "$SKILL_DIR/scripts/check_research.py" --root research/register --seal
+python -B "$SKILL_DIR/scripts/research/check_research.py" --root research/register --seal
 # Complete or update the remaining evidence tables.
-python -B "$SKILL_DIR/scripts/research_context.py" index
+python -B "$SKILL_DIR/scripts/research/research_context.py" index
 ```
 
 `init` creates missing project notes, progress files and an absent [register](subject-register.md). It creates a short local `AGENTS.md` only when neither that file nor `AGENTS.override.md` exists in the project. Keep existing instructions intact. If project instructions are out of scope, use the existing project notes and the same review steps directly. Read applicable instructions immediately, including newly created ones. On resume, read `research/README.md` and `progress/current.md`, check the last log entries against the actual saved model, and resolve discrepancies before continuing. Never assume a new file has been loaded automatically.
@@ -23,7 +23,7 @@ Refresh `research/index.json` with `index` after evidence changes. It maps stabl
 ## Before each edit
 
 ```sh
-python -B "$SKILL_DIR/scripts/research_context.py" --item shelf-speaker-R --task revise --photos photos --out progress/trial-007
+python -B "$SKILL_DIR/scripts/research/research_context.py" --item shelf-speaker-R --task revise --photos photos --out progress/trial-007
 ```
 
 Use `blockout` for placement, `detail` before detailing or copying, `revise` for a revision that needs detail evidence and `rig` to review a built lighting rig. For a provisional blockout repair use `blockout`. Repeat for each affected ID, including dependent supports, paired variants and changed light families. Paths supplied via `--project`, `--photos` and `--entry` resolve from the shell. `--out` names a fresh directory relative to the project. Without `--out` read the JSON on stdout. Omit `--photos` when opening working images directly. With Pillow, the sheet samples up to six registered crops, prioritizing distinct landmarks and then different camera groups. Use `crop_order` to check which observations are shown. Open any missing detail in the originals. A hold without observations still produces both JSON files. Check native files, orientation and image domain. Equal dimensions alone cannot establish photo identity.
@@ -37,7 +37,7 @@ Use `blockout` for placement, `detail` before detailing or copying, `revise` for
 Compare the saved candidate with the baseline in the planned working views. Fill `entry.json` from the bundle with the actual `model_version`, `before`, `change`, `reason`, `result` (including comparison paths or measurements), `remaining` and `decision` (`accepted`, `rejected` or `hold`). List only inspected `observation_ids` and `source_ids`. An accepted trial requires a working group for blockout and at least two for detail, revision or rig, with the cited evidence needed for the product and checked dimensions. Distinguish evidence used as a counterexample. Do not record a generated bundle as a review.
 
 ```sh
-python -B "$SKILL_DIR/scripts/research_context.py" record --entry progress/trial-007/entry.json
+python -B "$SKILL_DIR/scripts/research/research_context.py" record --entry progress/trial-007/entry.json
 ```
 
 A rejected trial leaves the previous model in place. A hold is an open item in the register. When new doubts arise on a ready item, set `status` to `revisit` in `decisions.csv`, document the conflict, refresh the index and regenerate the bundle before logging `hold`. To clear it, investigate, update the evidence and decision, then repeat the item check. Never clear a hold by editing the log.

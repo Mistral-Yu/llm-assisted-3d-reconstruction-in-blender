@@ -13,10 +13,10 @@ from PIL import Image
 from skill_paths import SKILL_SCRIPTS
 
 sys.path.insert(0, str(SKILL_SCRIPTS))
-from audit_coverage import CoverageAudit
+from cameras.audit_coverage import CoverageAudit
 from audit_evidence import position_key
-from audit_parts import audit
-from select_views import select
+from inspection.audit_parts import audit
+from cameras.select_views import select
 
 
 class ViewCoverageTest(unittest.TestCase):
@@ -121,7 +121,7 @@ class ViewCoverageTest(unittest.TestCase):
             " ".join(map(str, pose))+" "+name+"\n\n" for pose, name in zip(poses, names)))
         (self.root / "points3D.txt").write_text("77 0 0 4 0 0 0 1 1 0 2 0\n")
         self.assertEqual(before, self.setup_inventory(False).report())
-        output = subprocess.check_output([sys.executable, str(SKILL_SCRIPTS / "view_coverage.py"), str(self.root)])
+        output = subprocess.check_output([sys.executable, str(SKILL_SCRIPTS / "cameras" / "view_coverage.py"), str(self.root)])
         self.assertEqual([v["role"] for v in json.loads(output)["views"]], ["unused"]*2)
 
     def test_position_evidence_and_missing_part(self):
@@ -155,7 +155,7 @@ class ViewCoverageTest(unittest.TestCase):
             obj.bind(self.root, [dict(id="hold", role="test")], None)
         v.update(role="test")
         manifest.write_text(json.dumps(dict(parts=parts, views=[v])))
-        result = subprocess.run([sys.executable, str(SKILL_SCRIPTS / "audit_parts.py"),
+        result = subprocess.run([sys.executable, str(SKILL_SCRIPTS / "inspection" / "audit_parts.py"),
                                  str(manifest), "--coverage", str(self.path)], capture_output=True)
         self.assertEqual(result.returncode, 2)
         self.assertIn(b"fit/review-only", result.stderr)

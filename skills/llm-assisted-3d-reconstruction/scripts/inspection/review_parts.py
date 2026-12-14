@@ -3,13 +3,17 @@
 import argparse
 import json
 from pathlib import Path
+import sys
 
 import numpy as np
 from PIL import Image, ImageDraw
 
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from audit_evidence import review_stamp
-from audit_parts import audit, load_ids, rank_parts, read_manifest
-from compare_views import load_pixels
+from inspection.audit_parts import audit, load_ids, rank_parts, read_manifest
+from inspection.compare_views import load_pixels
 from view_registration import registration
 
 MISSING = (255, 70, 40)

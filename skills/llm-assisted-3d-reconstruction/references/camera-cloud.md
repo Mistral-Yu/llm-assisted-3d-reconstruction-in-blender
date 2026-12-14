@@ -7,7 +7,7 @@ Import the cloud into a reference-only collection. Check the source frame, hande
 For a COLMAP pinhole workspace, the Blender helper can load the cloud and reproject its actual imported vertices using matching track IDs. Use all files from the same reconstruction. Repeat for representative fitting views and preserve the reports.
 
 ```sh
-blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P "$SKILL_DIR/scripts/blender_camera.py" -- \
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P "$SKILL_DIR/scripts/cameras/blender_camera.py" -- \
   views/front/camera.json --colmap-points capture/points3D.txt --colmap-tracks capture/images.txt \
   --save checks/front-reference.blend --report checks/front-tracks.json
 ```
@@ -17,7 +17,7 @@ Add the same `--world-frame` used for the scene when needed. For distorted origi
 For any of the three producers, the same helper can load a point-only PLY or an NPZ array named `xyz` (finite `N×3`). Export the initial sparse tie points and matching camera calibration from the same alignment, then confirm that image, camera and cloud use the same coordinate frame and units. The shared `--world-frame` applies once to the camera and imported source cloud. Observations are already in **working** XYZ and prepared image pixels.
 
 ```sh
-blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P "$SKILL_DIR/scripts/blender_camera.py" -- \
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P "$SKILL_DIR/scripts/cameras/blender_camera.py" -- \
   views/front/camera.json --reference-cloud capture/tie-points.ply \
   --observations checks/front-landmarks.json --report checks/front-landmarks-report.json \
   --save checks/front-reference.blend

@@ -11,15 +11,20 @@ from pathlib import Path
 import sys
 import tempfile
 
-import check_research as reg
-from check_research import require
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from research import check_research as reg
+from research.check_research import require
 
 GUIDE = """# Reconstruction project
 
 - On start or resume read research/README.md and progress/current.md. Check the actual saved model version.
 - Use the llm-assisted-3d-reconstruction skill and its references/research-context.md.
-  Before building, copying or revising each affected ID, run research_context.py --item ID --task STAGE
-  with the project interpreter from this directory. Follow the register links in research/index.json.
+  Before building, copying or revising, use the project interpreter from the project root.
+  Set SKILL_DIR to the installed skill folder and run this command for each affected ID.
+  python -B "$SKILL_DIR/scripts/research/research_context.py" --item ID --task STAGE
+  Follow the register links in research/index.json.
 - At milestones follow references/item-discovery.md. Inspect fresh photo crops before looking up IDs.
 - Read the live decision, dimensions, contrary evidence, prior trials and variants. Open the working
   photos and cited passages. State which visible feature will change, what must stay and how to test it.

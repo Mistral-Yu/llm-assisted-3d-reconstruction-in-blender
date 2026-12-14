@@ -48,8 +48,8 @@ For views used to fit or measure geometry, link a short, readable record of each
 
 For a supported calibrated source, execute the bundled Python scripts as the first camera run for a representative view. Use the resulting view bundle and camera to establish the baseline, then repeat the same pipeline for the remaining views.
 
-1. Run [`prepare_camera.py`](../scripts/prepare_camera.py) with the [matching source format](camera-preparation.md#prepare-a-view). Use its `camera.json`, prepared photo and any exclusion mask as one view bundle.
-2. Run [`blender_camera.py`](../scripts/blender_camera.py) with that bundle's `camera.json` to create the Blender camera. In a batch renderer, import `apply_camera` from that same helper for each bundle. Keep format parsing and projection in the bundled code.
+1. Run [`prepare_camera.py`](../scripts/cameras/prepare_camera.py) with the [matching source format](camera-preparation.md#prepare-a-view). Use its `camera.json`, prepared photo and any exclusion mask as one view bundle.
+2. Run [`blender_camera.py`](../scripts/cameras/blender_camera.py) with that bundle's `camera.json` to create the Blender camera. In a batch renderer, import `apply_camera` from that same helper for each bundle. Keep format parsing and projection in the bundled code.
 3. If a point cloud is available, [inspect it with the imported cameras](camera-cloud.md#check-a-point-cloud-with-the-cameras) before blockout. Record the source image ID, the commands or function used, the bundle, and the resulting registered render or reprojection report. Use the camera created by this path for the [comparison](camera-preparation.md#render-and-measure).
 
 When a helper fails, inspect its error, the input format and the runtime, then retry the bundled path with the corrected input or environment. For an unsupported export, use a supported re-export when available. If conversion remains blocked, record the exact input or runtime issue and continue only with work that can proceed independently of registration.

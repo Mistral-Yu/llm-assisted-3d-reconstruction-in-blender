@@ -6,7 +6,7 @@ import numpy as np
 from skill_paths import SKILL_SCRIPTS
 
 sys.path.insert(0, str(SKILL_SCRIPTS))
-from fit_world_frame import fit_frame
+from alignment.fit_world_frame import fit_frame
 
 
 class FrameTests(unittest.TestCase):

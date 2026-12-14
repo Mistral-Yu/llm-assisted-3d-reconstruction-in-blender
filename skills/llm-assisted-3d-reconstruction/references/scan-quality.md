@@ -17,9 +17,9 @@ Use an image-capable review path. If the production model cannot read images, ha
 
 For large XYZ point sets, fit each expected surface on a local subset selected from registered observations or a rough spatial crop. Use a bounded sample to propose a plane in the presence of outliers, then score and refine against batchwise inliers with centered 3×3 covariance. Avoid full SVD on an N×3 cloud: its left matrix can require N² entries. Check host memory pressure before large reconstruction steps, preserve the last verified checkpoint, and reduce the crop or batch size if pressure rises.
 
-The optional [fit_support_plane.py](../scripts/fit_support_plane.py) accepts a finite N×3 `.npy` subset in source coordinates. For example, run `python -B "$SKILL_DIR/scripts/fit_support_plane.py" work/candidate-points.npy --tolerance 0.03` using a tolerance chosen for the actual point noise and source scale. Reuse its origin, normal and tolerance in the overlay manifest below. Check support count, residuals and spread across both axes of the plane. If multiple surfaces compete, isolate a smaller or better-supported subset and rerun. A dominant plane is still a candidate until its role and contact points agree with separated photos.
+The optional [fit_support_plane.py](../scripts/alignment/fit_support_plane.py) accepts a finite N×3 `.npy` subset in source coordinates. For example, run `python -B "$SKILL_DIR/scripts/alignment/fit_support_plane.py" work/candidate-points.npy --tolerance 0.03` using a tolerance chosen for the actual point noise and source scale. Reuse its origin, normal and tolerance in the overlay manifest below. Check support count, residuals and spread across both axes of the plane. If multiple surfaces compete, isolate a smaller or better-supported subset and rerun. A dominant plane is still a candidate until its role and contact points agree with separated photos.
 
-For COLMAP text, [review_support_planes.py](../scripts/review_support_planes.py) marks the **observed pixel positions** of tracks near one to four candidate planes. Pass the original rasters in the same orientation and pixel domain as `images.txt`. Candidate origins, normals and distance tolerances are in the source coordinates of `points3D.txt`. A cropped or undistorted photo requires matching COLMAP observations. Keep test photos reserved.
+For COLMAP text, [review_support_planes.py](../scripts/alignment/review_support_planes.py) marks the **observed pixel positions** of tracks near one to four candidate planes. Pass the original rasters in the same orientation and pixel domain as `images.txt`. Candidate origins, normals and distance tolerances are in the source coordinates of `points3D.txt`. A cropped or undistorted photo requires matching COLMAP observations. Keep test photos reserved.
 
 ```json
 {
@@ -32,7 +32,7 @@ For COLMAP text, [review_support_planes.py](../scripts/review_support_planes.py)
 ```
 
 ```sh
-python -B "$SKILL_DIR/scripts/review_support_planes.py" sparse-text support-input.json checks/support
+python -B "$SKILL_DIR/scripts/alignment/review_support_planes.py" sparse-text support-input.json checks/support
 ```
 
 Use the color legend and per-view observation counts in `review.json`. White indicates an observation matching multiple candidates. Empty or sparse overlays leave the surface unresolved.
@@ -40,7 +40,7 @@ Use the color legend and per-view observation counts in `review.json`. White ind
 With a different reconstruction, import and check the [shared reference cloud](camera-cloud.md#check-a-point-cloud-with-the-cameras). If you have matched landmarks, the same helper can overlay their observed pixels. Omit the COLMAP directory, replace each view's `photo` with `camera` (prepared `camera.json`, paired with its sibling `photo.png`) and add `observations`, a JSON array of finite `[X,Y,Z,u,v]` rows. Keep distinct `image` labels and fitting/review roles. XYZ and plane definitions must share a frame and units; u,v are independently observed pixels in that prepared photo. Reuse the working-frame observations from landmark reprojection checks. Include observations across separated cameras for claims requiring parallax.
 
 ```sh
-python -B "$SKILL_DIR/scripts/review_support_planes.py" support-input.json checks/support
+python -B "$SKILL_DIR/scripts/alignment/review_support_planes.py" support-input.json checks/support
 ```
 
 With no tracks, landmarks, or trustworthy registered depth, inspect corresponding seams, intersections and object contacts directly in complementary photos. Keep unmeasured floor height, wall plane and scale provisional.

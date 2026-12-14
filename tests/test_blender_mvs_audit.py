@@ -31,7 +31,7 @@ class BlenderMVSAuditTest(unittest.TestCase):
             source = [[offset + .125, offset + .25, offset + .5],
                       [offset + .75, offset + .5, offset + 1]]
             working = [[-.5, .25, 1], [-1, 1.5, 2]]
-            script = SKILL_SCRIPTS / "blender_mvs_audit.py"
+            script = SKILL_SCRIPTS / "scans" / "blender_mvs_audit.py"
             blender = [os.environ["BLENDER_BIN"], "-b", "--factory-startup",
                        "--disable-autoexec", "--python-exit-code", "1"]
             for frame, points in (("source", source), ("working", working)):
@@ -78,7 +78,7 @@ class BlenderMVSAuditTest(unittest.TestCase):
                 }))
             np.savez(root / "depth.npz", depth=np.full((16, 16), 3), valid=np.ones((16, 16), bool))
             np.savez(root / "empty.npz", depth=np.full((16, 16), 3), valid=np.zeros((16, 16), bool))
-            script = SKILL_SCRIPTS / "blender_mvs_audit.py"
+            script = SKILL_SCRIPTS / "scans" / "blender_mvs_audit.py"
             variants = [
                 ("compared", [("front", "depth")], [("compared", True)]),
                 ("partial", [("front", "depth"), ("offset", "depth")],

@@ -10,7 +10,7 @@ from pathlib import Path
 from skill_paths import SKILL_SCRIPTS
 import runpy
 
-CHECK = SKILL_SCRIPTS / "check_research.py"
+CHECK = SKILL_SCRIPTS / "research" / "check_research.py"
 COLUMNS = runpy.run_path(str(CHECK))["COLUMNS"]
 
 def write(root, name, rows):

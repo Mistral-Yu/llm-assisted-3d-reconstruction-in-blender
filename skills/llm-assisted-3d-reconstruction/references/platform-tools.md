@@ -2,7 +2,7 @@
 
 Run Blender helpers in background mode with Blender's Python. For standalone helpers, use Python 3.10+ in an isolated project environment. Pinhole camera preparation and track checks need NumPy and Pillow. Rectification, image metrics and spatial view selection also need SciPy. Check the [requirements](../requirements.txt) and any Blender helper's OpenImageIO needs before running it.
 
-Run commands from the project folder. Set `SKILL_DIR` to the absolute path of the installed folder containing this `SKILL.md`. Resolve that path on the current computer. The examples use `"$SKILL_DIR/scripts/name.py"` in both shells. Paths in a manifest are relative to that manifest. Quote paths with spaces and save JSON as UTF-8. Use `python -B` to keep bytecode caches out of the skill. If temporary writes are blocked, set `TMPDIR` (macOS) or `TEMP` (Windows) to a writable project scratch directory.
+Run commands from the project folder. Set `SKILL_DIR` to the absolute path of the installed folder containing this `SKILL.md`. Resolve that path on the current computer. The examples use `"$SKILL_DIR/scripts/cameras/prepare_camera.py"` in both shells. Paths in a manifest are relative to that manifest. Quote paths with spaces and save JSON as UTF-8. Use `python -B` to keep bytecode caches out of the skill. If temporary writes are blocked, set `TMPDIR` (macOS) or `TEMP` (Windows) to a writable project scratch directory.
 
 ## macOS
 

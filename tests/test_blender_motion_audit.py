@@ -49,7 +49,7 @@ class BlenderMotionAuditTest(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             digest = hashlib.sha256(path.read_bytes()).digest()
-            script = SKILL_SCRIPTS / "blender_motion_audit.py"
+            script = SKILL_SCRIPTS / "scene" / "blender_motion_audit.py"
             for name, expected in (("Stop", 1), ("Clear", 0), ("Missing", 2), ("Sliding panel", 2)):
                 with self.subTest(against=name):
                     out = path.parent / f"{name}.json"

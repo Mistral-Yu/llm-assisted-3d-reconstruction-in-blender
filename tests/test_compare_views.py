@@ -14,7 +14,7 @@ from PIL import Image
 from skill_paths import SKILL_SCRIPTS
 
 sys.path.insert(0, str(SKILL_SCRIPTS))
-import compare_views
+from inspection import compare_views
 
 
 class ComparisonTest(unittest.TestCase):

@@ -7,7 +7,7 @@ import unittest
 
 from skill_paths import SKILL_SCRIPTS
 
-helper = runpy.run_path(str(SKILL_SCRIPTS / "check_research.py"))
+helper = runpy.run_path(str(SKILL_SCRIPTS / "research" / "check_research.py"))
 
 
 class InventoryOutlineTest(unittest.TestCase):

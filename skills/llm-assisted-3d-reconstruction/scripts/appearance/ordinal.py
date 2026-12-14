@@ -5,7 +5,7 @@ photograph. Use only those comparisons; never pass camera-curve estimates here.
 """
 import numpy as np
 
-from photometry import encode, improves, mean
+from appearance.photometry import encode, improves, mean
 
 
 def pairs(data, material=None):

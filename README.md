@@ -6,7 +6,7 @@
 
 <p align="center"><strong>English</strong> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#037"><img src="docs/images/release-notes.svg" alt="Release notes for v0.3.7" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT license" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#038"><img src="docs/images/release-notes.svg" alt="Release notes for v0.3.8" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT license" width="80" height="20"></a></p>
 
 ## Project purpose
 
@@ -332,7 +332,7 @@ flowchart TD
 - When comparison settings change, evaluate the baseline under the new conditions before checking the candidate. Render the baseline again if its camera or render settings changed. When editing only the model or its appearance, keep the comparison conditions fixed. Continue from the accepted version and record any remaining differences when stopping.
 - Reject a candidate if a better image score comes at the cost of a feature supported by the evidence. Record an unmet or unmeasurable criterion when stopping.
 
-[Comparison loop](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md) · [Multi-view metrics](skills/llm-assisted-3d-reconstruction/references/part-audit.md#run-the-audit) · [Image comparison CLI](skills/llm-assisted-3d-reconstruction/scripts/compare_views.py)
+[Comparison loop](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md) · [Multi-view metrics](skills/llm-assisted-3d-reconstruction/references/part-audit.md#run-the-audit) · [Image comparison CLI](skills/llm-assisted-3d-reconstruction/scripts/inspection/compare_views.py)
 
 ### 5. Archive and handoff
 
@@ -382,7 +382,7 @@ flowchart TD
 - After checking geometry, cameras, UVs, and authored materials, use registered fitting photos for local texture projection. Reliable MVS depth can check visibility, or a textured MVS reference can supply selected patches. Blend only agreed regions into the editable UV and verify another angle and changed lighting.
 - Freeze the candidate before checking suitable reserved views. Record gaps and upstream dependence, including reuse of those views to estimate cameras or scans. If a reserved view informs an edit, update its role and use another eligible untouched view when available. Record the result as provisional if major parts lack evidence or contradict it.
 
-[Optional multi-view projection](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#recover-detail-with-multi-view-projection) · [MVS-supported texture transfer](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#use-an-mvs-texture-reference) · [texrecon](skills/llm-assisted-3d-reconstruction/references/texrecon.md) · [Delivery checks](skills/llm-assisted-3d-reconstruction/references/delivery.md) · [Reference dependency audit CLI](skills/llm-assisted-3d-reconstruction/scripts/blender_reference_audit.py)
+[Optional multi-view projection](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#recover-detail-with-multi-view-projection) · [MVS-supported texture transfer](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#use-an-mvs-texture-reference) · [texrecon](skills/llm-assisted-3d-reconstruction/references/texrecon.md) · [Delivery checks](skills/llm-assisted-3d-reconstruction/references/delivery.md) · [Reference dependency audit CLI](skills/llm-assisted-3d-reconstruction/scripts/scene/blender_reference_audit.py)
 
 ## 3D reconstruction benchmark
 

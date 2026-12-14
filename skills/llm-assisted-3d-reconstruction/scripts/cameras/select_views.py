@@ -6,7 +6,10 @@ import json
 import sys
 from pathlib import Path
 
-from view_coverage import inventory, load_tracks
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from cameras.view_coverage import inventory, load_tracks
 
 
 def _best_batch(space, used, room, weight, focus, pool=None):

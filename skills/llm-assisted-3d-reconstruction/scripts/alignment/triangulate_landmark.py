@@ -4,10 +4,14 @@ import argparse
 from itertools import combinations
 import json
 from pathlib import Path
+import sys
 
 import numpy as np
 
-from estimate_part_placements import working_frame
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from alignment.estimate_part_placements import working_frame
 from image_pixels import load_pixels
 from view_registration import require_registered
 

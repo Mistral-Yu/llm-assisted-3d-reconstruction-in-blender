@@ -40,7 +40,7 @@ class CageRenderTest(unittest.TestCase):
                 "s.render.resolution_percentage=100\n"
             )
             out = root / "cage.png"
-            cli = SKILL_SCRIPTS / "blender_cage.py"
+            cli = SKILL_SCRIPTS / "scene" / "blender_cage.py"
             result = subprocess.run(
                 [
                     os.environ["BLENDER_BIN"],

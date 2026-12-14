@@ -17,7 +17,7 @@ For each useful part, record the stable ID and name, a named anchor with XYZ if 
 
 Keep all placements revisable. Even a small reprojection error can hide a wrong instance match, weak parallax or foreground contamination. If evidence is insufficient, leave XYZ or extent unset and record what is missing. Reproject the proposed anchor onto a complementary fitting or review photo and check identity and contact there. If evidence contradicts the estimate, update its position, sources and uncertainty before relying on it for the affected edit. Keep reserved test views for final verification.
 
-To generate track-based placement proposals, use [estimate_part_placements.py](../scripts/estimate_part_placements.py) with one pinhole COLMAP text reconstruction and the matching prepared camera bundles. Provide reviewed masks at the same segmentation level. Use different captures with parallax and omit reserved test views. Paths are relative to the input manifest.
+To generate track-based placement proposals, use [estimate_part_placements.py](../scripts/alignment/estimate_part_placements.py) with one pinhole COLMAP text reconstruction and the matching prepared camera bundles. Provide reviewed masks at the same segmentation level. Use different captures with parallax and omit reserved test views. Paths are relative to the input manifest.
 
 ```json
 {
@@ -32,14 +32,14 @@ To generate track-based placement proposals, use [estimate_part_placements.py](.
 ```
 
 ```sh
-python -B "$SKILL_DIR/scripts/estimate_part_placements.py" sparse-text placement-input.json part-placements.json
+python -B "$SKILL_DIR/scripts/alignment/estimate_part_placements.py" sparse-text placement-input.json part-placements.json
 ```
 
 The helper applies the prepared crop and resize in the pinhole domain. Use a matching rectified COLMAP workspace for distorted inputs. Each view reports tracks inside its mask (`mask_tracks`), and each pair reports raw shared tracks and the subset with unambiguous labels. Use these counts to tell apart thin coverage, lack of shared observations, and competing masks. A nearby pair can reveal why IDs fail to carry across angles. Pair count alone does not establish useful parallax. The median and extent summarize supporting surface points. A named contact point, true center or full object bounds need separate evidence.
 
 #### When a part lacks shared tracks
 
-For a stable corner, joint, or attachment, mark the same material feature in at least two separated fitting or review images with prepared pinhole cameras in the same source frame. Do not match apparent silhouette extrema unless they are the same physical feature. Use [triangulate_landmark.py](../scripts/triangulate_landmark.py) and set the per-view pixel tolerance from marking precision at the prepared resolution.
+For a stable corner, joint, or attachment, mark the same material feature in at least two separated fitting or review images with prepared pinhole cameras in the same source frame. Do not match apparent silhouette extrema unless they are the same physical feature. Use [triangulate_landmark.py](../scripts/alignment/triangulate_landmark.py) and set the per-view pixel tolerance from marking precision at the prepared resolution.
 
 ```json
 {
@@ -54,7 +54,7 @@ For a stable corner, joint, or attachment, mark the same material feature in at 
 ```
 
 ```sh
-python -B "$SKILL_DIR/scripts/triangulate_landmark.py" landmark.json landmark-report.json --max-error-px 3
+python -B "$SKILL_DIR/scripts/alignment/triangulate_landmark.py" landmark.json landmark-report.json --max-error-px 3
 ```
 
 The helper excludes landmarks in the bundle’s invalid rectification mask and lists them in `excluded_views`. Fewer than two usable views leave XYZ unresolved. A weak viewing angle, a point behind a camera, or a residual above tolerance leaves XYZ unresolved. Check a provisional point in another fitting or review photo when visible. With no reliable common landmark, compare contours, contacts and known support planes, or use qualified depth. Leave uncertain depth and unseen extents open.

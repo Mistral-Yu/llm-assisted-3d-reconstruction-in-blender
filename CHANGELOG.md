@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.8
+
+- Find all 38 Python and Blender commands in eight [task folders](skills/llm-assisted-3d-reconstruction/scripts/README.md). The guides and generated project instructions use the new paths.
+- **Upgrading from 0.3.7** — 30 commands have moved. Update saved paths such as `scripts/compare_views.py` to `scripts/inspection/compare_views.py`. File names, arguments and output formats are unchanged. For Python imports, put `scripts/` on the import path and include the task folder, as in `from inspection.compare_views import ssim_map`.
+- Check command paths, imports and guide links in the standalone skill tests.
+
 ## 0.3.7
 
 - Start or resume from the [stage guide](skills/llm-assisted-3d-reconstruction/SKILL.md) for the next task. Research, cameras, geometry, appearance and delivery now link to shorter guides that can be read independently.

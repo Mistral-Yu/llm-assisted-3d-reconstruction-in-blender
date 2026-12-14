@@ -6,7 +6,7 @@ import numpy as np
 from skill_paths import SKILL_SCRIPTS
 
 sys.path.insert(0, str(SKILL_SCRIPTS))
-from fit_support_plane import fit_plane
+from alignment.fit_support_plane import fit_plane
 
 
 class SupportPlaneTest(unittest.TestCase):

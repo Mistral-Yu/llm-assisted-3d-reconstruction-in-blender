@@ -12,9 +12,9 @@ from PIL import Image
 from skill_paths import SKILL_SCRIPTS
 
 sys.path.insert(0, str(SKILL_SCRIPTS))
-from audit_parts import audit
+from inspection.audit_parts import audit
 from audit_evidence import compare_reports, coverage_errors, position_key
-from review_parts import review
+from inspection.review_parts import review
 
 
 class EvidenceTest(unittest.TestCase):
@@ -39,7 +39,7 @@ class EvidenceTest(unittest.TestCase):
         return self.manifest
 
     def cli(self, *args):
-        result = subprocess.run([sys.executable, str(SKILL_SCRIPTS / "audit_parts.py"),
+        result = subprocess.run([sys.executable, str(SKILL_SCRIPTS / "inspection" / "audit_parts.py"),
                                  str(self.manifest), *args], capture_output=True, text=True)
         self.assertIn(result.returncode, (0, 1), result.stderr)
         return result.returncode, json.loads(result.stdout)
@@ -180,7 +180,7 @@ class EvidenceTest(unittest.TestCase):
     def test_shortlist_rejects_reserved_inputs_before_image_reads(self):
         for role in ("unused", "test"):
             self.write(self.view, dict(id="held", role=role, photo="not-present.png"))
-            cmd = [sys.executable, str(SKILL_SCRIPTS / "audit_parts.py"), str(self.manifest)]
+            cmd = [sys.executable, str(SKILL_SCRIPTS / "inspection" / "audit_parts.py"), str(self.manifest)]
             proc = subprocess.run([*cmd, "--shortlist", "2"], capture_output=True, text=True)
             self.assertEqual(proc.returncode, 2)
             self.assertIn("fit/review-only", proc.stderr)

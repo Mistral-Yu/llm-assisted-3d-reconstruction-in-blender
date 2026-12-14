@@ -9,8 +9,11 @@ import numpy as np
 from scipy import ndimage as ndi
 from scipy.optimize import linprog
 
-from constraints import WeakEvidence
-from contour_solver import NEAR_COS, _direction, _folds, usable_views
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from contours.constraints import WeakEvidence
+from contours.contour_solver import NEAR_COS, _direction, _folds, usable_views
 
 
 def _bounds(views, margin):
@@ -188,7 +191,7 @@ def main():
     parser.add_argument("--margin", type=float, default=.5)
     args = parser.parse_args()
     sys.path.insert(0, str(args.skill_scripts.resolve()))
-    from fit_registered import masks
+    from contours.fit_registered import masks
     skipped = {}
     rows = masks(args.manifest, args.part, None, None, None, args.size, skipped=skipped, explicit=True)
     try:

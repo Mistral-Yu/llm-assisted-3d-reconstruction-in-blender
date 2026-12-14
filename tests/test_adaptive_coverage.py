@@ -12,13 +12,13 @@ import numpy as np
 from skill_paths import SKILL_SCRIPTS
 
 sys.path.insert(0, str(SKILL_SCRIPTS))
-from audit_coverage import CoverageAudit, _regions
+from cameras.audit_coverage import CoverageAudit, _regions
 from PIL import Image
 from audit_evidence import _part_changes
 from inspection.coverage_plan import plan, zone_focus
-from select_views import select
+from cameras.select_views import select
 from inspection.target_views import load_projections
-from view_coverage import inventory, load_tracks
+from cameras.view_coverage import inventory, load_tracks
 
 
 class LocalTargetTest(unittest.TestCase):
@@ -312,7 +312,7 @@ class InspectionPlanTest(unittest.TestCase):
     def test_shape_anchor_and_snapshot_isolation(self):
         import io
         from inspection.coverage_plan import comparison_anchors
-        from select_views import inspection_rounds
+        from cameras.select_views import inspection_rounds
         s = self.space([{0, 1, 2}]*3, [[0, 2]]*10 + [[1, 2]]*5)
         s.pairs = {(0, 2): {0}, (1, 2): {1, 2}}
         row = comparison_anchors(s, {"0", "1"}, ["2"])["2"]

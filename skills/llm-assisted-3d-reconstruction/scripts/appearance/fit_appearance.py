@@ -12,12 +12,14 @@ import numpy as np
 from PIL import Image, __version__ as pillow_version
 from scipy.ndimage import maximum_filter, minimum_filter
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from image_pixels import load_pixels
 from color_difference import differences, summarize
-from observations import exposure_stops, registered
-from ordinal import bracket_order, fit_order
-from photometry import IDENTITY, Y, Samples, decode, encode, fit_component, forward, improves, mean, response_fit, scores, stable_luminance
+from appearance.observations import exposure_stops, registered
+from appearance.ordinal import bracket_order, fit_order
+from appearance.photometry import IDENTITY, Y, Samples, decode, encode, fit_component, forward, improves, mean, response_fit, scores, stable_luminance
 
 
 def read(path):
@@ -174,14 +176,14 @@ def frame_errors(reference, image, valid, linear, *, structure=True, colors=None
         result["color"] = summarize(colors, valid)
         result["delta_e_ok"] = result["color"]["delta_e_ok"]
     if not linear and structure:
-        from compare_views import ssim_map
+        from inspection.compare_views import ssim_map
         result["ssim"] = float(ssim_map(reference, image)[valid].mean())
     return result
 
 
 def compare_checks(root, info, response, other=None, linear=False, parts=(), cache=None):
     """Recheck the original crop, including highlights that were excluded from calibration."""
-    from compare_views import supported
+    from inspection.compare_views import supported
     native, adjusted = {}, {}
     regions = {name: {"before": {}, "after": {}} for name in parts}
     for row in views(info):

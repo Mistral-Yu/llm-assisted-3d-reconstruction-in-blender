@@ -25,7 +25,7 @@ Two groups must show a P95 boundary discrepancy beyond the annotation uncertaint
 Use a positive uncertainty appropriate to the coarser pixel grid. For local changes set `region` and `feather` together. The same `plane`, `axis` or `tangent_normal` constraints as below are available. Re-export after geometry or camera edits. Use a dedicated trial directory per project.
 
 ```sh
-python -B "$SKILL_DIR/scripts/audit_parts.py" working.json --shortlist 8 --contour-trials trials > next.json
+python -B "$SKILL_DIR/scripts/inspection/audit_parts.py" working.json --shortlist 8 --contour-trials trials > next.json
 ```
 
 Inspect `contour_trials` for eligibility, status and the report filename in the trial directory. Matching inputs reuse the numerical result, including an unsuccessful trial. If the same trial is already running, wait for its report before retrying. Only take a `supported` field to a separate Blender copy for [visual and structural review](comparison-loop.md#recheck-silhouettes). Check the saved copy in other views. Leave the source unchanged when the evidence is weak or a joint, opening or complementary view gets worse.

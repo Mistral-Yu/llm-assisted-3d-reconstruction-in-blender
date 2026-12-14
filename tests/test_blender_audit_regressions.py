@@ -68,7 +68,7 @@ class BlenderAuditRegressionTest(unittest.TestCase):
                 original = hashlib.sha256(source.read_bytes()).hexdigest()
                 out = source.with_suffix(".json")
                 result = self.blender(
-                    SKILL_SCRIPTS / "blender_reference_audit.py",
+                    SKILL_SCRIPTS / "scene" / "blender_reference_audit.py",
                     "--asset", "Production", "--reference", "References", "--out", out, scene=source,
                 )
                 self.assertTrue(out.exists(), result.stdout + result.stderr)
@@ -108,7 +108,7 @@ class BlenderAuditRegressionTest(unittest.TestCase):
                     "depth_frame": "source", "clip": [0.5, far],
                 }]}))
                 output = self.root / name
-                result = self.blender(SKILL_SCRIPTS / "blender_mvs_audit.py", manifest, output,
+                result = self.blender(SKILL_SCRIPTS / "scans" / "blender_mvs_audit.py", manifest, output,
                                       scene=self.root / f"{scene}.blend")
                 report_path = output / "report.json"
                 self.assertTrue(report_path.exists(), result.stdout + result.stderr)
@@ -133,7 +133,7 @@ class BlenderAuditRegressionTest(unittest.TestCase):
 
             scripts, out = sys.argv[-2:]
             sys.path.insert(0, scripts)
-            from blender_texrecon import bake
+            from appearance.blender_texrecon import bake
 
             def observation(x, shade, valid=True):
                 center = np.array([x, 0, 4])

@@ -7,10 +7,10 @@ Follow the [camera pipeline](camera-registration.md#use-the-bundled-camera-pipel
 For renamed files or custom labels, use `--name` and check the photo against the registration. A basename mismatch produces a warning. Check full paths when captures reuse filenames. Track residuals measure the declared camera and points. Verify photo correspondence separately using identifiable features at several depths and near frame edges.
 
 ```sh
-python -B "$SKILL_DIR/scripts/prepare_camera.py" colmap capture/sparse-text capture/frame.jpg views/front --name frame.jpg
-python -B "$SKILL_DIR/scripts/prepare_camera.py" metashape capture/cameras.xml capture/frame.jpg views/rig --name frame --metashape-frame export
-python -B "$SKILL_DIR/scripts/prepare_camera.py" realityscan capture/frame.xmp capture/frame.jpg views/aerial
-python -B "$SKILL_DIR/scripts/prepare_camera.py" realityscan-csv capture/cameras.csv capture/frame.jpg views/aerial-csv
+python -B "$SKILL_DIR/scripts/cameras/prepare_camera.py" colmap capture/sparse-text capture/frame.jpg views/front --name frame.jpg
+python -B "$SKILL_DIR/scripts/cameras/prepare_camera.py" metashape capture/cameras.xml capture/frame.jpg views/rig --name frame --metashape-frame export
+python -B "$SKILL_DIR/scripts/cameras/prepare_camera.py" realityscan capture/frame.xmp capture/frame.jpg views/aerial
+python -B "$SKILL_DIR/scripts/cameras/prepare_camera.py" realityscan-csv capture/cameras.csv capture/frame.jpg views/aerial-csv
 ```
 
 - **COLMAP.** Supply `cameras.txt` and `images.txt` from the same reconstruction. Use the exact registered image name, including its relative directory. Convert binary models with COLMAP's converter if needed. The text format requires a POINTS2D row after each image pose. It can be empty for a pose with no observations. A pose-only export needs the intervening rows before this reader can process it. Supported lenses are SIMPLE_PINHOLE, PINHOLE, SIMPLE_RADIAL, RADIAL, OPENCV and FULL_OPENCV. [File format](https://colmap.github.io/format.html)
@@ -35,7 +35,7 @@ colmap model_converter --input_path capture/sparse/0 --output_path capture/spars
 Enable **Export an info file** and keep the matching `model.obj.rsInfo` or legacy `model.obj.rcInfo` beside the mesh. `Model` can record the CRS and `transformToModel`. `ModelExport` records the export profile, including the coordinate option, move, rotation and per-axis scale when present.
 
 ```sh
-python -B "$SKILL_DIR/scripts/inspect_realityscan_info.py" capture/model.obj.rsInfo
+python -B "$SKILL_DIR/scripts/cameras/inspect_realityscan_info.py" capture/model.obj.rsInfo
 ```
 
 Compare the model's coordinate option and scene transform to the camera export and Blender importer settings. Use **Same as XMP** for matching XMP or **Grid plane** for a matching Grid plane CSV. A format importer may add an axis conversion. Check shared landmarks and record the direction of any matrix before applying it. The inspector only prints the recorded values. Treat shifted or projected CRS, anisotropic scale, and a separate `ModelExport` profile as explicit cases to verify. Avoid applying the export settings again if the mesh already includes them. [Epic Model Export](https://rshelp.capturingreality.com/en-US/tools/export.htm)
@@ -49,14 +49,14 @@ Compare the model's coordinate option and scene transform to the camera export a
 
 ## Render and measure
 
-Use `scripts/blender_camera.py` to create the scored camera. For custom batch rendering, import and call its `apply_camera(scene, data, alignment=None)` for each bundle before both passes. A separate renderer needs an equivalent projection check using the camera and settings it actually renders with. Applying only the pose and horizontal focal length can omit vertical focal length, principal-point shift, image aspect, or crop. Save or log the applied camera settings per view. For beauty and ID passes, restore the same frame, pixel aspect, shifts, clipping and camera. Scene-level settings such as resolution and pixel aspect must also be applied per view when they vary.
+Use `scripts/cameras/blender_camera.py` to create the scored camera. For custom batch rendering, import and call its `apply_camera(scene, data, alignment=None)` for each bundle before both passes. A separate renderer needs an equivalent projection check using the camera and settings it actually renders with. Applying only the pose and horizontal focal length can omit vertical focal length, principal-point shift, image aspect, or crop. Save or log the applied camera settings per view. For beauty and ID passes, restore the same frame, pixel aspect, shifts, clipping and camera. Scene-level settings such as resolution and pixel aspect must also be applied per view when they vary.
 
 Run from the project folder with the [installed helper path](platform-tools.md). The scene must already contain geometry in the camera's world frame. Choose clip distances in its length units. The comparison camera uses the calibrated resolution and disables the render border, stereo, compositing, and sequencer to preserve image coordinates.
 
 ```sh
 mkdir -p checks
-blender --background --disable-autoexec scene.blend --python-exit-code 1 --python "$SKILL_DIR/scripts/blender_camera.py" -- views/rig/camera.json --clip 0.01 1000 --save checks/registered.blend --render checks/render.png
-python -B "$SKILL_DIR/scripts/compare_views.py" views/rig/photo.png checks/render.png --exclude views/rig/exclude.png --grid 4x3
+blender --background --disable-autoexec scene.blend --python-exit-code 1 --python "$SKILL_DIR/scripts/cameras/blender_camera.py" -- views/rig/camera.json --clip 0.01 1000 --save checks/registered.blend --render checks/render.png
+python -B "$SKILL_DIR/scripts/inspection/compare_views.py" views/rig/photo.png checks/render.png --exclude views/rig/exclude.png --grid 4x3
 ```
 
 Omit `--exclude` when the bundle has no exclusion mask. With measured landmarks, add `--observations checks/landmarks.json --report checks/reprojection.json` to the Blender command. Each row in the JSON array is `[world_x, world_y, world_z, observed_u, observed_v]`. Supply observed points in the same rectified, cropped, scaled photo frame. Transform raw distorted labels with the calibrated model or mark them on the rectified image. Select distributed points independently of their residual. The report gives counts, behind-camera points, median, P95, and maximum pixel error for points in front. With known visible landmarks, add `--max-p95-px <tolerance>` to write the report and fail before saving or rendering if any supplied landmark is outside the frustum or the P95 exceeds the chosen pixel tolerance. Choose tolerance from source resolution and landmark uncertainty. Diagnose a failed control before tuning geometry. If measured features are unavailable, report the remaining camera uncertainty and compare stable image landmarks manually before using a pixel score as acceptance.

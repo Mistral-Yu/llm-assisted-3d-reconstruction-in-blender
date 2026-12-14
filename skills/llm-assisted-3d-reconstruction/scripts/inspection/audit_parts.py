@@ -8,11 +8,15 @@ from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
+
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from audit_evidence import compare_reports, coverage_errors, find_test_overlaps, position_key, reference_key, review_stamp
-from compare_views import average, contour_metrics, grid_scores, grid_size, load_pixels, ssim_map, supported
+from inspection.compare_views import average, contour_metrics, grid_scores, grid_size, load_pixels, ssim_map, supported
 from inspection.inspection_views import shortlist
 from color_difference import differences, summarize
-from PIL import Image
 from view_registration import registration
 from inspection.world_errors import WorldErrors, load_positions
 
@@ -364,7 +368,7 @@ def main():
                         raise ValueError(f"{view['id']}: non-fit camera or reserved bundle in working set")
         coverage = None
         if args.coverage:
-            from audit_coverage import CoverageAudit
+            from cameras.audit_coverage import CoverageAudit
             coverage = CoverageAudit(args.coverage)
         result = audit(args.manifest, args.overlays, grid=args.grid, world_cell=args.world_cell, coverage=coverage)
         if args.baseline:
@@ -376,8 +380,7 @@ def main():
             result["shortlist"] = shortlist(result, args.shortlist, inspected)
         result["coverage_errors"] = coverage_errors(result, args.require_role, args.require_view, args.require_part)
         if args.contour_trials and not result["coverage_errors"]:
-            sys.path.insert(0, str(Path(__file__).resolve().parent / "contours"))
-            from audit_trials import trials
+            from contours.audit_trials import trials
             result["contour_trials"] = trials(args.manifest, parts, views, result, args.contour_trials)
     except (KeyError, TypeError, ValueError, OSError) as exc:
         parser.exit(2, f"audit_parts: {exc}\n")

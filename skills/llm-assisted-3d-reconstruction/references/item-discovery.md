@@ -18,7 +18,7 @@ Use only fit camera IDs from the register and orientation-baked L or RGB photos 
 ```
 
 ```sh
-python "$SKILL_DIR/scripts/discover_items.py" request.json photos --out progress/pass2 --limit 8
+python "$SKILL_DIR/scripts/research/discover_items.py" request.json photos --out progress/pass2 --limit 8
 ```
 
 Inspect photos/ first. Then use plan.json to add the crop's top-left offset to local coordinates. The helper favors less reviewed angle groups and views, alternates edges absent from CG, local SSIM and Oklab discrepancies and quiet controls, and skips overlapping prior selections. Photo-only rankings use edge strength. These are search cues, not detection scores. Exit 1 means no remaining eligible crop in this pool. Change angle, scale or source if gaps remain. An exclusion mask only removes ranking evidence. It does not erase the underlying photo.
@@ -32,7 +32,7 @@ Append sightings to the [photo sweep](subject-register.md#reconcile-the-scene) a
 ```
 
 ```sh
-python "$SKILL_DIR/scripts/inventory_review.py" --out research/draft2 draft additions.json
+python "$SKILL_DIR/scripts/research/inventory_review.py" --out research/draft2 draft additions.json
 ```
 
 The draft copies the six tables and records the new sightings in additions.json. Retain original folders and any extra files. Review the draft, carry over project-specific assets and links, fill evidence and decisions, seal it with check_research.py and switch the active register as described in the [register guide](subject-register.md#reconcile-the-scene). Refresh the index. Do not grant modeling clearance solely from a detection.

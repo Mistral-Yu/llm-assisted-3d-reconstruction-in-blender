@@ -86,7 +86,7 @@ class WorldFrameTest(unittest.TestCase):
                 return result
 
             run("-P", fixture, "--", source)
-            cli = SKILL_SCRIPTS/"blender_apply_world_frame.py"
+            cli = SKILL_SCRIPTS / "alignment" / "blender_apply_world_frame.py"
             missing_direction = run(source, "-P", cli, "--", frame, working, expected=2)
             self.assertIn("--direction", missing_direction.stderr)
             self.assertFalse(working.exists())

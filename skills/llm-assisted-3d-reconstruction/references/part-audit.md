@@ -23,8 +23,8 @@ Supply a new `render_ids` PNG path for each ID export. Use `camera_bundle` with 
 The existing `camera` field selects a named camera and uses the scene's raster settings. Use one camera field per view. The exporter checks output dimensions against the bundle and any existing `photo` or `render` image. With precomputed IDs or an appearance-only survey, use the Python command alone.
 
 ```sh
-blender -b --factory-startup --disable-autoexec scene.blend --python-exit-code 1 -P "$SKILL_DIR/scripts/blender_part_ids.py" -- audit.json
-python -B "$SKILL_DIR/scripts/audit_parts.py" audit.json --grid 4x3 --overlays review-overlays > scores.json
+blender -b --factory-startup --disable-autoexec scene.blend --python-exit-code 1 -P "$SKILL_DIR/scripts/inspection/blender_part_ids.py" -- audit.json
+python -B "$SKILL_DIR/scripts/inspection/audit_parts.py" audit.json --grid 4x3 --overlays review-overlays > scores.json
 ```
 
 For a fixed comparison, save the first scores and rerun the same views with new renders and optional updated ID images. Generate both reports with this version. Use `--baseline first.json` for candidate-minus-baseline changes. Read `comparison` for increases and decreases by role, the worst grid change per view, and available part deltas. Read `comparison.by_role.<role>.part_changes` for improved, regressed, unchanged and unpaired views per metric. Check mixed outcomes even when the average improves. Lower boundary distance and color difference are improvements. Null means unavailable. The helper checks declared camera, grid and reference inputs. Verify the actual Blender pose, framing, exposure and render settings separately, especially for a camera identified only by name.
@@ -32,7 +32,7 @@ For a fixed comparison, save the first scores and rerun the same views with new 
 For a [working survey](multiview-parts.md#survey-during-production), use a fit/review-only manifest. Give near-duplicate views the same `group` using camera location, direction and visible surfaces. Without groups, each view counts separately. For example:
 
 ```sh
-python -B "$SKILL_DIR/scripts/audit_parts.py" working.json --baseline first.json --shortlist 8 > next.json
+python -B "$SKILL_DIR/scripts/inspection/audit_parts.py" working.json --baseline first.json --shortlist 8 > next.json
 ```
 
 `shortlist.selected` gives up to the requested number of visual checks. It alternates poor frame and cell scores, perceptual color errors and regressions, part-interior declines and silhouette discrepancies, favoring distinct groups. A high-scoring view without a measured frame SSIM or mean color regression can serve as a control. Optionally pass `--inspected seen.json` with IDs already examined visually at this checkpoint (e.g. `["front"]`). These IDs are excluded and new groups come first. Reset the list after a revision so regressions remain visible. This tracks camera groups only. Verify actual surface visibility separately. Use the reported view ID, pixel boxes, support counts and part names to locate evidence in `views`. Check small or partially masked regions at full scale. A measurable silhouette may be suggested even if no SSIM window fits. The audit still exits 1 if no frame supports SSIM. Omit `--baseline` on the first pass. The shortlist guides inspection and never changes audit scores.
@@ -55,7 +55,7 @@ Read [perceptual color difference](comparison-loop.md#read-perceptual-color-diff
 
 ## Locate discrepancies in 3D
 
-To locate errors on a static scene, add a unique `"render_positions": "ids/front-xyz.npz"` alongside each `render_ids` path. Generate both in the same Cycles pass with [blender_part_ids.py](../scripts/blender_part_ids.py). Use one part ID per object when individual identification matters. A shared ID returns the whole object list. Use an unchanged raster, scene state and coordinate frame. Separate moving poses. Use a smaller survey raster or rotate batches to limit storage.
+To locate errors on a static scene, add a unique `"render_positions": "ids/front-xyz.npz"` alongside each `render_ids` path. Generate both in the same Cycles pass with [blender_part_ids.py](../scripts/inspection/blender_part_ids.py). Use one part ID per object when individual identification matters. A shared ID returns the whole object list. Use an unchanged raster, scene state and coordinate frame. Separate moving poses. Use a smaller survey raster or rotate batches to limit storage.
 
 Add `--world-cell SIZE` to [the audit](#run-the-audit). Choose a cube edge in Blender world units large enough to absorb registration uncertainty and small enough to separate the features. For example, use `0.05` for 5 cm in a scene measured in meters. Read `world_errors.by_role` for measured view counts, cell bounds, object names, example views and group counts. Each list includes the ten largest contributions plus up to ten that recur across groups. Check coverage against the intended inventory. With no declared groups, counts refer to individual views.
 

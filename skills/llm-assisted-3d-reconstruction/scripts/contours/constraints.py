@@ -4,7 +4,7 @@ from dataclasses import replace
 import numpy as np
 from PIL import Image, ImageDraw
 
-from deformation import taper
+from contours.deformation import taper
 
 
 class WeakEvidence(ValueError):

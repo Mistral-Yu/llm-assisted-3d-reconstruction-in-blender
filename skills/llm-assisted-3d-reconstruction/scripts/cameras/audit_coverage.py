@@ -4,13 +4,17 @@ import argparse
 from collections import defaultdict
 import json
 from pathlib import Path
+import sys
 
 import numpy as np
 
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from inspection.coverage_plan import adjacent_views, plan
 from inspection.inspection_views import shortlist
-from select_views import select
-from view_coverage import inventory, load_tracks
+from cameras.select_views import select
+from cameras.view_coverage import inventory, load_tracks
 from view_registration import registration
 
 

@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <strong>简体中文</strong></p>
 
-<p align="center"><a href="CHANGELOG.md#037"><img src="docs/images/release-notes.svg" alt="v0.3.7 发行说明" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#038"><img src="docs/images/release-notes.svg" alt="v0.3.8 发行说明" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
 
 ## 项目目的
 
@@ -328,7 +328,7 @@ flowchart TD
 - 比较条件变化时，先按新条件评估基准，再与候选版本比较。相机或渲染设置有变化时重新渲染基准，仅更换蒙版时重新测量。只更改形体或外观时，沿用原比较条件。下次修改从已采纳的版本开始，结束时记录剩余差异。
 - 如果某项修改损害有照片证据的部件或结构，即使图像得分提高也不采纳。停止时记录未达成或无法测量的标准。
 
-[比较与迭代](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md) · [多视角度量](skills/llm-assisted-3d-reconstruction/references/part-audit.md#run-the-audit) · [图像比较命令行工具](skills/llm-assisted-3d-reconstruction/scripts/compare_views.py)
+[比较与迭代](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md) · [多视角度量](skills/llm-assisted-3d-reconstruction/references/part-audit.md#run-the-audit) · [图像比较命令行工具](skills/llm-assisted-3d-reconstruction/scripts/inspection/compare_views.py)
 
 ### 5. 重新打开并交付
 
@@ -378,7 +378,7 @@ flowchart TD
 - 核对几何体、相机、UV 和自制材质后，可使用已配准的制作照片做局部投影。可靠的 MVS 深度可用于检查遮挡，也可以从带纹理的 MVS 参考网格中提取局部。只将一致的区域混合到可编辑的 UV，再换视角和光照检查。
 - 冻结候选版本后使用适合的预留视角做最终检查。记录视角不足和上游依赖，例如这些照片曾用来估计相机或扫描。若用检验照片决定修改，更新它的用途，有其他适合且未用过的视角时用其复核。主要部件缺少证据或仍与证据矛盾时，将结果标为暂定。
 
-[可选的多视角投影](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#recover-detail-with-multi-view-projection) · [用 MVS 参考做局部纹理转移](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#use-an-mvs-texture-reference) · [texrecon](skills/llm-assisted-3d-reconstruction/references/texrecon.md) · [交付检查](skills/llm-assisted-3d-reconstruction/references/delivery.md) · [参考依赖检查命令行工具](skills/llm-assisted-3d-reconstruction/scripts/blender_reference_audit.py)
+[可选的多视角投影](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#recover-detail-with-multi-view-projection) · [用 MVS 参考做局部纹理转移](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#use-an-mvs-texture-reference) · [texrecon](skills/llm-assisted-3d-reconstruction/references/texrecon.md) · [交付检查](skills/llm-assisted-3d-reconstruction/references/delivery.md) · [参考依赖检查命令行工具](skills/llm-assisted-3d-reconstruction/scripts/scene/blender_reference_audit.py)
 
 ## 3D 重建基准测试
 

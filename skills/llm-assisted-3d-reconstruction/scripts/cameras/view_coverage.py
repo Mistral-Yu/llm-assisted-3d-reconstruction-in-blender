@@ -5,9 +5,13 @@ import json
 import math
 import struct
 from pathlib import Path
+import sys
 
 import numpy as np
 from scipy.spatial.transform import Rotation
+
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from view_registration import registration
 

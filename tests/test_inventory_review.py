@@ -27,7 +27,7 @@ class InventoryReview(unittest.TestCase):
         self.observation = dict(view="v1", box=[100, 70, 230, 310], label="box", id="box-a")
 
     def run_tool(self, script, *args, code=0):
-        result = subprocess.run([sys.executable, "-B", str(SKILL_SCRIPTS/(script+".py")), *args],
+        result = subprocess.run([sys.executable, "-B", str(SKILL_SCRIPTS / "research" / (script + ".py")), *args],
                                 capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(result.returncode, code, result.stderr)
         self.assertNotIn("Traceback", result.stderr)
@@ -139,7 +139,7 @@ bpy.data.objects['assembly']['inventory_id'] = 'box-a'
 """, encoding="utf-8")
         subprocess.run([os.environ["BLENDER_BIN"], "--background", "--factory-startup", "--disable-autoexec",
                         "--python-exit-code", "2", "--python", str(setup), "--python",
-                        str(SKILL_SCRIPTS/"blender_inventory.py"), "--", str(out)],
+                        str(SKILL_SCRIPTS / "research" / "blender_inventory.py"), "--", str(out)],
                        check=True, capture_output=True)
         report = self.review("reopened", [self.observation], "--scene", out/"scene.json",
                              "--parts", out/"mapping.json", code=1)

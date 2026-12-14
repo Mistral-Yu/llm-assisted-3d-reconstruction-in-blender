@@ -10,10 +10,10 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/llm-assisted-3d-reconstruction/scripts"))
 
-from audit_parts import audit
-from estimate_part_placements import estimate
-from review_parts import review
-from review_support_planes import annotate
+from inspection.audit_parts import audit
+from alignment.estimate_part_placements import estimate
+from inspection.review_parts import review
+from alignment.review_support_planes import annotate
 
 
 class EvidenceReviewTests(unittest.TestCase):

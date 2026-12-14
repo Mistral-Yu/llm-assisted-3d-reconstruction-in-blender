@@ -9,7 +9,7 @@ from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
 
 from image_pixels import load_pixels
-from view_coverage import _poses, _read
+from cameras.view_coverage import _poses, _read
 
 
 def _intrinsics(folder, binary, required):

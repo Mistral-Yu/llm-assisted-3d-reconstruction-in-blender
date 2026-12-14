@@ -22,21 +22,21 @@ If a scan is already in the desired working frame and camera poses are in anothe
 Put rows of `[source_x, source_y, source_z, working_x, working_y, working_z]` in two JSON arrays named `fit` and `check`. Use at least three noncollinear fit points and one distinct check point. The least-squares fit uses every supplied control; inspect individual errors to catch wrong labels and unmodeled distortions. A plane alone cannot discriminate reflection through that plane. Test known distances, signed up, contact heights and noncoplanar held-out controls as appropriate.
 
 ```sh
-python -B "$SKILL_DIR/scripts/fit_world_frame.py" controls.json frame.json
-blender --background --disable-autoexec working-scene.blend --python-exit-code 1 --python "$SKILL_DIR/scripts/blender_camera.py" -- views/front/camera.json --world-frame frame.json --observations working-landmarks.json --report checks/aligned.json
+python -B "$SKILL_DIR/scripts/alignment/fit_world_frame.py" controls.json frame.json
+blender --background --disable-autoexec working-scene.blend --python-exit-code 1 --python "$SKILL_DIR/scripts/cameras/blender_camera.py" -- views/front/camera.json --world-frame frame.json --observations working-landmarks.json --report checks/aligned.json
 ```
 
 Inspect `fit_errors` and `check_errors` before applying the file. The matrix maps source coordinates to the working world: `X_work = s R X_source + t`. Camera centers follow this rule; camera orientations take only the rotation. Provide landmark XYZ in the working frame and pixel UV in the rectified photo. Set clip distances in working units. The option places the new camera; the scene geometry must already be in that frame. When transforming an entire reconstruction, apply the same mapping once to all geometry, cameras and world-space tracks, retain the inverse, and compare the same images again. Preserve the original frame when control identities, held-out errors or floor/scale evidence remain inconclusive.
 
 ### Optional conversion of an existing Blender scene
 
-Keep the current frame for ordinary reconstruction and comparison. Run a conversion only when the task needs a different frame, such as returning a model to its calibrated scan frame for texture transfer. Use [blender_apply_world_frame.py](../scripts/blender_apply_world_frame.py) with the saved `world_from_source` JSON to move an already registered static scene to working coordinates or back to its source coordinates.
+Keep the current frame for ordinary reconstruction and comparison. Run a conversion only when the task needs a different frame, such as returning a model to its calibrated scan frame for texture transfer. Use [blender_apply_world_frame.py](../scripts/alignment/blender_apply_world_frame.py) with the saved `world_from_source` JSON to move an already registered static scene to working coordinates or back to its source coordinates.
 
 ```sh
 blender -b --factory-startup --disable-autoexec scan-frame.blend --python-exit-code 1 \
-  -P "$SKILL_DIR/scripts/blender_apply_world_frame.py" -- research/world-frame.json working-frame.blend --direction to-working
+  -P "$SKILL_DIR/scripts/alignment/blender_apply_world_frame.py" -- research/world-frame.json working-frame.blend --direction to-working
 blender -b --factory-startup --disable-autoexec working-frame.blend --python-exit-code 1 \
-  -P "$SKILL_DIR/scripts/blender_apply_world_frame.py" -- research/world-frame.json source-frame.blend --direction to-source
+  -P "$SKILL_DIR/scripts/alignment/blender_apply_world_frame.py" -- research/world-frame.json source-frame.blend --direction to-source
 ```
 
 Choose the direction explicitly and provide a new output file. The default scope is the active scene. Use `--collection NAME` or repeat `--object NAME` to select an asset and its descendants. The tool transforms object roots without rewriting mesh vertices, keeps camera intrinsics and scales camera distances. For texture transfer, use the actual source frame named in the alignment and check correspondence with the registered photos.

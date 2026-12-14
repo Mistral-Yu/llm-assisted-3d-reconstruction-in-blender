@@ -12,7 +12,7 @@ from PIL import Image
 from skill_paths import SKILL_SCRIPTS
 
 sys.path.insert(0, str(SKILL_SCRIPTS))
-from estimate_part_placements import estimate
+from alignment.estimate_part_placements import estimate
 
 
 class PartPlacementTest(unittest.TestCase):

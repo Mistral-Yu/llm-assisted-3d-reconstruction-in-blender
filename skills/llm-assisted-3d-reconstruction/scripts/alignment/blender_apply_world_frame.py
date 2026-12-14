@@ -141,7 +141,7 @@ def main():
     parser = argparse.ArgumentParser(
         description=__doc__,
         epilog=("Example: blender -b --factory-startup --disable-autoexec source.blend "
-                "--python-exit-code 1 -P blender_apply_world_frame.py -- research/world-frame.json "
+                "--python-exit-code 1 -P scripts/alignment/blender_apply_world_frame.py -- research/world-frame.json "
                 "working.blend --direction to-working"),
     )
     parser.add_argument("frame", type=Path, help="JSON with the world_from_source matrix")

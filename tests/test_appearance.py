@@ -14,11 +14,11 @@ from PIL import Image
 from skill_paths import SKILL_SCRIPTS
 
 TOOLS = SKILL_SCRIPTS / "appearance"
-sys.path[:0] = [str(TOOLS), str(SKILL_SCRIPTS)]
-from fit_appearance import compare_checks, display, main, photo, pool, roughness, views
-from observations import registered
-from ordinal import bracket_order, fit_order
-from photometry import (IDENTITY, Samples, decode, encode, fit_component, forward,
+sys.path.insert(0, str(SKILL_SCRIPTS))
+from appearance.fit_appearance import compare_checks, display, main, photo, pool, roughness, views
+from appearance.observations import registered
+from appearance.ordinal import bracket_order, fit_order
+from appearance.photometry import (IDENTITY, Samples, decode, encode, fit_component, forward,
                         improves, response_fit, stable_luminance)
 
 
@@ -43,7 +43,7 @@ def observations(light=True, gamma=1., scale=1., shift=True, seed=90):
 
 class Recovery(unittest.TestCase):
     def test_light_support_uses_fit_groups_and_retains_remainder(self):
-        from fit_appearance import light_support
+        from appearance.fit_appearance import light_support
         s, _ = observations()
         s.rgb[:] = 1
         s.basis[:] = [.25, .5]
@@ -56,7 +56,7 @@ class Recovery(unittest.TestCase):
 
     def test_light_iteration_cap_and_unavailable_checks(self):
         s, _ = observations()
-        with patch("ordinal.np.linalg.solve", return_value=np.array([.001, -.001])):
+        with patch("appearance.ordinal.np.linalg.solve", return_value=np.array([.001, -.001])):
             change, evidence = fit_order(s, light_names=["key", "fill"])
             self.assertIsNone(change)
             self.assertEqual(evidence["iterations"], 12)
@@ -99,7 +99,7 @@ class Recovery(unittest.TestCase):
         self.assertEqual(set(details["matches_by_view"]), {"0", "1", "2"})
 
     def test_light_retry_fingerprint_excludes_test_and_tracks_mask(self):
-        from fit_appearance import light_setup
+        from appearance.fit_appearance import light_setup
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
             active = dict(id="work", registration="verified", role="fit", camera="a",

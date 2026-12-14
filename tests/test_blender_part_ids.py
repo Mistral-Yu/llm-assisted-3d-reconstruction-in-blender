@@ -43,7 +43,7 @@ class BlenderPartIDsTest(unittest.TestCase):
             }
             (root / "audit.json").write_text(json.dumps(manifest))
             exporter = (
-                SKILL_SCRIPTS / "blender_part_ids.py"
+                SKILL_SCRIPTS / "inspection" / "blender_part_ids.py"
             )
             r = subprocess.run(
                 [
@@ -76,7 +76,7 @@ class BlenderPartIDsTest(unittest.TestCase):
             Image.fromarray((ids == 7).astype("uint8") * 255).save(root / "render.png")
             manifest["views"][0].update(photo="photo.png", render="render.png", role="fit")
             (root / "audit.json").write_text(json.dumps(manifest))
-            audit = subprocess.run([sys.executable, str(SKILL_SCRIPTS / "audit_parts.py"),
+            audit = subprocess.run([sys.executable, str(SKILL_SCRIPTS / "inspection" / "audit_parts.py"),
                                     str(root / "audit.json"), "--world-cell", "0.5"],
                                    capture_output=True, check=True)
             regions = json.loads(audit.stdout)["world_errors"]["by_role"]["fit"]["regions"]
@@ -127,7 +127,7 @@ class BlenderPartIDsTest(unittest.TestCase):
                 "parts": {"panel": {"index": 42, "objects": ["panel"]}},
                 "views": views,
             }))
-            exporter = SKILL_SCRIPTS / "blender_part_ids.py"
+            exporter = SKILL_SCRIPTS / "inspection" / "blender_part_ids.py"
             result = subprocess.run(
                 [os.environ["BLENDER_BIN"], "-b", "--factory-startup", "--python-exit-code", "1",
                  "-P", str(root / "setup.py"), "-P", str(exporter), "--", str(root / "audit.json")],

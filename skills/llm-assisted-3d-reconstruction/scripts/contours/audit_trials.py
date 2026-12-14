@@ -8,9 +8,9 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from constraints import WeakEvidence
-from contour_solver import _direction, _folds
-from fit_registered import fit, prepare, measure
+from contours.constraints import WeakEvidence
+from contours.contour_solver import _direction, _folds
+from contours.fit_registered import fit, prepare, measure
 
 
 def screen(part, views, scores, uncertainty):

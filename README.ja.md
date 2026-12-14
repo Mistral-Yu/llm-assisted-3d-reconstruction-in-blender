@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <strong>日本語</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#037"><img src="docs/images/release-notes.svg" alt="v0.3.7のリリースノート" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#038"><img src="docs/images/release-notes.svg" alt="v0.3.8のリリースノート" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
 
 ## プロジェクトの目的
 
@@ -331,7 +331,7 @@ flowchart TD
 - 比較条件を変えたら、新しい条件で基準版も評価してから候補と比べます。カメラやレンダー設定を変えた場合は基準版も再レンダーし、マスクだけ変えた場合は再計測します。形状や見え方だけを変える場合は、元の比較条件を使います。次の修正は採用版から始め、終了時は残った差を記録します。
 - 写真に裏付けのある部品や形状を損なう候補は、画像スコアが上がっても採用しません。基準に未達のまま終えた場合や、計測できなかった場合は、その結果を記録します。
 
-[比較と修正](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md) · [複数視点の計測](skills/llm-assisted-3d-reconstruction/references/part-audit.md#run-the-audit) · [画像比較CLI](skills/llm-assisted-3d-reconstruction/scripts/compare_views.py)
+[比較と修正](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md) · [複数視点の計測](skills/llm-assisted-3d-reconstruction/references/part-audit.md#run-the-audit) · [画像比較CLI](skills/llm-assisted-3d-reconstruction/scripts/inspection/compare_views.py)
 
 ### 5. 再読込して納品
 
@@ -381,7 +381,7 @@ flowchart TD
 - 形状・カメラ・UV・自前材質を確認してから、登録済みの制作写真を局所的に投影します。信頼できるMVS深度で見え方を検証したり、MVS由来のテクスチャから一部を取り出したりできます。一致する箇所だけ編集用UVに重ね、別視点と再照明で確認します。
 - 適した最終検品視点は、納品候補を固定してから使います。視点が足りない場合や、元のカメラ・スキャンの推定に使われた場合は記録します。検品写真を修正判断に使ったら用途を更新し、適した未使用視点があればそちらで再確認します。主要部の根拠が足りない場合や資料と矛盾が残る場合は、暫定版と明記します。
 
-[任意の多視点投影](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#recover-detail-with-multi-view-projection) · [MVSからの部分テクスチャ転写](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#use-an-mvs-texture-reference) · [texrecon](skills/llm-assisted-3d-reconstruction/references/texrecon.md) · [納品前の確認](skills/llm-assisted-3d-reconstruction/references/delivery.md) · [参照依存性の監査CLI](skills/llm-assisted-3d-reconstruction/scripts/blender_reference_audit.py)
+[任意の多視点投影](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#recover-detail-with-multi-view-projection) · [MVSからの部分テクスチャ転写](skills/llm-assisted-3d-reconstruction/references/authored-surfaces.md#use-an-mvs-texture-reference) · [texrecon](skills/llm-assisted-3d-reconstruction/references/texrecon.md) · [納品前の確認](skills/llm-assisted-3d-reconstruction/references/delivery.md) · [参照依存性の監査CLI](skills/llm-assisted-3d-reconstruction/scripts/scene/blender_reference_audit.py)
 
 ## 3D再構築ベンチマーク
 

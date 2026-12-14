@@ -8,11 +8,11 @@ import sys
 import bpy
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 previous_bytecode_setting = sys.dont_write_bytecode
 sys.dont_write_bytecode = True
 try:
-    from observations import exposure_stops, registered
+    from appearance.observations import exposure_stops, registered
 finally:
     sys.dont_write_bytecode = previous_bytecode_setting
 

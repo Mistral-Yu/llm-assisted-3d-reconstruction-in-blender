@@ -19,7 +19,7 @@ Use optional columns `kind` (item, part, group) and `exclude_reason` (intentiona
 For an overlapping native sweep, populate the camera table first. Each view needs its true source path relative to the photo folder, group, role and native dimensions. For L, RGB or RGBA input the helper writes crops with their original pixel boxes. Review the images yourself.
 
 ```sh
-python "$SKILL_DIR/scripts/inventory_review.py" --out research/tiles/v1 tiles v1 photos
+python "$SKILL_DIR/scripts/research/inventory_review.py" --out research/tiles/v1 tiles v1 photos
 ```
 
 ## Organize objects and parts
@@ -51,13 +51,13 @@ Use the same rows for a UTF-8 CSV and a readable Markdown outline where useful. 
 Use the [platform setup](platform-tools.md). Run from the project, using `python` for the project interpreter and `$SKILL_DIR` for the installed skill path.
 
 ```sh
-python "$SKILL_DIR/scripts/check_research.py" --init research/register
+python "$SKILL_DIR/scripts/research/check_research.py" --init research/register
 # Populate inventory.csv from the working photos, then seal it.
-python "$SKILL_DIR/scripts/check_research.py" --root research/register --seal
-python "$SKILL_DIR/scripts/check_research.py" --next
-python "$SKILL_DIR/scripts/check_research.py" --item shelf-speaker-R --stage blockout
-python "$SKILL_DIR/scripts/check_research.py" --item shelf-speaker-R --stage detail --json
-python "$SKILL_DIR/scripts/check_research.py" --all --stage detail
+python "$SKILL_DIR/scripts/research/check_research.py" --root research/register --seal
+python "$SKILL_DIR/scripts/research/check_research.py" --next
+python "$SKILL_DIR/scripts/research/check_research.py" --item shelf-speaker-R --stage blockout
+python "$SKILL_DIR/scripts/research/check_research.py" --item shelf-speaker-R --stage detail --json
+python "$SKILL_DIR/scripts/research/check_research.py" --all --stage detail
 ```
 
 The default root is `research/register`. Initialization creates a new folder and six UTF-8 CSV headers. A seal records the inventory SHA-256 once. To revise the inventory, preserve the sealed version, review the ID and field changes, and seal a new copy in a new directory with its own `--root`. Never silently drop unresolved rows. Only initialization and sealing write files. Link the register, observations, measurements, decisions and model versions from `research/README.md`.
@@ -82,7 +82,7 @@ Use `checked` for documented dimensions checked against the photographed instanc
 ## Name the physical feature before recording XYZ
 
 - `P` means image only. Leave XYZ and triangulation statistics empty and state why. Different parts of the same object can be marked under different IDs.
-- `T` means the same fixed point in at least two working groups. Store XYZ in metres, maximum reprojection residual in native pixels, the largest acute angle between viewing rays in degrees and the RMS positional sensitivity in millimetres to independent two-pixel errors per axis. Use status `caution` and give a reason for poor parallax, large sensitivity, uncertain correspondence or a point estimated from a silhouette. For registered cameras see [triangulate_landmark.py](../scripts/triangulate_landmark.py). Verify the frame and units of `rms_sensitivity_2px` before recording it. Compute any additional uncertainty terms independently. One way to estimate sensitivity is to perturb each observed coordinate by ±0.2 px, measure the change in estimated XYZ per pixel, and multiply the root sum of the squared derivatives by 2,000 for metres to millimetres at 2 px. This is a local sensitivity estimate.
+- `T` means the same fixed point in at least two working groups. Store XYZ in metres, maximum reprojection residual in native pixels, the largest acute angle between viewing rays in degrees and the RMS positional sensitivity in millimetres to independent two-pixel errors per axis. Use status `caution` and give a reason for poor parallax, large sensitivity, uncertain correspondence or a point estimated from a silhouette. For registered cameras see [triangulate_landmark.py](../scripts/alignment/triangulate_landmark.py). Verify the frame and units of `rms_sensitivity_2px` before recording it. Compute any additional uncertainty terms independently. One way to estimate sensitivity is to perturb each observed coordinate by ±0.2 px, measure the change in estimated XYZ per pixel, and multiply the root sum of the squared derivatives by 2,000 for metres to millimetres at 2 px. This is a local sensitivity estimate.
 - `S` means a checked surface sample and `H` an assumed depth. Record XYZ and the reason or sample reference. Leave the triangulation fields blank. A nearby point through a hole, on a reflection or behind an object may be unrelated.
 
 Keep a separate per-view table for calculated projections, frames actually checked, visible feature, object only, occluded, uncertain and uninspected. Store a model version, object path, part bounds and any sampled render surface separately. On a knob, the centre of the front face and the centre of the whole outline can differ. State which one was marked. Where three or more distinct working groups exist, omit one group at a time, predict it and inspect the differences. With two groups, explicitly note the missing predictive test. A small residual alone cannot establish depth, identity or visibility.
@@ -101,8 +101,8 @@ For a numerical cross-check use a JSON array of leads, one per sighting. Give na
 Set the custom string property `inventory_id` on each associated Blender object or supply an ID-to-name-list JSON mapping (also accepts the existing audit manifest's `parts`). A single ID may own many names. Inspect combined meshes and procedural instances separately. The export counts a collection instance as one placement and includes hidden geometry, lights and assembly parents with scene content. Tag components explicitly. Parent links do not cover untagged children. Review helpers and intentional exclusions.
 
 ```sh
-blender --background --disable-autoexec scene.blend --python-exit-code 2 --python "$SKILL_DIR/scripts/blender_inventory.py" -- research/reopened
-python "$SKILL_DIR/scripts/inventory_review.py" --out research/coverage/v1 audit sweep.json --scene research/reopened/scene.json --parts research/reopened/mapping.json
+blender --background --disable-autoexec scene.blend --python-exit-code 2 --python "$SKILL_DIR/scripts/research/blender_inventory.py" -- research/reopened
+python "$SKILL_DIR/scripts/research/inventory_review.py" --out research/coverage/v1 audit sweep.json --scene research/reopened/scene.json --parts research/reopened/mapping.json
 ```
 
 For explicit coverage, wrap the array as `{"checked_views":["v1","v2"],"leads":[...]}`. List only inspected views, including those with no discoveries. Unchecked eligible views then flag gaps. With an array alone, checked coverage is unknown and `fit_views_without_leads` only counts absent sightings. Group counts rely on distinct registered source paths and the supplied angle groups. Check duplicate files with different names separately.

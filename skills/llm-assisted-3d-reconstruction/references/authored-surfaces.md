@@ -7,7 +7,7 @@ Keep the camera, crop and occlusion consistent with the photo comparison. Identi
 The optional Blender helper renders the selected base edges with Freestyle in a disposable background process. It disables modifiers on the selected objects, uses opaque neutral surfaces for depth testing, and leaves the source file on disk intact. Use it on an asset-only scene with references excluded. For curves, generated assemblies, transparent layers or pose-changing modifiers, also show the source controls or evaluated result in the appropriate view. The base view can legitimately omit modifier-generated copies. If Freestyle reports degenerate triangles, inspect the affected views and check the base and evaluated meshes for zero-area or near-zero-area triangles before changing geometry. If the wire image is incomplete and the mesh inspection is sound, use an alternate cage or viewport wire view and label which topology it shows.
 
 ```sh
-blender -b --factory-startup --disable-autoexec asset.blend --python-exit-code 1 -P "$SKILL_DIR/scripts/blender_cage.py" -- cage.png --collection "Authored parts" --camera "Review"
+blender -b --factory-startup --disable-autoexec asset.blend --python-exit-code 1 -P "$SKILL_DIR/scripts/scene/blender_cage.py" -- cage.png --collection "Authored parts" --camera "Review"
 ```
 
 Use a new PNG path. Use repeatable `--object` instead of `--collection` to focus on exact mesh names. If edges still merge at the intended display size, enlarge a genuine crop or frame that part more closely. If the control mesh itself consists of unstructured scan triangles, return to construction from profiles and meaningful loops. Choose density for the shape and editing task; meaningful modeled detail can require many edges.
@@ -26,7 +26,7 @@ Recreate the supported detail with painted or procedural textures and authored d
 
 ### Check a texture sample before reuse
 
-For a repeating crop, run `python "$SKILL_DIR/scripts/check_texture_patch.py" patch.png --tile repeat.png`. Inspect the 3×3 preview for foreign shapes or seams. Omit `--tile` for unique markings. Optional inputs share the exact pixel grid: `--mask target.png` (white target), `--depth depth.npy` (positive camera depth), and `--peer other.png` (another working view already aligned to the same surface). Use working photos only.
+For a repeating crop, run `python "$SKILL_DIR/scripts/appearance/check_texture_patch.py" patch.png --tile repeat.png`. Inspect the 3×3 preview for foreign shapes or seams. Omit `--tile` for unique markings. Optional inputs share the exact pixel grid: `--mask target.png` (white target), `--depth depth.npy` (positive camera depth), and `--peer other.png` (another working view already aligned to the same surface). Use working photos only.
 
 Review connected edges, off-target pixels, depth breaks and weak pattern agreement against the source. Genuine patterns can trigger warnings. A quiet report cannot prove visibility or cleanliness. Re-crop, mask or author the texture when in doubt.
 

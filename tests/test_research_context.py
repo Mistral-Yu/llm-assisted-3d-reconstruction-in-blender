@@ -11,7 +11,7 @@ from PIL import Image
 from skill_paths import SKILL_SCRIPTS
 from test_check_research import seed, write
 
-CLI = SKILL_SCRIPTS/"research_context.py"
+CLI = SKILL_SCRIPTS / "research" / "research_context.py"
 
 
 class ContextTest(unittest.TestCase):
@@ -42,7 +42,7 @@ class ContextTest(unittest.TestCase):
                     w.writerows(rows)
             else:
                 write(self.register, name, rows)
-        subprocess.run([sys.executable, "-B", str(SKILL_SCRIPTS/"check_research.py"), "--root",
+        subprocess.run([sys.executable, "-B", str(SKILL_SCRIPTS / "research" / "check_research.py"), "--root",
                         str(self.register), "--seal"], check=True, capture_output=True)
 
     def entry(self, code=0):
@@ -70,7 +70,9 @@ class ContextTest(unittest.TestCase):
 
     def test_index_and_fresh_context(self):
         self.setup_project()
-        self.assertIn("research_context.py", (self.project/"AGENTS.md").read_text(encoding="utf-8"))
+        guide = (self.project / "AGENTS.md").read_text(encoding="utf-8")
+        command = CLI.relative_to(SKILL_SCRIPTS.parent).as_posix()
+        self.assertIn(f'python -B "$SKILL_DIR/{command}" --item ID --task STAGE', guide)
         self.assertEqual(self.cli("index")["blocked"], 0)
         self.data["decisions.csv"][0]["conflict"] = "side mismatch"
         write(self.register, "decisions.csv", self.data["decisions.csv"])

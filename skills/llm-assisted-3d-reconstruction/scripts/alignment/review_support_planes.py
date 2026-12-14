@@ -3,12 +3,16 @@
 import argparse
 import json
 from pathlib import Path
+import sys
 
 import numpy as np
 from PIL import Image, ImageDraw
 
-from estimate_part_placements import image_tracks, read_points
-from prepare_camera import colmap as camera_record
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from alignment.estimate_part_placements import image_tracks, read_points
+from cameras.prepare_camera import colmap as camera_record
 from view_registration import require_registered
 
 COLORS = ((54, 238, 250), (255, 153, 48), (240, 92, 223), (145, 249, 141))

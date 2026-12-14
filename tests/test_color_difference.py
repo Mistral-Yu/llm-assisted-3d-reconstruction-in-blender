@@ -9,13 +9,13 @@ from PIL import Image
 
 from skill_paths import SKILL_SCRIPTS
 
-sys.path[:0] = [str(SKILL_SCRIPTS), str(SKILL_SCRIPTS / "appearance")]
-from audit_parts import audit
+sys.path.insert(0, str(SKILL_SCRIPTS))
+from inspection.audit_parts import audit
 from audit_evidence import compare_reports
 from color_difference import differences, oklab, summarize
-from fit_appearance import compare_checks, frame_errors
+from appearance.fit_appearance import compare_checks, frame_errors
 from inspection.inspection_views import shortlist
-from photometry import IDENTITY
+from appearance.photometry import IDENTITY
 
 
 class ColorChecks(unittest.TestCase):

@@ -14,14 +14,14 @@ from scipy.spatial.transform import Rotation
 from skill_paths import SKILL_SCRIPTS
 
 TOOLS = SKILL_SCRIPTS / "contours"
-sys.path[:0] = [str(TOOLS), str(SKILL_SCRIPTS)]
-from check_camera import check
-from constraints import WeakEvidence, exclude_cuts, local_mesh, observable_axes
-from contour_solver import Observation, cross_validate, project, solve
-from deformation import local_positions, taper
-from plane_points import estimate
-from portable_raster import raster_coverage
-from visual_hull import hull
+sys.path.insert(0, str(SKILL_SCRIPTS))
+from contours.check_camera import check
+from contours.constraints import WeakEvidence, exclude_cuts, local_mesh, observable_axes
+from contours.contour_solver import Observation, cross_validate, project, solve
+from contours.deformation import local_positions, taper
+from contours.plane_points import estimate
+from contours.portable_raster import raster_coverage
+from contours.visual_hull import hull
 
 
 def camera(yaw=0, pitch=0):
@@ -201,7 +201,7 @@ class AuditTrialsTest(unittest.TestCase):
     def run_audit(self, rows, error=None):
         manifest = self.root / "audit.json"
         manifest.write_text(json.dumps(dict(parts=self.parts, views=rows)))
-        run = subprocess.run([sys.executable, str(SKILL_SCRIPTS / "audit_parts.py"), "audit.json",
+        run = subprocess.run([sys.executable, str(SKILL_SCRIPTS / "inspection" / "audit_parts.py"), "audit.json",
                               "--contour-trials", "trials"], cwd=self.root, capture_output=True, text=True)
         if error:
             self.assertEqual(run.returncode, 2)

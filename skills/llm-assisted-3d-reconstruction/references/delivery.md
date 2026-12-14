@@ -20,7 +20,7 @@ For a scene assembled with external scan, cloud or splat collections, also check
 
 ```sh
 mkdir -p checks
-blender -b --factory-startup --disable-autoexec asset.blend --python-exit-code 1 -P "$SKILL_DIR/scripts/blender_reference_audit.py" -- \
+blender -b --factory-startup --disable-autoexec asset.blend --python-exit-code 1 -P "$SKILL_DIR/scripts/scene/blender_reference_audit.py" -- \
   --asset 'Production' --reference 'Scan references' --out checks/reference-audit.json
 ```
 
@@ -46,11 +46,11 @@ Keep the Geometry Nodes graph and masks in the editable blend. Prepare each reus
 
 Export one mesh per variant and reuse its evaluated placements. For large scatters, group placements by mesh, material and spatial cell where that improves culling. Reserve mesh realization for individual shapes that need a baked mesh and small fallback groups. Test a representative patch before exporting the full site. Blender's Geometry Nodes instance export is experimental. Check that the target importer retains instance count, position, rotation, scale and material. [Blender glTF export](https://docs.blender.org/manual/en/5.1/addons/import_export/scene_gltf2.html) · [Khronos instancing](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Vendor/EXT_mesh_gpu_instancing)
 
-For object-backed scatter such as **Object Info (As Instance) → Instance on Points**, use the [optional export helper](../scripts/blender_vegetation_export.py) after preparing mesh variants and materials. Repeat `--scatter` for multiple named objects in the active view layer. Pass a fresh output directory with an existing parent.
+For object-backed scatter such as **Object Info (As Instance) → Instance on Points**, use the [optional export helper](../scripts/scene/blender_vegetation_export.py) after preparing mesh variants and materials. Repeat `--scatter` for multiple named objects in the active view layer. Pass a fresh output directory with an existing parent.
 
 ```sh
 blender -b --factory-startup --disable-autoexec scene.blend --python-exit-code 1 \
-  -P "$SKILL_DIR/scripts/blender_vegetation_export.py" -- --scatter 'Grass scatter' --out exports/grass
+  -P "$SKILL_DIR/scripts/scene/blender_vegetation_export.py" -- --scatter 'Grass scatter' --out exports/grass
 ```
 
 The helper exports `prototypes.glb` and `placements.json` at the loaded frame. `mesh_node` names the corresponding GLB node. Each placement stores its scatter name and a column-major 4×4 matrix in right-handed glTF Y-up meters, using the blend's unit scale. Each prototype stores its UV layer names for inspection. Prepare named static mesh objects for curve-based variants or variants with modifiers or shape keys. The output contains evaluated object-backed instances. Export the ground and other authored meshes separately. Keep scan references out of the deliverable. Bake materials beforehand and reproduce any required per-instance shader attributes in the target. For a graph that mixes object instances and realized meshes, export the realized geometry separately and compare both outputs against the Blender view. The placement count describes the object-backed instances. The helper rejects singular, mirrored and sheared placement transforms.

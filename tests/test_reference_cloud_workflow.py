@@ -79,10 +79,10 @@ class ReferenceCloudWorkflowTest(unittest.TestCase):
         ):
             with self.subTest(format=format_):
                 bundle = self.root / format_
-                self.command([sys.executable, str(SKILL_SCRIPTS / "prepare_camera.py"), format_,
+                self.command([sys.executable, str(SKILL_SCRIPTS / "cameras" / "prepare_camera.py"), format_,
                               str(source), str(photo), str(bundle)])
                 blend, report = self.root / f"{format_}.blend", self.root / f"{format_}.json"
-                self.blender(SKILL_SCRIPTS / "blender_camera.py", bundle / "camera.json",
+                self.blender(SKILL_SCRIPTS / "cameras" / "blender_camera.py", bundle / "camera.json",
                              "--world-frame", frame, *reference, "--save", blend,
                              "--report", report, "--max-p95-px", .01)
                 result = json.loads(report.read_text())

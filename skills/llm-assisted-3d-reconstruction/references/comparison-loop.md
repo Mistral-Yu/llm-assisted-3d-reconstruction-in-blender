@@ -89,7 +89,7 @@ Retain the asset, textures and original scoring baseline. Label diagnostic score
 Use the [project environment](platform-tools.md) with the optional [Python dependencies](../requirements.txt):
 
 ```sh
-python -B "$SKILL_DIR/scripts/compare_views.py" photo.png render.png --grid 4x3 \
+python -B "$SKILL_DIR/scripts/inspection/compare_views.py" photo.png render.png --grid 4x3 \
   --exclude occluded.png --region surface surface-mask.png \
   --part body photo-body.png render-body.png --overlay-dir review-01 > scores.json
 ```

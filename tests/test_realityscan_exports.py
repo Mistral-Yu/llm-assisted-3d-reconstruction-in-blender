@@ -14,8 +14,8 @@ from PIL import Image
 from skill_paths import SKILL_SCRIPTS
 
 sys.path.insert(0, str(SKILL_SCRIPTS))
-from inspect_realityscan_info import inspect
-from prepare_camera import prepare, realityscan_csv
+from cameras.inspect_realityscan_info import inspect
+from cameras.prepare_camera import prepare, realityscan_csv
 
 
 class RealityScanExportTest(unittest.TestCase):

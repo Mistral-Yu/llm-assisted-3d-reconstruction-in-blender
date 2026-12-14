@@ -20,14 +20,14 @@ Check scale, units, orientation, normalization, output and the actual variant be
 Link `research/lighting/` from `research/README.md`. With the [offline checker](subject-register.md#run-the-optional-offline-check), use this sequence from the project folder. Skip the first command if the unsealed register already exists. Preserve sealed versions when revising records.
 
 ```sh
-python "$SKILL_DIR/scripts/check_research.py" --init research/register
-python "$SKILL_DIR/scripts/check_research.py" --init-lighting research/lighting
+python "$SKILL_DIR/scripts/research/check_research.py" --init research/register
+python "$SKILL_DIR/scripts/research/check_research.py" --init-lighting research/lighting
 # Fill the subject inventory including light_ids, then seal it once.
-python "$SKILL_DIR/scripts/check_research.py" --seal
+python "$SKILL_DIR/scripts/research/check_research.py" --seal
 # Fill decisions, sources, marks, landmarks and lighting records in stages.
-python "$SKILL_DIR/scripts/check_research.py" --next
-python "$SKILL_DIR/scripts/check_research.py" --item ceiling-panel --stage detail
-python "$SKILL_DIR/scripts/check_research.py" --stage rig --json
+python "$SKILL_DIR/scripts/research/check_research.py" --next
+python "$SKILL_DIR/scripts/research/check_research.py" --item ceiling-panel --stage detail
+python "$SKILL_DIR/scripts/research/check_research.py" --stage rig --json
 ```
 
 The subject `inventory.csv` field `light_ids` lists space-separated IDs such as `north-01 north-02`. Leave it blank for other subjects. Existing registers without that column still work. Add it in a reviewed copy before sealing to enable lighting checks. By default the lighting directory is beside the register. Override with `--lighting PATH` for a versioned copy. Initialization creates three UTF-8 CSVs and empty `references/` and `photometry/` folders. Keep product decisions and source IDs in the main register. Use a stable source URL or the register's permitted local reference path.
