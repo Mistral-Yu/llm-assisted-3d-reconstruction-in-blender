@@ -7,8 +7,8 @@ from pathlib import Path
 
 import numpy as np
 
-from coverage_plan import adjacent_views, plan
-from inspection_views import shortlist
+from inspection.coverage_plan import adjacent_views, plan
+from inspection.inspection_views import shortlist
 from select_views import select
 from view_coverage import inventory, load_tracks
 from view_registration import registration

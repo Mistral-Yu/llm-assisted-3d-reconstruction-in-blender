@@ -4,7 +4,7 @@
 
 During the first visual review, use the working photos already open. Leave check and reserved views out. Compare the same surface in different framings when possible. Note apparent contrast, lost shadow or highlight detail, color casts and saturation where they affect reconstruction. Inspect a full-size crop before suggesting local HDR processing or sharpening. With a single photo, keep the cause provisional.
 
-Record the view IDs and visible cues in the project’s `research/capture.md` or existing lighting note. Link it and any measurements from [`research/README.md`](evidence-and-cameras.md#organize-the-research). Separate observations and measurements from the agent’s hypotheses. Consider framing, light, reflections and surface color alongside camera processing. A wide range in a sunlit frame alone cannot justify stronger contrast, darker paint or brighter lights.
+Record the view IDs and visible cues in the project’s `research/capture.md` or existing lighting note. Link it and any measurements from [`research/README.md`](research-notes.md#organize-the-research). Separate observations and measurements from the agent’s hypotheses. Consider framing, light, reflections and surface color alongside camera processing. A wide range in a sunlit frame alone cannot justify stronger contrast, darker paint or brighter lights.
 
 If useful, measure the displayed values of opaque 8-bit sRGB working photos. Choose one command. [Set the skill path](platform-tools.md) and run from the project root.
 

@@ -14,7 +14,7 @@ A PLY can store a mesh, an ordinary point cloud, or Gaussian attributes. The hel
 
 ## Match the registered views
 
-Use two or more separated fitting cameras from [the existing camera preparation pipeline](camera-registration.md), with their matching prepared photos. When practical, include a side or grazing angle that exposes a support or an occluder. Blender 5.3+ can render an original-style splat PLY in an empty reference scene:
+Use two or more separated fitting cameras from [the existing camera preparation pipeline](camera-registration.md#use-the-bundled-camera-pipeline), with their matching prepared photos. When practical, include a side or grazing angle that exposes a support or an occluder. Blender 5.3+ can render an original-style splat PLY in an empty reference scene:
 
 ```sh
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
@@ -24,4 +24,4 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
 
 Use `--same-frame` when the prepared camera source shares axes, scale and origin with the PLY. Otherwise use `--camera-to-splat frame.json`. Fit one proper similarity with shared landmarks or camera centers and check independent controls. The JSON uses the `world_from_source` key from `scripts/fit_world_frame.py`, with the PLY frame as the destination. Read the prepared camera's photo, resolution, pose and intrinsics as one unit. Preserve the crop and rectification. A fallback viewer must accept the same calibrated projection for matched comparisons.
 
-Compare the numbered renders with the prepared photos identified in `reference.json`. Check landmarks at different depths and near image edges in multiple views. Record which regions match, which are occluded, and where floaters or drift make the splat unreliable. Limit use to supported regions. Keep any free-angle renders as exploration and verify corrections on reserved original photos. Use the [part inventory](multiview-parts.md#carry-the-photo-inventory-into-blender) to record the evidence and the angle needed next. Reference renders and PLY data stay outside deliverable geometry and textures.
+Compare the numbered renders with the prepared photos identified in `reference.json`. Check landmarks at different depths and near image edges in multiple views. Record which regions match, which are occluded, and where floaters or drift make the splat unreliable. Limit use to supported regions. Keep any free-angle renders as exploration and verify corrections on reserved original photos. Use the [part inventory](part-placement.md#carry-the-photo-inventory-into-blender) to record the evidence and the angle needed next. Reference renders and PLY data stay outside deliverable geometry and textures.

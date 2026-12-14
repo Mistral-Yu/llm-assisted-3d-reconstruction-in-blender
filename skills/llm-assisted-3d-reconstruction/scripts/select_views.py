@@ -60,16 +60,16 @@ def select(active, space, count, stage="balanced", region=None, *, target=None, 
     if sum(v is not None for v in (target, region, zone)) + bool(propagate) > 1:
         raise ValueError("choose one spatial focus")
     if target is not None:
-        from target_views import targeted
+        from inspection.target_views import targeted
         return targeted(space, used, target, count, margin)
     focus = pool = linked = None
     if propagate:
-        from coverage_plan import frontier
+        from inspection.coverage_plan import frontier
         linked = frontier(space, used)
         pool = set(linked)
         focus = set(range(len(space.keys)))
     if zone is not None:
-        from coverage_plan import zone_focus
+        from inspection.coverage_plan import zone_focus
         pool, focus = zone_focus(space, zone)
         used.intersection_update(space.ids[i] for i in pool)
     if region is not None:
@@ -118,7 +118,7 @@ def select(active, space, count, stage="balanced", region=None, *, target=None, 
         used.update(choice["views"])
         count -= len(choice["views"])
     if focus is not None and checked:
-        from coverage_plan import comparison_anchors
+        from inspection.coverage_plan import comparison_anchors
         anchors = comparison_anchors(space, checked, [k for b in batches for k in b["views"]],
                                      linked, None if propagate else focus)
         for b in batches:
@@ -157,7 +157,7 @@ def main():
         data, active = inventory(args.inventory)
         space = load_tracks(args.inventory, data, active)
         if args.target and space is not None:
-            from target_views import load_projections
+            from inspection.target_views import load_projections
             space.projections = load_projections(args.inventory, data, active, space.ids)
         rounds = inspection_rounds(active, sys.stdin) if args.rounds else (active,)
         for current in rounds:

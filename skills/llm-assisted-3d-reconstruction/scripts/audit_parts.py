@@ -10,11 +10,11 @@ from pathlib import Path
 import numpy as np
 from audit_evidence import compare_reports, coverage_errors, find_test_overlaps, position_key, reference_key, review_stamp
 from compare_views import average, contour_metrics, grid_scores, grid_size, load_pixels, ssim_map, supported
-from inspection_views import shortlist
+from inspection.inspection_views import shortlist
 from color_difference import differences, summarize
 from PIL import Image
 from view_registration import registration
-from world_errors import WorldErrors, load_positions
+from inspection.world_errors import WorldErrors, load_positions
 
 
 def read_manifest(path, *, include_alignment=False):

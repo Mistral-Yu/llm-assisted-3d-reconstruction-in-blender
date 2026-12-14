@@ -6,7 +6,7 @@
 
 <p align="center"><strong>English</strong> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#036"><img src="docs/images/release-notes.svg" alt="Release notes for v0.3.6" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT license" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#037"><img src="docs/images/release-notes.svg" alt="Release notes for v0.3.7" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT license" width="80" height="20"></a></p>
 
 ## Project purpose
 
@@ -93,6 +93,7 @@ A longer work budget gives the agent room for more passes of modeling, rendering
 ## Repository layout
 
 - [Skill entry point](skills/llm-assisted-3d-reconstruction/SKILL.md) for Codex and other agents. The installable folder contains the instructions, references, and helpers.
+- [Script index](skills/llm-assisted-3d-reconstruction/scripts/README.md) to find Python and Blender commands by task.
 - [Counter example](docs/examples/counter/README.md) for the editable sample, previews, and measurements.
 - [Tests](tests/) for contributors checking the distributed helpers.
 
@@ -130,7 +131,7 @@ Start at the first unfinished step. In chapter 1, point clouds, depth, and 3DGS 
 
 - **A vision-capable LLM** identifies objects in photos, checks them from other angles, and updates the inventory. The agent or reviewer investigates discrepancies and decides which edits to keep.
 - At milestones, **image processing and numerical methods** use edges, color differences, and structural similarity (SSIM) to [suggest where to look for missed objects](skills/llm-assisted-3d-reconstruction/references/item-discovery.md). With suitable cameras and masks, the tools can also measure reprojection error, locate discrepancies in 3D, and try a reversible contour fit. These calculations need no trained model.
-- **Part outlines** can be compared using [masks](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#carry-the-photo-inventory-into-blender) drawn by hand or generated with an optional segmentation tool. Check boundaries and occlusions against the original photo. The skill bundles no segmentation model.
+- **Part outlines** can be compared using [masks](skills/llm-assisted-3d-reconstruction/references/part-placement.md#carry-the-photo-inventory-into-blender) drawn by hand or generated with an optional segmentation tool. Check boundaries and occlusions against the original photo. The skill bundles no segmentation model.
 
 ### 1. Evidence and cameras
 
@@ -239,7 +240,7 @@ flowchart TD
 - Use complementary views to match the scene shell and major parts. For a large scene, keep an overview and fill coverage gaps by region. Record any consequential depth, dimensions, or surfaces still unverified after the search.
 - Use a small, reversible material or lighting trial if it can clarify the shape. Check the resulting shape hypothesis before refining the appearance.
 
-[Modeling and topology](skills/llm-assisted-3d-reconstruction/references/build-model.md) · [Provisional placements](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#record-provisional-3d-placements) · [Part audit](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#run-the-audit)
+[Modeling and topology](skills/llm-assisted-3d-reconstruction/references/build-model.md) · [Provisional placements](skills/llm-assisted-3d-reconstruction/references/part-placement.md#record-provisional-3d-placements) · [Part audit](skills/llm-assisted-3d-reconstruction/references/part-audit.md#run-the-audit)
 
 ### 3. UVs, materials, and lighting
 
@@ -331,7 +332,7 @@ flowchart TD
 - When comparison settings change, evaluate the baseline under the new conditions before checking the candidate. Render the baseline again if its camera or render settings changed. When editing only the model or its appearance, keep the comparison conditions fixed. Continue from the accepted version and record any remaining differences when stopping.
 - Reject a candidate if a better image score comes at the cost of a feature supported by the evidence. Record an unmet or unmeasurable criterion when stopping.
 
-[Comparison loop](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md) · [Multi-view metrics](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#run-the-audit) · [Image comparison CLI](skills/llm-assisted-3d-reconstruction/scripts/compare_views.py)
+[Comparison loop](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md) · [Multi-view metrics](skills/llm-assisted-3d-reconstruction/references/part-audit.md#run-the-audit) · [Image comparison CLI](skills/llm-assisted-3d-reconstruction/scripts/compare_views.py)
 
 ### 5. Archive and handoff
 
@@ -399,7 +400,7 @@ Score the saved scenes with SSIM and silhouette IoU. Include completion,
 timeouts, and elapsed time for every run.
 ```
 
-[Comparison method](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md#check-metric-sensitivity) · [Part-mask audit](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#run-the-audit)
+[Comparison method](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md#check-metric-sensitivity) · [Part-mask audit](skills/llm-assisted-3d-reconstruction/references/part-audit.md#run-the-audit)
 
 We aim to improve this benchmarking procedure by drawing on [AgentReconArena](https://agentreconarena.github.io/paper/)'s approach to measuring the effects of models and harnesses separately.
 

@@ -14,7 +14,7 @@ Inspect the residuals and image alignment. A shared bias in the reference frame 
 
 ## Trial from a working audit
 
-Use conventional mask processing and numerical optimization. No learned model is needed for this step. After verifying camera alignment, masks, occluders and placement, run the [working audit](multiview-parts.md#run-the-audit) with `--contour-trials trials`. The audit checks all eligible parts regardless of the visual shortlist. For each verified fitting view declare `"role": "fit"`, `"registration": "verified"`, a capture `group` and e.g. `"part_visibility": {"panel": "clear"}`. Mark only reliable visible contours clear. Supply matching image and mask exclusions. Keep review views out of the solve and test views outside this manifest.
+Use conventional mask processing and numerical optimization. No learned model is needed for this step. After verifying camera alignment, masks, occluders and placement, run the [working audit](part-audit.md#run-the-audit) with `--contour-trials trials`. The audit checks all eligible parts regardless of the visual shortlist. For each verified fitting view declare `"role": "fit"`, `"registration": "verified"`, a capture `group` and e.g. `"part_visibility": {"panel": "clear"}`. Mark only reliable visible contours clear. Supply matching image and mask exclusions. Keep review views out of the solve and test views outside this manifest.
 
 Two groups must show a P95 boundary discrepancy beyond the annotation uncertainty. The automatic path requires three usable groups and checks angular diversity again on the exported mesh. Keep the well-matched fitting angles as constraints. A part marked `review_for_trial` needs a mesh. Export it from the same saved version using [the command below](#fit-an-existing-mesh) and add the following to that part in the manifest:
 
@@ -32,7 +32,7 @@ Inspect `contour_trials` for eligibility, status and the report filename in the 
 
 ## Fit an existing mesh
 
-Use the [part manifest](multiview-parts.md#run-the-audit). Provide the exact mesh object names in the part's `objects`. For each fitting view set `role` to `fit`, `registration` to `verified`, and `masks` to a mapping from part ID to a binary photo mask. Supply one Blender `camera` name or one `camera_bundle` path. Use `alignment` for a saved source-to-world transform. Paths are relative to the manifest. Mask occluders, motion and unknown areas using white exclusion pixels. Give near-duplicates the same `group`.
+Use the [part manifest](part-audit.md#run-the-audit). Provide the exact mesh object names in the part's `objects`. For each fitting view set `role` to `fit`, `registration` to `verified`, and `masks` to a mapping from part ID to a binary photo mask. Supply one Blender `camera` name or one `camera_bundle` path. Use `alignment` for a saved source-to-world transform. Paths are relative to the manifest. Mask occluders, motion and unknown areas using white exclusion pixels. Give near-duplicates the same `group`.
 
 ```sh
 blender -b scene.blend --python-exit-code 1 --python blender_mesh.py -- part.npz "Panel"

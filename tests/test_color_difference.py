@@ -14,7 +14,7 @@ from audit_parts import audit
 from audit_evidence import compare_reports
 from color_difference import differences, oklab, summarize
 from fit_appearance import compare_checks, frame_errors
-from inspection_views import shortlist
+from inspection.inspection_views import shortlist
 from photometry import IDENTITY
 
 
@@ -75,7 +75,7 @@ class ColorChecks(unittest.TestCase):
             self.assertIsNone(paired["views"][0]["worst_color_cell"])
 
     def test_color_regression_is_not_a_control(self):
-        from inspection_views import signals
+        from inspection.inspection_views import signals
         row = dict(id="right", ssim=.91, group="one", grid=[], parts={}, window_centers=4096,
                    color=dict(delta_e_ok=.12))
         changes = dict(ssim_delta=.02, delta_e_ok_change=.01,

@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <strong>日本語</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#036"><img src="docs/images/release-notes.svg" alt="v0.3.6のリリースノート" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#037"><img src="docs/images/release-notes.svg" alt="v0.3.7のリリースノート" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
 
 ## プロジェクトの目的
 
@@ -92,6 +92,7 @@ $llm-assisted-3d-reconstruction を使って、[被写体と制作範囲] を
 ## リポジトリの構成
 
 - [スキルの入口](skills/llm-assisted-3d-reconstruction/SKILL.md)には、Codexなどが使う手順・資料・実行ツールがまとまっています。
+- [スクリプト一覧](skills/llm-assisted-3d-reconstruction/scripts/README.md)で、目的に合うPython・Blenderのコマンドを探せます。
 - [Counter制作事例](docs/examples/counter/README.md)には、編集用サンプル・画像・計測結果があります。
 - [テスト](tests/)には、配布するツールの動作確認がまとまっています。
 
@@ -129,7 +130,7 @@ flowchart TD
 
 - **画像認識に対応したLLM** が写真から物品を見分け、別の角度で確かめて台帳を更新します。エージェントやレビュー担当者が差の原因を調べ、どの修正を採用するか判断します。
 - 工程の節目には、**画像処理と数値計算** で輪郭や色の差、画像の類似度（SSIM）を手掛かりに[見落としを探す範囲](skills/llm-assisted-3d-reconstruction/references/item-discovery.md)を選びます。カメラやマスクが揃えば、再投影誤差の計測、3D上でのずれの特定、輪郭の補正もできます。これらの計算に学習済みモデルは不要です。
-- **部品ごとの輪郭照合** には、手作業または任意のセグメンテーションツールで作った[マスク](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#carry-the-photo-inventory-into-blender)を使えます。元写真に重ねて境界と隠れ方を確認します。セグメンテーション用のAIモデルは同梱していません。
+- **部品ごとの輪郭照合** には、手作業または任意のセグメンテーションツールで作った[マスク](skills/llm-assisted-3d-reconstruction/references/part-placement.md#carry-the-photo-inventory-into-blender)を使えます。元写真に重ねて境界と隠れ方を確認します。セグメンテーション用のAIモデルは同梱していません。
 
 ### 1. 資料とカメラをそろえる
 
@@ -238,7 +239,7 @@ flowchart TD
 - 見え方が異なる複数の視点から、空間の外形と主要部品の輪郭・奥行き・接地を合わせます。大きなシーンでは全景を基準に、領域ごとに不足する角度や接写を補います。集めても判断できない箇所の奥行き・寸法・形状は未確認として記録します。
 - 形状の違いを見分ける助けになるなら、戻せる小規模な材質・照明の試行を先に行い、見つかった仮説を造形に戻して確かめます。
 
-[造形とトポロジー](skills/llm-assisted-3d-reconstruction/references/build-model.md) · [暫定の3D位置](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#record-provisional-3d-placements) · [部品別の検品](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#run-the-audit)
+[造形とトポロジー](skills/llm-assisted-3d-reconstruction/references/build-model.md) · [暫定の3D位置](skills/llm-assisted-3d-reconstruction/references/part-placement.md#record-provisional-3d-placements) · [部品別の検品](skills/llm-assisted-3d-reconstruction/references/part-audit.md#run-the-audit)
 
 ### 3. UV・材質・照明を整える
 
@@ -330,7 +331,7 @@ flowchart TD
 - 比較条件を変えたら、新しい条件で基準版も評価してから候補と比べます。カメラやレンダー設定を変えた場合は基準版も再レンダーし、マスクだけ変えた場合は再計測します。形状や見え方だけを変える場合は、元の比較条件を使います。次の修正は採用版から始め、終了時は残った差を記録します。
 - 写真に裏付けのある部品や形状を損なう候補は、画像スコアが上がっても採用しません。基準に未達のまま終えた場合や、計測できなかった場合は、その結果を記録します。
 
-[比較と修正](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md) · [複数視点の計測](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#run-the-audit) · [画像比較CLI](skills/llm-assisted-3d-reconstruction/scripts/compare_views.py)
+[比較と修正](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md) · [複数視点の計測](skills/llm-assisted-3d-reconstruction/references/part-audit.md#run-the-audit) · [画像比較CLI](skills/llm-assisted-3d-reconstruction/scripts/compare_views.py)
 
 ### 5. 再読込して納品
 
@@ -397,7 +398,7 @@ $llm-assisted-3d-reconstruction を使い、各モデルで [課題一覧] を
 シルエットIoUで評価して。全試行の完了状況、時間切れ、所要時間を記録して。
 ```
 
-[比較指標の条件](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md#check-metric-sensitivity) · [部品マスクでの検品](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#run-the-audit)
+[比較指標の条件](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md#check-metric-sensitivity) · [部品マスクでの検品](skills/llm-assisted-3d-reconstruction/references/part-audit.md#run-the-audit)
 
 モデルとハーネスの影響を個別に評価する [AgentReconArena](https://agentreconarena.github.io/paper/) の実験設計を参考に、ベンチマークの方法を改善していきたいと考えています。
 

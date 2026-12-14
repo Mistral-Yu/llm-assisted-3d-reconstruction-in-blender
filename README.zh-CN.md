@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <strong>简体中文</strong></p>
 
-<p align="center"><a href="CHANGELOG.md#036"><img src="docs/images/release-notes.svg" alt="v0.3.6 发行说明" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#037"><img src="docs/images/release-notes.svg" alt="v0.3.7 发行说明" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
 
 ## 项目目的
 
@@ -89,6 +89,7 @@ https://github.com/Mistral-Yu/llm-assisted-3d-reconstruction-in-blender
 ## 仓库结构
 
 - [技能入口](skills/llm-assisted-3d-reconstruction/SKILL.md)包含 Codex 等智能体使用的说明、参考资料和工具。
+- [脚本索引](skills/llm-assisted-3d-reconstruction/scripts/README.md)按任务列出 Python 和 Blender 命令。
 - [Counter 案例](docs/examples/counter/README.md)包含可编辑样例、预览图和测量结果。
 - [测试](tests/)用于验证随技能发布的工具。
 
@@ -126,7 +127,7 @@ flowchart TD
 
 - **具备视觉能力的大语言模型**从照片中识别物品，结合其他视角核实后更新清单。智能体或审阅者分析偏差原因，决定采纳哪些修改。
 - 在关键阶段，**图像处理与数值计算**利用边缘、色差和结构相似度（SSIM）[筛选可能遗漏物品的区域](skills/llm-assisted-3d-reconstruction/references/item-discovery.md)。相机参数和掩码等条件齐备时，还可以测量重投影误差、在三维空间定位偏差，并尝试可撤销的轮廓拟合。这些计算无需预训练模型。
-- **比对部件轮廓**时，可以手绘[掩码](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#carry-the-photo-inventory-into-blender)，也可以选用分割工具生成掩码。将掩码叠加到原图上，检查边界和遮挡关系。技能本身不附带分割模型。
+- **比对部件轮廓**时，可以手绘[掩码](skills/llm-assisted-3d-reconstruction/references/part-placement.md#carry-the-photo-inventory-into-blender)，也可以选用分割工具生成掩码。将掩码叠加到原图上，检查边界和遮挡关系。技能本身不附带分割模型。
 
 ### 1. 整理资料并校验相机
 
@@ -235,7 +236,7 @@ flowchart TD
 - 利用互补视角拟合场景轮廓、主要部件的轮廓、深度和接触关系。大型场景先保留概览，再按区域补齐缺少的视角和近景。搜集资料后仍无法确认的深度、尺寸和表面需要记录。
 - 如果能帮助判断形体，可以提前做小范围、可撤回的材质或灯光试验，再回到建模环节验证推测。
 
-[建模与拓扑](skills/llm-assisted-3d-reconstruction/references/build-model.md) · [部件位置初估](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#record-provisional-3d-placements) · [部件检查](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#run-the-audit)
+[建模与拓扑](skills/llm-assisted-3d-reconstruction/references/build-model.md) · [部件位置初估](skills/llm-assisted-3d-reconstruction/references/part-placement.md#record-provisional-3d-placements) · [部件检查](skills/llm-assisted-3d-reconstruction/references/part-audit.md#run-the-audit)
 
 ### 3. 细化 UV、材质和灯光
 
@@ -327,7 +328,7 @@ flowchart TD
 - 比较条件变化时，先按新条件评估基准，再与候选版本比较。相机或渲染设置有变化时重新渲染基准，仅更换蒙版时重新测量。只更改形体或外观时，沿用原比较条件。下次修改从已采纳的版本开始，结束时记录剩余差异。
 - 如果某项修改损害有照片证据的部件或结构，即使图像得分提高也不采纳。停止时记录未达成或无法测量的标准。
 
-[比较与迭代](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md) · [多视角度量](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#run-the-audit) · [图像比较命令行工具](skills/llm-assisted-3d-reconstruction/scripts/compare_views.py)
+[比较与迭代](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md) · [多视角度量](skills/llm-assisted-3d-reconstruction/references/part-audit.md#run-the-audit) · [图像比较命令行工具](skills/llm-assisted-3d-reconstruction/scripts/compare_views.py)
 
 ### 5. 重新打开并交付
 
@@ -393,7 +394,7 @@ flowchart TD
 用 SSIM 和轮廓 IoU 评估保存的场景，并记录每次试验的完成情况、超时和耗时。
 ```
 
-[比较方法](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md#check-metric-sensitivity) · [部件蒙版检验](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#run-the-audit)
+[比较方法](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md#check-metric-sensitivity) · [部件蒙版检验](skills/llm-assisted-3d-reconstruction/references/part-audit.md#run-the-audit)
 
 我们希望借鉴 [AgentReconArena](https://agentreconarena.github.io/paper/) 分别评估模型与运行框架影响的实验设计，改进这里的基准测试方法。
 

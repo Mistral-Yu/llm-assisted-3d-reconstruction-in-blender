@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.7
+
+- Start or resume from the [stage guide](skills/llm-assisted-3d-reconstruction/SKILL.md) for the next task. Research, cameras, geometry, appearance and delivery now link to shorter guides that can be read independently.
+- Find Python and Blender commands in the [script index](skills/llm-assisted-3d-reconstruction/scripts/README.md). The command paths stay the same. Four internal view planning and error analysis modules moved to `scripts/inspection/`.
+- Choose overview cameras by [scene coverage](skills/llm-assisted-3d-reconstruction/references/view-coverage.md) and add complementary angles for depth. Check gaps when further views add little coverage.
+- [Look for missed objects](skills/llm-assisted-3d-reconstruction/references/item-discovery.md) at milestones, verify sightings from other angles and reconcile the inventory with the reopened scene. The optional crop selector uses image processing. Segmentation is optional and the Apple Vision helper has been removed.
+- Estimate rectangular faces from [measured corners](skills/llm-assisted-3d-reconstruction/references/part-placement.md), review contour changes per view and check [lighting fits](skills/llm-assisted-3d-reconstruction/references/appearance-fitting.md) for ambiguous light contributions.
+- Add tests for guide navigation and command coverage in the standalone skill.
+
 ## 0.3.6
 
 - [Plan complementary views](skills/llm-assisted-3d-reconstruction/references/view-coverage.md) from shared tracks, parallax and regional gaps. Use photo groups and subject records when camera poses are uncertain.

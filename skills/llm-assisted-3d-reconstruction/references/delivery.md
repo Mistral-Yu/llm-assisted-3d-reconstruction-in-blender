@@ -6,7 +6,7 @@ For a complex assembly, track each part's distinguishing features, support, thic
 
 ## Verify the saved result
 
-Follow the [research index](evidence-and-cameras.md#organize-the-research) to the relevant part notes and sources. For fitted views, replay a representative projection from the saved [camera record](camera-registration.md#record-the-camera-fit) when possible. Report missing evidence or discrepancies. Include the index with the research handoff. For an [item register](subject-register.md), reconcile the reopened scene with the latest inventory. Report the count checked, unresolved decisions, missing observations and any exceptions, separately from identification confidence.
+Follow the [research index](research-notes.md#organize-the-research) to the relevant part notes and sources. For fitted views, replay a representative projection from the saved [camera record](camera-registration.md#record-the-camera-fit) when possible. Report missing evidence or discrepancies. Include the index with the research handoff. For an [item register](subject-register.md), reconcile the reopened scene with the latest inventory. Report the count checked, unresolved decisions, missing observations and any exceptions, separately from identification confidence.
 
 For a reconstructed lighting rig, [compare the reopened lights with the physical inventory](lighting.md#build-and-verify-the-rig). Report fixture counts separately from renderer lights, fitted groups and unverified sources.
 

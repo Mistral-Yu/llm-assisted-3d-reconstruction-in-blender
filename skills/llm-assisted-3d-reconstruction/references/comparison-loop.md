@@ -29,7 +29,7 @@ Before agreeing numerical targets, try the proposed metric on a representative s
 
 Blink the images or overlay edges. Organize residuals by object or region; a grid can locate trouble before object masks exist. Hand-draw or use assisted segmentation for visible photo masks, inspect their boundaries and occlusions, and keep accepted masks fixed. Compare them to visible object IDs rendered at the same resolution. A false-color overlay of missing versus excess silhouette often explains what a single overlap score hides.
 
-For several registered photos, keep a common part vocabulary and use the [multi-view audit](multiview-parts.md#run-the-audit) to find which part needs inspection and retrieve the affected views.
+For several registered photos, keep a common part vocabulary and use the [multi-view audit](part-audit.md#run-the-audit) to find which part needs inspection and retrieve the affected views.
 
 Use the [authored cage, photo texture and relighting checks](authored-surfaces.md) when a good beauty render could hide dense scan topology, captured illumination or an inactive material branch.
 

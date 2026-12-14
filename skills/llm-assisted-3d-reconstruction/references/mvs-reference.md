@@ -1,6 +1,6 @@
 # Optional MVS reference and depth comparison
 
-Use existing multi-view depth or a dense scan when it can resolve a placement, profile or depth question. Before blockout, display the available reference with [verified cameras](camera-registration.md#check-a-point-cloud-with-the-cameras). Reuse the SfM camera solution and a shared source-to-working transform. [Inspect the depth, cloud or mesh by region](evidence-and-cameras.md#inspect-scan-quality-before-using-it) before using it as shape evidence. Continue from photos, sparse tracks and manual measurements when coverage is weak or the capture lacks useful parallax.
+Use existing multi-view depth or a dense scan when it can resolve a placement, profile or depth question. Before blockout, display the available reference with [verified cameras](camera-cloud.md#check-a-point-cloud-with-the-cameras). Reuse the SfM camera solution and a shared source-to-working transform. [Inspect the depth, cloud or mesh by region](scan-quality.md#inspect-scan-quality-before-using-it) before using it as shape evidence. Continue from photos, sparse tracks and manual measurements when coverage is weak or the capture lacks useful parallax.
 
 ## Choose the depth source
 
@@ -28,7 +28,7 @@ Use the prepared pinhole or rectified camera JSON that matches each depth raster
 
 For large source coordinates, preserve double precision and choose a nearby working origin. The NPZ importer applies the source transform before creating Blender vertices. Precenter PLY geometry in double precision before export and declare the resulting frame. Check known short distances after import. A later translation cannot recover lost precision.
 
-The optional reference geometry is an XYZ `(N,3)` array named `xyz` in an NPZ point cloud, or a PLY mesh or cloud. Set `reference_frame` to `source` for an untransformed copy of the SfM frame, or `working` when already aligned. Use the [working frame](camera-registration.md#apply-a-measured-world-frame) JSON for the source camera poses. When using a PLY mesh as the depth source, omit `depth` and `depth_frame` in the relevant views. Optionally set `size` per mesh view to a resized raster such as `[779,519]`. With direct depth supplied, a loaded mesh can be an additional visual reference.
+The optional reference geometry is an XYZ `(N,3)` array named `xyz` in an NPZ point cloud, or a PLY mesh or cloud. Set `reference_frame` to `source` for an untransformed copy of the SfM frame, or `working` when already aligned. Use the [working frame](scene-alignment.md#apply-a-measured-world-frame) JSON for the source camera poses. When using a PLY mesh as the depth source, omit `depth` and `depth_frame` in the relevant views. Optionally set `size` per mesh view to a resized raster such as `[779,519]`. With direct depth supplied, a loaded mesh can be an additional visual reference.
 
 ```sh
 blender -b --factory-startup --disable-autoexec model.blend --python-exit-code 1 \
