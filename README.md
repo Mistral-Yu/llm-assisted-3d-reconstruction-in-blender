@@ -126,9 +126,11 @@ flowchart TD
 
 Start at the first unfinished step. In chapter 1, point clouds, depth, and 3DGS can supplement the photographs. If chapter 4 reveals a discrepancy, revisit the relevant step in chapters 1–3, then render again and compare.
 
-The agent or reviewer selects evidence, interprets discrepancies, and decides which changes to accept. Camera and comparison tools compute reprojection error, image similarity, silhouette overlap, and boundary or depth differences where the inputs support those measurements.
+**How AI and image processing share the work**
 
-At milestones, survey the available working views. Conventional image processing and numerical optimization can flag regressions, locate appearance and silhouette discrepancies on visible 3D surfaces, and try a reversible contour fit. These calculations need no trained model. Review the source images and other views before accepting a change.
+- **A vision-capable LLM** identifies objects in photos, checks them from other angles, and updates the inventory. The agent or reviewer investigates discrepancies and decides which edits to keep.
+- At milestones, **image processing and numerical methods** use edges, color differences, and structural similarity (SSIM) to [suggest where to look for missed objects](skills/llm-assisted-3d-reconstruction/references/item-discovery.md). With suitable cameras and masks, the tools can also measure reprojection error, locate discrepancies in 3D, and try a reversible contour fit. These calculations need no trained model.
+- **Part outlines** can be compared using [masks](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#carry-the-photo-inventory-into-blender) drawn by hand or generated with an optional segmentation tool. Check boundaries and occlusions against the original photo. The skill bundles no segmentation model.
 
 ### 1. Evidence and cameras
 
@@ -425,5 +427,6 @@ We aim to improve this benchmarking procedure by drawing on [AgentReconArena](ht
 ### Workflow and tools
 
 - [COLMAP model format](https://colmap.github.io/format.html) and [dense reconstruction](https://colmap.github.io/tutorial.html#dense-reconstruction) for cameras, tracks and depth evidence. [OpenMVS](https://github.com/cdcseacave/openMVS/wiki/Usage) and [MVS-Texturing / texrecon](https://github.com/nmoehrle/mvs-texturing) for optional dense reconstruction and view selection.
+- [Segment Anything (SAM)](https://github.com/facebookresearch/segment-anything) · Meta AI’s optional segmentation model can generate masks from points or boxes on a photo. Check each mask against the photo before using it to compare silhouettes or fit contours. The skill does not bundle SAM.
 - Blender Studio’s [modeling guide](https://studio.blender.org/tools/pipeline-overview/asset-creation/modeling), [shading guide](https://studio.blender.org/tools/pipeline-overview/asset-creation/shading) and [Tree Generator](https://studio.blender.org/training/geometry-nodes-from-scratch/example-tree-generator/) for editable modeling, materials and procedural vegetation. [Gaussian-splat Garden study](https://github.com/gokayfem/gaussian-splat-to-blender-nodes/blob/main/prompts/garden/README.md) for separating shrub and lawn construction. [OpenPBR](https://academysoftwarefoundation.github.io/OpenPBR/) for material conventions.
 - [glTF 2.0](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html), [Blender’s glTF exporter](https://docs.blender.org/manual/en/5.1/addons/import_export/scene_gltf2.html) and [Khronos’s KTX2 guide](https://github.com/KhronosGroup/3D-Formats-Guidelines/blob/main/KTXArtistGuide.md) for asset interchange and texture delivery. [Three.js InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) and [Unreal Engine’s Electric Dreams PCG example](https://dev.epicgames.com/documentation/unreal-engine/procedural-content-generation-in-electric-dreams) for instance placement and rendering.

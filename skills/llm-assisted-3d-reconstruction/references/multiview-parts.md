@@ -29,7 +29,7 @@ For moving parts retained in the archive, review the region separately at the sc
 
 ## Carry the photo inventory into Blender
 
-1. On source photos, identify classes and persistent instances (e.g., separate the two chairs). Where an assembly matters, label identifiable parts such as a chair seat and backrest. Draw masks or prompt a segmentation model with points/boxes. A 3D anchor or a projected box can propose a location in another view; verify identity, occlusion and boundaries against that photo. Never copy the candidate silhouette into the reference mask. Record the mask version, source, confidence and preprocessing with the project.
+1. On source photos, identify classes and persistent instances (e.g., separate the two chairs). Where an assembly matters, label identifiable parts such as a chair seat and backrest. Draw masks by hand or use a separate segmentation tool. Overlay each proposal on the source photo. Split merged objects and refine or reject uncertain boundaries. Match IDs across views by evidence, since segment numbers are local to each photo. A 3D anchor or a projected box can propose a location in another view; verify identity, occlusion and boundaries against that photo. Never copy the candidate silhouette into the reference mask. Record the mask version, source, confidence and preprocessing with the project.
 2. Use the visible extent in each photo. Omit uncertain or unannotated instances; an explicit black mask asserts reviewed absence. An all-black photo **and** prediction is uninformative. A predicted empty mask against a visible photo part is a real miss. For a local mean, report how many eligible views have valid reference pixels or supported SSIM windows. An off-screen region contributes no local score; its camera still counts in full-frame scoring. Freeze accepted masks before comparing candidates. Keep proposal masks in a diagnostic manifest separate from the acceptance manifest. Only reviewed masks belong in the acceptance manifest's `masks` field. Review each acceptance mask before supplying it to the audit helper. A new render angle needs its own paired source before it can get a photo score.
 3. Map each stable ID to one or more exact Blender object names. Define separate manifests for whole objects and child parts if the labels overlap. Generate the ID pass from the actual production surfaces, including verified scan-derived geometry. Raw reference objects can inform labels and stay out of the pass. The bundled exporter assigns one label per Blender object. For multiple labels on a merged object, split the labeled faces in an audit copy while preserving the visible surfaces, or supply an equivalent per-face integer ID image. Unmapped room geometry stays visible as an occluder with ID zero. A modeled omission can have an empty object list.
 4. Render visible IDs with the same camera pose, lens, frame, view layer and resolution as the color render. Use raw integer labels. The bundled exporter uses the native Cycles Object Index pass and OpenImageIO in Blender (tested with 5.3). For a different renderer or an existing Cryptomatte workflow, supply the equivalent integer PNG. Check silhouettes before interpreting glass, cutouts, motion blur, depth of field and subpixel parts. Apply any post-render warp/crop to ID maps using nearest-neighbor sampling; opaque color and reference masks must share that image domain.
@@ -91,20 +91,6 @@ For a batch, use the same command with a top-level `landmarks` array of the reco
 For a known rectangular face, optionally add `"rectangles":{"panel":{"corners":["a","b","c","d"],"max_error":0.02}}` to the batch. Mark four physical corners in perimeter order. Set the tolerance in output units. The provisional center, spans and unit axes (first edge, adjacent edge from the first corner, their cross product) describe that face only. Winding controls the normal. Verify the fit in another working view. A missing corner, sensitivity or residual above tolerance, or span ≤ four tolerances holds the face (exit 1). Recheck the correspondence and scale before relaxing tolerance.
 
 Save the report with the subject notes. Inspect residuals, ray angles and `rms_sensitivity_2px` (local RMS displacement in output units for independent two-pixel errors per coordinate). Confirm the same physical feature across separate camera groups. Re-mark doubtful points or request another angle. Transfer only reviewed evidence into the register, converting units only with verified scale.
-
-### Optional source-photo proposals on macOS
-
-On Windows, use the manual masks or segmentation model described above and supply the same reviewed PNG masks.
-
-With macOS 14+ and Swift, run these commands from a writable project directory. Set the skill directory path and use an orientation-baked photo in the evaluation pixel domain:
-
-```sh
-mkdir -p checks
-xcrun swiftc "$SKILL_DIR/scripts/photo_instances.swift" -o checks/photo_instances
-checks/photo_instances photo/front.png proposals/front
-```
-
-Pass an unused output directory. Each PGM contains a binary proposal at photo resolution. Inspect it on the original photo, assign a stable semantic ID, and refine or reject it before referencing it in `masks`. Instance numbers are local to each photo. A foreground model may identify a whole vehicle but miss a placemat or merge smaller components. Annotate such parts separately. Other platforms can supply reviewed masks from any segmentation model or manual annotation.
 
 ## Run the audit
 

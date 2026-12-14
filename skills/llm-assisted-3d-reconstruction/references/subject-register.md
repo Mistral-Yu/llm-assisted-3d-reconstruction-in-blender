@@ -6,6 +6,22 @@ For scene lighting, [record physical sources and fixture specifications](lightin
 
 [Initialize the project and use this register during each edit](research-context.md). Skip the separate register initialization below if the project helper already created it.
 
+## Survey the photos
+
+Aim to record every distinguishable physical item in scope, including objects of unknown use. Inventory broadly first. Prioritize modeling separately. Use the working photographs only.
+
+1. Map the whole scene by area and support. Work across connected views and check the perimeter. List the major objects before inspecting the model.
+2. Inspect native crops in each area, including surfaces of large objects, shelves, gaps, edges, floor and hidden corners. Describe each separate thing by location and visible features, even if unnamed. For example a table, two glasses and a pair of shoes have five IDs. Use a separate row for each identifiable book or other repeat. For dense or indistinguishable repeats, record a group with extent, count or range and uncertainty. Separate out recognizable exceptions.
+3. Follow each area into complementary angles. Match by support, position, markings and verified reprojection where available. With few photos use relative landmarks. Keep ambiguous matches as leads. Never merge by category alone. Expand toward newly visible areas until further views reveal few additions or the budget ends. Record unexamined regions and doubtful identities.
+
+Use optional columns `kind` (item, part, group) and `exclude_reason` (intentional omission only). Choose item for a separate object, even on another object. Use part for meaningful components. A deferred item stays in scope. Share product sources across instances while retaining individual photo locations and outcomes.
+
+For an overlapping native sweep, populate the camera table first. Each view needs its true source path relative to the photo folder, group, role and native dimensions. For L, RGB or RGBA input the helper writes crops with their original pixel boxes. Review the images yourself.
+
+```sh
+python "$SKILL_DIR/scripts/inventory_review.py" --out research/tiles/v1 tiles v1 photos
+```
+
 ## Organize objects and parts
 
 For a scene or complex assembly, start with the largest structures and objects, then visit each object's parts before the next object. Order siblings roughly by physical extent or assembly order where size is uncertain. Preserve uncertain or missing items. Keep one stable `object_id` per record across languages and revisions. Use separate display numbers so reordering leaves photos, landmarks, sources and links intact.
@@ -25,7 +41,7 @@ Use the same rows for a UTF-8 CSV and a readable Markdown outline where useful. 
 
 ## Work through one item at a time
 
-1. Separate working photographs from reserved views. Sweep each area in the working images, including borders, narrow gaps and supports. Create an ID per subject or repeated family before using the modeled parts as a guide. Give distinct variants and exceptions their own rows. Keep exclusions, later discoveries and any merges in the research history.
+1. Separate working photographs from reserved views. Sweep each area in the working images, including borders, narrow gaps and supports. Use the individual IDs from the photo survey. Keep exclusions, later discoveries and any merges in the research history.
 2. Locate each item in a source image. Try to identify designed products and the relevant variant before deciding the detailed geometry. Include small props. Search from visible marks, date, fittings and rough scale. Seek drawings, manuals and plausible alternatives. Save links or permitted copies and page-level notes. Recheck counts, handedness, empty spaces, material breaks, attachment and front-to-back offsets. Record what the evidence changes in the proposed build. An inconclusive search can still support measured geometry.
 3. Use `--next` to find outstanding work. Check the specific item with `--item` before committing its blockout and again with `--stage detail` before copying or detailing it. Only use the supporting evidence for the decisions it covers. Leave an uncertain element provisional and continue other items. A deliberate single-image reconstruction can document a different evidence basis such as an approved dimension drawing. Report this exception separately from the two-group check.
 4. At each saved milestone and after reopening, check both directions. Find photo evidence missing from the model, then find geometry missing from the register. Reopen affected records when evidence, versions, materials or placement change. Record the first method that exposed each discrepancy and what it missed. Include supported matches and uncertain cases. Report open rows and exceptions.
@@ -70,3 +86,27 @@ Use `checked` for documented dimensions checked against the photographed instanc
 - `S` means a checked surface sample and `H` an assumed depth. Record XYZ and the reason or sample reference. Leave the triangulation fields blank. A nearby point through a hole, on a reflection or behind an object may be unrelated.
 
 Keep a separate per-view table for calculated projections, frames actually checked, visible feature, object only, occluded, uncertain and uninspected. Store a model version, object path, part bounds and any sampled render surface separately. On a knob, the centre of the front face and the centre of the whole outline can differ. State which one was marked. Where three or more distinct working groups exist, omit one group at a time, predict it and inspect the differences. With two groups, explicitly note the missing predictive test. A small residual alone cannot establish depth, identity or visibility.
+
+## Reconcile the scene
+
+At blockout, after major changes and after reopening, [repeat discovery and record additions](item-discovery.md). Look for unexplained silhouettes and [local residuals](multiview-parts.md), including low-error regions, small props and surfaces hidden by larger objects. Record visible candidates before looking up their IDs. Check for shadows, reflections and misregistration. Add later discoveries to a new register revision. Preserve the previous sealed folder, edit a copy without its seal, review the changes, seal it and use it as the active register. Update affected observations, decisions, links and index. Retain original IDs in historical logs. Log only changes actually checked per item.
+
+For a numerical cross-check use a JSON array of leads, one per sighting. Give native pixel boxes [left, top, right, bottom] with exclusive right and bottom, and omit the ID for unexplained regions. This supplements the existing photo points. It does not grant research clearance.
+
+```json
+[{"view":"v1","box":[55,30,85,90],"label":"cup","id":"cup-a"},
+ {"view":"v1","box":[90,70,115,89],"label":"small dark object"}]
+```
+
+Set the custom string property `inventory_id` on each associated Blender object or supply an ID-to-name-list JSON mapping (also accepts the existing audit manifest's `parts`). A single ID may own many names. Inspect combined meshes and procedural instances separately. The export counts a collection instance as one placement and includes hidden geometry, lights and assembly parents with scene content. Tag components explicitly. Parent links do not cover untagged children. Review helpers and intentional exclusions.
+
+```sh
+blender --background --disable-autoexec scene.blend --python-exit-code 2 --python "$SKILL_DIR/scripts/blender_inventory.py" -- research/reopened
+python "$SKILL_DIR/scripts/inventory_review.py" --out research/coverage/v1 audit sweep.json --scene research/reopened/scene.json --parts research/reopened/mapping.json
+```
+
+For explicit coverage, wrap the array as `{"checked_views":["v1","v2"],"leads":[...]}`. List only inspected views, including those with no discoveries. Unchecked eligible views then flag gaps. With an array alone, checked coverage is unknown and `fit_views_without_leads` only counts absent sightings. Group counts rely on distinct registered source paths and the supplied angle groups. Check duplicate files with different names separately.
+
+Use a fresh output folder. Omit both scene arguments before modeling. For revisions pass `--previous path/to/old/register`. Explain every retired ID with `--merges merges.json`, for example `{"cup-b":{"into":"cup-a","reason":"same chip and support in both views"}}`. Keep exclusions in the inventory. Review exact-box duplicate hints and possible cross-view duplicates manually.
+
+Link the generated report.md from the research index. It links inventory.md, unmatched.csv and report.json. Distinguish counts of items, parts and groups, working angle support, unmatched photo leads, missing model links and unassigned scene objects. Report product identification, actual modeling and visual verification separately. Scene links only check object names. Even full linkage cannot establish photo recall. Measure recall only against a separately annotated sample, counting each physical item once. Exit 1 flags review gaps, 2 invalid input, 0 no detected gaps in the supplied scope. An unswept view can still reveal new items.

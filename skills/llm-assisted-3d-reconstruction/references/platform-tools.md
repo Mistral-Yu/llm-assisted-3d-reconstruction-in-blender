@@ -34,6 +34,6 @@ Use the Python executable inside the project environment directly when activatio
 - [Optional appearance fitting](appearance-fitting.md) uses Cycles and Blender's Python bindings for NumPy and OpenImageIO. Check with `blender -b --factory-startup --python-exit-code 1 --python-expr "import numpy, OpenImageIO"`. If unavailable, keep the authored setup and compare images directly.
 - [COLMAP](colmap-install.md) is useful when recovering camera poses. With the camera data already supplied, continue to [camera preparation](camera-registration.md).
 - Use separately installed builds of [OpenMVS](mvs-reference.md) or [texrecon](texrecon.md) on either platform when available. Use existing registered depth or continue with photographs and aligned cameras when OpenMVS is unavailable. Continue with authored materials when texrecon is unavailable.
-- The bundled [Apple Vision helper](multiview-parts.md#optional-source-photo-proposals-on-macos) is optional on macOS. A segmentation model or manually drawn masks on either OS can supply the same reviewed PNG masks.
+- For [part comparisons](multiview-parts.md#carry-the-photo-inventory-into-blender) on Windows or macOS, supply reviewed PNG masks at the photo resolution used for scoring. Hand-drawn masks work without a segmentation package.
 
 For contributor tests, set `BLENDER_BIN` to the full Blender executable path and run `python -m unittest discover -s tests` at the repository root. In PowerShell use `$env:BLENDER_BIN = $Blender`. A run without `BLENDER_BIN` skips the Blender tests.

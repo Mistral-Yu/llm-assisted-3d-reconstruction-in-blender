@@ -122,9 +122,11 @@ flowchart TD
 
 从尚未完成的步骤开始。第 1 节可使用点云、深度或 3DGS 补充照片资料。第 4 节发现差异时，请回到第 1–3 节中相关的步骤修正，然后重新渲染并比对。
 
-智能体或审阅者选择参考资料与检查视角，判断差异的原因并决定是否采纳修改。输入条件充分时，可用工具计算重投影误差、图像相似度、轮廓重合度、边界和深度差异。
+**AI 与图像处理的分工**
 
-在关键阶段，尽量检查所有可用于制作的视角。传统图像处理和数值优化可以筛选出表现退步的视角，在可见的三维表面上定位外观和轮廓偏差，并尝试可撤销的轮廓拟合。这些计算无需预训练模型。采纳修改前，请结合原始照片和其他视角核实结果。
+- **具备视觉能力的大语言模型**从照片中识别物品，结合其他视角核实后更新清单。智能体或审阅者分析偏差原因，决定采纳哪些修改。
+- 在关键阶段，**图像处理与数值计算**利用边缘、色差和结构相似度（SSIM）[筛选可能遗漏物品的区域](skills/llm-assisted-3d-reconstruction/references/item-discovery.md)。相机参数和掩码等条件齐备时，还可以测量重投影误差、在三维空间定位偏差，并尝试可撤销的轮廓拟合。这些计算无需预训练模型。
+- **比对部件轮廓**时，可以手绘[掩码](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#carry-the-photo-inventory-into-blender)，也可以选用分割工具生成掩码。将掩码叠加到原图上，检查边界和遮挡关系。技能本身不附带分割模型。
 
 ### 1. 整理资料并校验相机
 
@@ -419,5 +421,6 @@ flowchart TD
 ### 工作流程与工具
 
 - 相机、特征点和深度资料参见 [COLMAP 模型格式](https://colmap.github.io/format.html) 和 [稠密重建流程](https://colmap.github.io/tutorial.html#dense-reconstruction)。可选的 MVS 重建和贴图视角选择参见 [OpenMVS](https://github.com/cdcseacave/openMVS/wiki/Usage) 与 [MVS-Texturing / texrecon](https://github.com/nmoehrle/mvs-texturing)。
+- [Segment Anything (SAM)](https://github.com/facebookresearch/segment-anything) · Meta AI 的图像分割模型。可在照片上标记点或矩形框来生成掩码，与原图核对后用于轮廓比对和拟合。该模型可按需选用，技能本身不包含 SAM。
 - 可编辑几何体、材质与植被参见 Blender Studio 的 [建模指南](https://studio.blender.org/tools/pipeline-overview/asset-creation/modeling)、[着色指南](https://studio.blender.org/tools/pipeline-overview/asset-creation/shading) 和 [Tree Generator](https://studio.blender.org/training/geometry-nodes-from-scratch/example-tree-generator/)。区分灌木与草坪的做法参见 [基于 3DGS 的 Garden 重建](https://github.com/gokayfem/gaussian-splat-to-blender-nodes/blob/main/prompts/garden/README.md)，材质约定参见 [OpenPBR](https://academysoftwarefoundation.github.io/OpenPBR/)。
 - 资产交换和纹理交付参见 [glTF 2.0 规范](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html)、[Blender glTF 导出](https://docs.blender.org/manual/en/5.1/addons/import_export/scene_gltf2.html) 和 [Khronos KTX2 指南](https://github.com/KhronosGroup/3D-Formats-Guidelines/blob/main/KTXArtistGuide.md)。实例布局和渲染参见 [Three.js InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) 和 [UE5 Electric Dreams PCG 实例](https://dev.epicgames.com/documentation/unreal-engine/procedural-content-generation-in-electric-dreams)。

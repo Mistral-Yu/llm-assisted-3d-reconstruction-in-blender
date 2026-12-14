@@ -95,7 +95,7 @@ def init(root, lighting=False):
     else:
         (root/"data").mkdir()
         columns = dict(COLUMNS)
-        columns["inventory.csv"] += " light_ids outline parent_id relation"
+        columns["inventory.csv"] += " light_ids outline parent_id relation kind exclude_reason"
     for name, fields in columns.items():
         with (root/name).open("x", encoding="utf-8-sig", newline="") as stream:
             csv.writer(stream).writerow(fields.split())

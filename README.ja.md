@@ -125,9 +125,11 @@ flowchart TD
 
 未完了の工程から始めます。点群・深度・3DGSは、必要に応じて1章で参照します。4章で差が見つかったら、原因に応じて1〜3章の該当工程を修正し、再レンダーして照合します。
 
-エージェントやレビュー担当者は、使う資料と検品の視点を選び、差の原因と修正の採否を判断します。条件が揃えば、ツールで再投影誤差、画像の類似度、輪郭の重なり、境界や深度の差を計測できます。
+**AIと画像処理の役割**
 
-工程の節目には、制作に使える視点を広く検品します。従来の画像処理と数値計算で、前回から悪化した視点を選び、見た目や輪郭のずれを3D上で探し、輪郭の補正を試せます。この計算に学習済みモデルは必要ありません。採用前に元写真と別の角度で結果を確かめます。
+- **画像認識に対応したLLM** が写真から物品を見分け、別の角度で確かめて台帳を更新します。エージェントやレビュー担当者が差の原因を調べ、どの修正を採用するか判断します。
+- 工程の節目には、**画像処理と数値計算** で輪郭や色の差、画像の類似度（SSIM）を手掛かりに[見落としを探す範囲](skills/llm-assisted-3d-reconstruction/references/item-discovery.md)を選びます。カメラやマスクが揃えば、再投影誤差の計測、3D上でのずれの特定、輪郭の補正もできます。これらの計算に学習済みモデルは不要です。
+- **部品ごとの輪郭照合** には、手作業または任意のセグメンテーションツールで作った[マスク](skills/llm-assisted-3d-reconstruction/references/multiview-parts.md#carry-the-photo-inventory-into-blender)を使えます。元写真に重ねて境界と隠れ方を確認します。セグメンテーション用のAIモデルは同梱していません。
 
 ### 1. 資料とカメラをそろえる
 
@@ -423,5 +425,6 @@ $llm-assisted-3d-reconstruction を使い、各モデルで [課題一覧] を
 ### 制作手法とツール
 
 - カメラ・観測点・深度は [COLMAPのモデル形式](https://colmap.github.io/format.html) と [密な再構成の手順](https://colmap.github.io/tutorial.html#dense-reconstruction)。任意のMVS処理やテクスチャの視点選択は [OpenMVS](https://github.com/cdcseacave/openMVS/wiki/Usage) と [MVS-Texturing / texrecon](https://github.com/nmoehrle/mvs-texturing)。
+- [Segment Anything (SAM)](https://github.com/facebookresearch/segment-anything) · Meta AIのセグメンテーションモデル。写真上で点や矩形を指定してマスクを作成し、元写真と照合したうえで輪郭の比較やフィッティングに使えます。利用は任意で、スキルには同梱していません。
 - 編集できる形状・材質・植生はBlender Studioの [モデリング](https://studio.blender.org/tools/pipeline-overview/asset-creation/modeling)、[シェーディング](https://studio.blender.org/tools/pipeline-overview/asset-creation/shading)、[Tree Generator](https://studio.blender.org/training/geometry-nodes-from-scratch/example-tree-generator/)。低木と芝を分ける設計は [3DGSからのGarden再構築例](https://github.com/gokayfem/gaussian-splat-to-blender-nodes/blob/main/prompts/garden/README.md)、材質の規約は [OpenPBR](https://academysoftwarefoundation.github.io/OpenPBR/)。
 - アセットの移植とテクスチャ配布は [glTF 2.0仕様](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html)、[BlenderのglTF書き出し](https://docs.blender.org/manual/en/5.1/addons/import_export/scene_gltf2.html)、[KhronosのKTX2ガイド](https://github.com/KhronosGroup/3D-Formats-Guidelines/blob/main/KTXArtistGuide.md)。インスタンス配置と描画は [Three.js InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) と [UE5 Electric DreamsのPCG実例](https://dev.epicgames.com/documentation/unreal-engine/procedural-content-generation-in-electric-dreams)。

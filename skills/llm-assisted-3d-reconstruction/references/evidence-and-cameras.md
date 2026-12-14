@@ -20,7 +20,7 @@ Record the strongest supported identification, the photo/crop and distinguishing
 
 ## Track each subject before construction
 
-Use the [item checklist and offline checker](subject-register.md) to make coverage auditable. Start from the working photographs. Keep a small, stable list in `research/` of the objects, parts and repeated families in scope. Sweep each region including the image borders and partially hidden objects. Give paired, asymmetric, differently equipped and differently supported instances their own IDs or explicit exceptions. Split a family when one instance differs. Record exclusions and additions so a missing object cannot disappear from the count. A single-subject note can serve as the list.
+[Survey the working photos](subject-register.md#survey-the-photos) before using the model as a guide. Give each distinguishable instance its own stable ID, including pairs, small props, unknowns and objects omitted from production. A short note suffices for one simple subject.
 
 Before committing the shape of each item, work through these questions and record what will change in the model.
 
