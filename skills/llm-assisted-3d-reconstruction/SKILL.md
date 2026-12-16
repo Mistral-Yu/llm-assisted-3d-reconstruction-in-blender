@@ -11,6 +11,8 @@ metadata:
 
 Choose the next unfinished task below. Open only its stage guide. Follow links as needed. For a heading link, read from that heading to the next heading of equal or higher rank. Do not preload all stages or references. On resume or after context compaction, check the saved model against the [project handoff](references/research-context.md#start-and-resume) and reopen the relevant stage.
 
+With a time limit, [plan backward from delivery](references/research-context.md#work-to-a-deadline). Aim for a checkable first version early and reassess priorities at milestones and on resume.
+
 1. [Research](references/stages/01-research.md) — scope, photographs, objects, lights and scale.
 2. [Cameras](references/stages/02-cameras.md) — coverage, registration, scan quality and placement.
 3. [Geometry](references/stages/03-geometry.md) — blockout, proportions, detail and contour checks.

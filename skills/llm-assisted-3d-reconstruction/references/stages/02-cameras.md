@@ -11,6 +11,6 @@ README chapter 1.
 - Extend one layout through shared landmarks and revisit gaps and joins.
 - Keep the registered coordinate frame unless the task needs a different one.
 - If 3D evidence drives the initial layout, [visually verify the candidate support planes](../scan-quality.md#confirm-support-planes-before-blockout).
-- Before relying on a supplied scan or a new dense reconstruction, [inspect scan quality by region and choose a production route](../scan-quality.md#inspect-scan-quality-before-using-it).
+- Before relying on a supplied scan or a new dense reconstruction, visually [inspect scan quality by region and choose a production route](../scan-quality.md#inspect-scan-quality-before-using-it).
 
 Use [part placements and landmarks](../part-placement.md) when measurements are needed. Carry the supported regions and remaining uncertainty into [geometry](03-geometry.md).

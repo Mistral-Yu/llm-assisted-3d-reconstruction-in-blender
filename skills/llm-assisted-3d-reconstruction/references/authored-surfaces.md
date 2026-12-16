@@ -38,7 +38,7 @@ Use projection late, after the geometry, registered cameras, UVs and authored ma
 2. Prefer clear, well-resolved, near-normal samples that agree with other views. Blend only consistent overlaps and verify the seams. Leave unobserved or conflicting regions on the authored texture. With only one usable view of a region, use the photo as evidence for painting or drawing the detail.
 3. Apply the cleaned patch only to the applicable channel, usually local base color or a decal. Keep capture lighting in the reference or diagnostic render. Verify the patch from a different registered angle and under changed lighting. If a shadow or highlight remains fixed on the surface, or the result shows spill, seams or ghosting, revise the patch or return to the authored material.
 
-The optional [texrecon helper](texrecon.md) uses its face-level view choice and adds independent per-texel visibility and color checks in the authored UVs.
+The optional [texrecon helper](texrecon.md) checks visibility in the authored UVs. For overlapping photos, try relative exposure and white-balance matching before rejecting isolated bright or dark observations. Inspect recovered areas against the strict result. Keep fixed shadows and reflections masked.
 
 ### Use an MVS texture reference
 

@@ -37,6 +37,8 @@ python -B "$SKILL_DIR/scripts/alignment/estimate_part_placements.py" sparse-text
 
 The helper applies the prepared crop and resize in the pinhole domain. Use a matching rectified COLMAP workspace for distorted inputs. Each view reports tracks inside its mask (`mask_tracks`), and each pair reports raw shared tracks and the subset with unambiguous labels. Use these counts to tell apart thin coverage, lack of shared observations, and competing masks. A nearby pair can reveal why IDs fail to carry across angles. Pair count alone does not establish useful parallax. The median and extent summarize supporting surface points. A named contact point, true center or full object bounds need separate evidence.
 
+A camera marked for review must also be marked `review` in the input row. Reserved or visual-only cameras are ineligible. If `label_conflicts` appears, inspect its example track IDs and view names. Equal view names indicate overlapping masks in that photo; different names suggest checking cross-view identity. Counts are per part, so one track can appear under multiple parts. These tracks never influence placement.
+
 #### When a part lacks shared tracks
 
 For a stable corner, joint, or attachment, mark the same material feature in at least two separated fitting or review images with prepared pinhole cameras in the same source frame. Do not match apparent silhouette extrema unless they are the same physical feature. Use [triangulate_landmark.py](../scripts/alignment/triangulate_landmark.py) and set the per-view pixel tolerance from marking precision at the prepared resolution.

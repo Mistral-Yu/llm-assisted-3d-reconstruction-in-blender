@@ -3,13 +3,18 @@
 README chapters 2, 4.
 
 - Before blockout or detail, [check the affected items](../subject-register.md#work-through-one-item-at-a-time) and verify the support and camera evidence. Recheck the [light inventory](../lighting.md#survey-before-building) before scene blockout.
+- For mixed-quality input, [inspect the photographs and untextured surface for the part](../scan-quality.md#inspect-scan-quality-before-using-it) and record which regions to keep, repair, use for placement or rebuild.
 - Use [verified scan surfaces](../build-model.md#reduce-a-qualified-scan-mesh) or [block out the parts to model](../build-model.md#build-the-first-model).
+- Where local scan support is verified, optionally [place points, edges and faces](../mvs-reference.md#place-points-edges-and-faces) on the observed surfaces and [verify the change on separate photos](../mvs-reference.md#verify-a-placement).
 - [Choose render quality for the decision](../comparison-loop.md#choose-render-quality).
 - [Save, reopen and check the neutral blockout across views](../build-model.md#verify-the-blockout-across-views) before detailing the supported regions.
+- With matched working renders, [inspect a few local errors and recheck the same crops](../comparison-loop.md#run-a-short-repair-loop) after a change.
 - At milestones, [look for overlooked objects before consulting the list and update it](../item-discovery.md).
 - Then [survey eligible working views and inspect selected discrepancies](../multiview-parts.md#survey-during-production).
 - Check gains and regressions by [part across views](../part-review.md#review-a-part-across-views).
 - For persistent outline errors, [try a numerical contour fit](../contour-fitting.md#trial-from-a-working-audit) where checked views constrain the change.
+- For a confirmed straight crease or rim, optionally [test a local edge correction](../contour-fitting.md#check-a-structural-edge).
+- For shallow relief on a checked blockout, optionally [fit local multi-view depth or a repeated section](../local-relief.md).
 - For working mechanisms, [check the motion path](../build-model.md#check-moving-parts).
 - If the shape check fails, [decide whether to repair the part or rebuild it](../build-model.md#choose-between-repair-and-rebuilding).
 - For general Blender work use `yu-blender-mcp-workflow` when available, or the bundled [shape and UV guide](../mesh-and-mapping.md).

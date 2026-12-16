@@ -43,6 +43,7 @@ CURRENT = """# Current work
 
 Update after each trial and before handoff. Verify against the latest change log and saved file.
 
+- If time-limited, original deadline with time zone, delivery reserve and next checkpoint
 - Saved model and version
 - Active IDs and working views
 - Last decision and supporting files

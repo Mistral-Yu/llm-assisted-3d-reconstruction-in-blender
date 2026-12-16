@@ -50,6 +50,35 @@ Use overlapping views with parallax. The solver restricts weak motion directions
 
 Apply only a report containing a field. The new copy enables the shape key only for `supported` trials. Two views can suggest a preview but cannot establish cross-view stability. Check the evaluated shape, modifiers, contacts and unseen sides separately. A silhouette score cannot establish interior geometry.
 
+## Check a structural edge
+
+Use this when a visible ridge or rim is misplaced even though the larger silhouette matches. Confirm a physical edge from contacts, a change of plane or an independent measurement. Paint, highlights and shadows can align across views. Skip ambiguous lines, smooth curves and tessellation diagonals.
+
+Export a small part with [blender_mesh.py](../scripts/contours/blender_mesh.py) as above. Pick two adjacent vertex indices in the exported evaluated triangles. Check the world coordinates and incident faces. Avoid topology-changing modifiers that prevent replay on the control mesh. Record the visible segment in at least two verified working photos with different baselines. Before fitting, mark a matching line in another working view. Use one view per distinct group and set `group` for near-duplicates. Keep final test views out.
+
+Example `edge.json` for an edge along X. Supply a tight world-space box around the edge, a positive falloff distance that leaves fixed vertices beyond it and pixel values at full camera resolution. Use rectified photos matching the exported camera dimensions. Mark the review endpoints in pixels from the top left. Add a binary `exclude` mask for external occluders in a fit view, or omit the view.
+
+```json
+{
+  "edge": [2, 3], "structure_confirmed": true,
+  "region": [-1.1, -0.2, -0.2, 1.1, 0.2, 0.2], "feather": 0.1,
+  "window_px": 12, "uncertainty_px": 2,
+  "views": [
+    {"camera":"A", "role":"fit", "registration":"verified", "visible":true, "photo":"a.jpg"},
+    {"camera":"B", "role":"fit", "registration":"verified", "visible":true, "photo":"b.jpg"},
+    {"camera":"C", "role":"review", "registration":"verified", "visible":true, "line":[[98,112],[310,124]]}
+  ]
+}
+```
+
+```sh
+python fit_edge.py part.npz edge.json trial.json
+```
+
+The solver samples intensity transitions across the projected edge, checks visibility against the exported triangles and fits both endpoints transverse to the segment. If construction independently constrains motion, an optional world-space `"axis": [0,0,1]` restricts it to that direction. Do not guess an axis to bypass weak parallax.
+
+A `hold` has no applicable field. For a `preview`, inspect per-view errors and use the same Blender replay command as above on a new copy. The shape key starts disabled. Toggle it to check the actual mesh, neighboring details and contacts in additional working views. Reject a wrong correspondence or damaged geometry. Review views influence selection and cannot serve as final tests.
+
 ## Without an initial mesh
 
 For complete, unoccluded silhouettes with camera bundles, run `python visual_hull.py audit.json panel reference`. A narrow arc, clipped masks or an implausibly extended volume may leave only a report. A surviving PLY bounds a possible shape. Keep it in the reference collection and check recesses and openings independently.

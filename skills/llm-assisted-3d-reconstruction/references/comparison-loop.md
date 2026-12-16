@@ -35,6 +35,22 @@ Use the [authored cage, photo texture and relighting checks](authored-surfaces.m
 
 Cross-check the [subject list](evidence-and-cameras.md#track-each-subject-before-construction) both ways. In each region, look for a photographed part with no rendered counterpart, then check each critical modeled feature against the working photos. Include small, internal and repeated details even when contour error is low. Compare counts, handedness, openings, profile and contact separately. Check depth relative to the same shelf, wall or tabletop from an oblique view. Use surface distances as prompts and inspect the local evidence before moving a part. Repeat at blockout, after detailing and on the reopened result. Report observed differences, supported matches, inconclusive areas and the cases missed by each search method.
 
+## Run a short repair loop
+
+With verified fitting pairs, run a small screen at the first comparable render and after substantial edits. Use the [audit manifest](part-audit.md#run-the-audit) with `"parts": {}` if no IDs exist. Optionally add `baseline_render` per view pointing to the previous render made under the same conditions. Use a new output directory each time.
+
+```sh
+python -B "$SKILL_DIR/scripts/inspection/repair_review.py" working.json checks/first
+python -B "$SKILL_DIR/scripts/inspection/repair_review.py" revised.json checks/recheck --recheck checks/first/review.json
+```
+
+For saved Cycles scenes, [budget the next check](inspection-budget.md) from measured render times. Project edited objects or recheck fixed crops between wider surveys.
+
+1. Open `review.png` and the matching rows in `review.json`. The screen samples overlapping windows at two sizes, rotating through local SSIM drops, low SSIM and high ΔE_OK across camera groups. Only verified `fit` views enter. Green outlines show the measured area. Screening uses a 768 px long edge by default. Raise `--edge` for small details. Scores use native pixels. A drop seen only at preview scale is flagged as `scale_disagreement`.
+2. Name the visible mismatch and affected object. ID shares locate rendered surfaces under the error, including background (null). A missing object may expose a different surface. Check another angle or silhouette before editing geometry. If several objects drift together, check registration first. With matching shapes, isolate lighting, material or display response. Keep unsupported details provisional.
+3. Save a reversible change to one supported cause. Rerender the affected views and a control with matched settings. Recheck the frozen boxes, confirm the intended detail improved visually and inspect collateral changes in the control and wider survey. Revert or narrow a failed edit. Never accept on a score alone.
+4. If a candidate is resolved, ambiguous or repeating, use `--skip checks/first/review.json` on the next screen to look elsewhere. Skip filters only the same reference and crop neighborhood. Repeat the option for other batches. Empty results do not establish completeness.
+
 ## Choose the test
 
 If the comparison setup is uncertain, [align the images](#align-the-comparison) first. To locate an error, [inspect residuals](#find-a-useful-discrepancy).

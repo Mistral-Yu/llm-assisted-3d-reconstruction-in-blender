@@ -38,7 +38,7 @@ def observations(base, views, scores, part):
             ("reference_absent", not visible), ("masked_reference", visible < int(ref.sum())),
         ) if truth]
         yield {"view": view["id"], "group": view.get("group"), "flags": flags,
-               "reference_fraction": visible / ref.size,
+               "reference_fraction": visible / ref.size, "boundary_p95_px": score.get("boundary_p95_px"),
                **{key: score[key] for key in ("iou", "reference_px", "render_px", "missing_px", "excess_px")}}
 
 
@@ -65,6 +65,17 @@ def choose(rows, limit):
     return selected
 
 
+def surface_candidates(rows):
+    """Repeated visible geometric discrepancies worth a registered depth check."""
+    groups = {}
+    for row in sorted(rows, key=lambda r: (r['iou'], r['view'])):
+        if (row['flags'] or not row['group'] or not row['render_px']
+                or row['iou'] >= .98 or (row.get('boundary_p95_px') or 0) <= 1):
+            continue
+        groups.setdefault(row['group'], row['view'])
+    return list(groups.values())[:4] if len(groups) >= 2 else []
+
+
 def depth_panel(path, photo, valid_overlap, tolerance):
     with np.load(path, allow_pickle=False) as arrays:
         xs, ys = arrays["x"], arrays["y"]
@@ -87,12 +98,25 @@ def depth_panel(path, photo, valid_overlap, tolerance):
     return pixels, int(usable.sum())
 
 
-def sheet(base, path, view, part, index, allowed, row):
+def missing_coverage(ids, names):
+    """Summarize what is visible at missing pixels, without inferring why."""
+    counts = np.bincount(ids.astype(np.intp, copy=False), minlength=1)
+    others = [int(i) for i in np.flatnonzero(counts) if i]
+    top = sorted(others, key=lambda i: (-counts[i], i))[:3]
+    return {
+        "other_parts": [{"part": names[i], "pixels": int(counts[i])} for i in top],
+        "zero_id_px": int(counts[0]),
+        "remaining_px": int(ids.size - counts[0] - sum(counts[i] for i in top)),
+    }
+
+
+def sheet(base, path, view, part, index, allowed, names, row):
     photo = load_pixels(base / view["photo"])
     h, w = photo.shape[:2]
     render = load_pixels(base / view["render"], size=(w, h))
     ref = load_pixels(base / view["masks"][part], mask=True, size=(w, h))
-    model = load_ids(base / view["render_ids"], (h, w), allowed) == index
+    ids = load_ids(base / view["render_ids"], (h, w), allowed)
+    model = ids == index
     valid = np.ones_like(ref)
     for field in ("image_exclude", "motion_exclude", "exclude"):
         if view.get(field):
@@ -102,7 +126,10 @@ def sheet(base, path, view, part, index, allowed, row):
     crop = (max(0, int(xs.min()) - pad), max(0, int(ys.min()) - pad),
             min(w, int(xs.max()) + pad + 1), min(h, int(ys.max()) + pad + 1))
     overlay = photo // 2
-    overlay[valid & ref & ~model] = MISSING
+    missing = valid & ref & ~model
+    if missing.any():
+        row["missing_coverage"] = missing_coverage(ids[missing], names)
+    overlay[missing] = MISSING
     overlay[valid & model & ~ref] = EXCESS
     overlay[~valid] = 0
     panels = [("Photo", photo), ("Render", render), ("Missing / excess", overlay)]
@@ -152,7 +179,8 @@ def review(manifest, scores, output, max_parts, max_views):
         raise ValueError("no scored parts in the fitting or review views")
     output.mkdir(parents=True, exist_ok=False)
     result = []
-    allowed = {0, *(v["index"] for v in parts.values())}
+    names = {spec["index"]: part for part, spec in parts.items()}
+    allowed = {0, *names}
     for n, part in enumerate(order[:max_parts], 1):
         observed = list(observations(manifest.parent, active, scores_by_id, part))
         if not observed:
@@ -160,8 +188,9 @@ def review(manifest, scores, output, max_parts, max_views):
         selected = choose(observed, max_views)
         for i, row in enumerate(selected, 1):
             sheet(manifest.parent, output / f"part-{n:02d}-view-{i:02d}.png",
-                  by_id[row["view"]], part, parts[part]["index"], allowed, row)
-        result.append({"part": part, "candidates": observed, "selected": [row["view"] for row in selected]})
+                  by_id[row["view"]], part, parts[part]["index"], allowed, names, row)
+        result.append({"part": part, "candidates": observed,
+                       "surface_candidates": surface_candidates(observed), "selected": [row["view"] for row in selected]})
     (output / "review.json").write_text(json.dumps({"parts": result, "refreshed_views": changed}, ensure_ascii=False, indent=2) + "\n",
                                         encoding="utf-8")
 

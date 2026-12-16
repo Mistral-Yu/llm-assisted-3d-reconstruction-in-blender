@@ -20,6 +20,14 @@ Keep the CSVs authoritative. Add a space-separated `related_ids` column to the i
 
 Refresh `research/index.json` with `index` after evidence changes. It maps stable IDs to dependencies, record IDs, views and detail holds, with file hashes. Do not hand-edit it. Use it to find IDs. The item command always reads the live register. Index creation can succeed with open work.
 
+## Work to a deadline
+
+1. Record the original deadline with time zone, required outputs and next checkpoint in `progress/current.md` or the existing handoff. For a duration, use the actual start. On resume check the clock and keep the original deadline unless the user changes it.
+2. Reserve time for required renders, export, reopening, independent checks and handoff. Estimate from a representative run at the intended settings, allowing for retries. Update the estimate as measurements arrive. Only count work as concurrent when it can overlap.
+3. Plan around the starting state. For a new reconstruction, establish overall coverage early and usually give shape refinement the largest share while structural discrepancies remain. Test provisional shading before detailed finishes. On resume, allocate the remaining time from the latest verified model and unresolved evidence. For an existing scene, prioritize the requested change and regressions in connected parts. Preserve verified work.
+4. At each milestone or costly retry, compare remaining time with the reserve. Choose the next [testable improvement](comparison-loop.md#decide-whether-to-iterate) by coverage gaps, preservation value, evidence and cost. Move on when another check adds little information. Record the revised estimate and next priority.
+5. If a trial and its check would consume the reserve, choose a smaller useful trial. When none fits, retain the best verified version and proceed to [delivery](stages/05-delivery.md). Before freezing early, revisit the most visible unresolved part. If a specific correction and its multi-view check fit before the reserve, try them now. Otherwise record the limiting evidence or cost. If time is short, trim optional outputs first and report incomplete work or missing checks. Keep reserved views sealed until freeze.
+
 ## Before each edit
 
 ```sh

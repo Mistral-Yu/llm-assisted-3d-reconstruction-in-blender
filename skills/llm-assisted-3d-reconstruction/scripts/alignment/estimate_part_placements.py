@@ -13,7 +13,7 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from image_pixels import load_pixels
-from view_registration import require_registered
+from view_registration import require_measurement_camera, require_registered
 
 
 def image_tracks(path, names):
@@ -103,6 +103,7 @@ def estimate(manifest, colmap):
     for row in data["views"]:
         require_registered(row)
         camera = json.loads((base / row["camera"]).read_bytes())
+        require_measurement_camera(row, camera)
         name = camera["name"]
         if (camera["schema"] != 1 or camera["source_format"] != "colmap"
                 or any(camera.get("lens_terms", {}).values())):
@@ -126,11 +127,25 @@ def estimate(manifest, colmap):
                 labels[point][part].add(name)
 
     support = defaultdict(dict)
+    conflicts = defaultdict(lambda: {"tracks": 0, "examples": []})
     for point, matches in labels.items():
         if len(matches) == 1:
             part, seen = next(iter(matches.items()))
             if len(seen) >= 2:
                 support[part][point] = seen
+            continue
+        # One count per affected part and track, even if several masks overlap.
+        for part, seen in matches.items():
+            report = conflicts[part]
+            report["tracks"] += 1
+            if len(report["examples"]) < 3:
+                other = next(key for key in matches if key != part)
+                shared = seen & matches[other]
+                view = min(shared or seen)
+                report["examples"].append({
+                    "track": point, "view": view, "other_part": other,
+                    "other_view": view if shared else min(matches[other]),
+                })
     points = read_points(colmap / "points3D.txt", {p for group in support.values() for p in group})
 
     inventory = []
@@ -164,6 +179,8 @@ def estimate(manifest, colmap):
             ),
             "next_check": record.get("next_check", "Check the part and its support from a complementary view."),
         }
+        if part in conflicts:
+            row["label_conflicts"] = conflicts[part]
         if record.get("uncertainty"):
             row["uncertainty"] += " " + record["uncertainty"]
         if group:

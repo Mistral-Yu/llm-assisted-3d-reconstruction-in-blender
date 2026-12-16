@@ -20,7 +20,8 @@ previous_bytecode_setting = sys.dont_write_bytecode
 sys.dont_write_bytecode = True
 try:
     from cameras.blender_camera import camera_in_world
-    from view_registration import require_registered
+    from view_registration import require_registered, require_measurement_camera
+    from appearance.texture_balance import linear, recover, relative_gain
 finally:
     sys.dont_write_bytecode = previous_bytecode_setting
 
@@ -84,6 +85,7 @@ def prepare_views(manifest, base, folder, boundary_margin):
         require_registered(row)
         camera_path = base / row["camera"]
         data = json.loads(camera_path.read_bytes())
+        require_measurement_camera(row, data)
         if data["schema"] != 1 or (any(data.get("lens_terms", {}).values()) and not data["rectified"]):
             raise ValueError(f"{camera_path}: requires a prepared pinhole image")
         if data["name"] in names:
@@ -172,7 +174,7 @@ def geometry(names):
     return points, triangles, uvs
 
 
-def select_views(binary, folder, points, faces, view_count, threads):
+def select_views(binary, folder, points, faces, view_count, threads, timeout=None):
     mesh = folder / "mesh.ply"
     with mesh.open("wb") as stream:
         stream.write((f"ply\nformat binary_little_endian 1.0\nelement vertex {len(points)}\n"
@@ -186,7 +188,7 @@ def select_views(binary, folder, points, faces, view_count, threads):
         subprocess.run([str(binary), str(folder / "views"), str(mesh), str(prefix),
                         f"--num_threads={threads}", "--data_term=area", "--keep_unseen_faces", "--skip_hole_filling",
                         "--skip_global_seam_leveling", "--skip_local_seam_leveling"],
-                       check=True, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+                       check=True, timeout=timeout, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
     labels_path = folder / "result_labeling.vec"
     raw = labels_path.read_bytes()
     if len(raw) == len(faces) * 8:
@@ -200,7 +202,7 @@ def select_views(binary, folder, points, faces, view_count, threads):
     return labels
 
 
-def sample(view, xyz, normal, bvh, min_cos, tolerance):
+def sample(view, xyz, normal, bvh, min_cos, tolerance, *, independent=False):
     data, rotation, translation, center, rgb, mask, gain = view
     fx, fy, cx, cy = data["intrinsics"]
     w, h = data["size"]
@@ -213,7 +215,7 @@ def sample(view, xyz, normal, bvh, min_cos, tolerance):
     distance = np.linalg.norm(ray, axis=1)
     direction = ray / np.maximum(distance[:, None], tolerance)
     eligible = (z > 0) & (px >= 0) & (px < w - 1) & (py >= 0) & (py < h - 1)
-    eligible &= (direction @ normal) >= min_cos
+    eligible &= np.sum(direction * normal, axis=1) >= min_cos
     x = np.floor(px.clip(0, w - 2)).astype(int)
     y = np.floor(py.clip(0, h - 2)).astype(int)
     eligible &= mask[y, x] & mask[y + 1, x] & mask[y, x + 1] & mask[y + 1, x + 1]
@@ -227,12 +229,47 @@ def sample(view, xyz, normal, bvh, min_cos, tolerance):
         pixel = np.sum(block * np.array([[(1 - u) * (1 - v), u * (1 - v)], [(1 - u) * v, u * v]])[:, :, None], axis=(0, 1))
         if pixel.min() <= .01 or pixel.max() >= .99:
             continue
-        linear = np.where(pixel <= .04045, pixel / 12.92, ((pixel + .055) / 1.055) ** 2.4) * gain
-        color[i] = np.where(linear <= .0031308, linear * 12.92, 1.055 * linear ** (1 / 2.4) - .055)
+        corrected = linear(pixel) * gain
+        color[i] = np.where(corrected <= .0031308, corrected * 12.92, 1.055 * corrected ** (1 / 2.4) - .055)
+    if independent:
+        # Count a source pixel at most once, even for tiny projected patches.
+        valid = np.flatnonzero(np.isfinite(color[:, 0]))
+        _, first = np.unique(y[valid] * w + x[valid], return_index=True)
+        color[np.setdiff1d(valid, valid[first])] = np.nan
     return color, direction
 
 
-def bake(points, faces, uvs, labels, views, size, max_difference, min_angle):
+def balance_views(points, faces, labels, views, bvh, min_cos, tolerance, manual):
+    # Sample a bounded set of corresponding surface positions, independent of UV density.
+    tri = points[np.asarray(faces)[np.asarray(labels) != 0]]
+    cross = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+    area = np.linalg.norm(cross, axis=1)
+    if not area.sum():
+        return views, {"status": "no_surface"}
+    rng = np.random.default_rng(0)
+    idx = rng.choice(len(tri), 2048, p=area / area.sum())
+    weights = rng.dirichlet(np.ones(3), len(idx))
+    xyz = np.einsum("ni,nij->nj", weights, tri[idx])
+    normals = cross[idx] / area[idx, None]
+    calibrated, reports = [], {}
+    for i, view in enumerate(views):
+        name = view[0]["name"]
+        if i == 0:
+            anchor = sample(view, xyz, normals, bvh, min_cos, tolerance, independent=True)[0]
+            report = {"status": "reference"}
+        elif name in manual:
+            report = {"status": "manual"}
+        else:
+            src = sample(view, xyz, normals, bvh, min_cos, tolerance, independent=True)[0]
+            report = relative_gain(anchor, src)
+        gain = view[-1] * np.asarray(report.get("gain", [1., 1., 1.]))
+        reports[name] = dict(report, effective_gain=gain.tolist())
+        calibrated.append((*view[:-1], gain))
+    return calibrated, reports
+
+
+def bake(points, faces, uvs, labels, views, size, max_difference, min_angle, *,
+         auto_balance=False, reject_outliers=False, manual=(), diagnostics=None, recovered_mask=None):
     bvh = BVHTree.FromPolygons(points.tolist(), faces, all_triangles=True)
     patch = np.zeros((size, size, 4), np.float32)
     occupied = np.zeros((size, size), bool)
@@ -241,6 +278,13 @@ def bake(points, faces, uvs, labels, views, size, max_difference, min_angle):
     tolerance = max(float(np.linalg.norm(np.ptp(points, axis=0))) * 1e-6, 1e-8)
     min_cos = np.cos(np.deg2rad(65))
     angle_cos = np.cos(np.deg2rad(min_angle))
+    if diagnostics is None:
+        diagnostics = {}
+    diagnostics.update(recovered_pixels=0, clipped_pixels=0, reject_outliers=reject_outliers, auto_balance=auto_balance)
+    if auto_balance:
+        views, diagnostics["balance"] = balance_views(
+            points, faces[:len(uvs)], labels[:len(uvs)], views, bvh, min_cos, tolerance, manual,
+        )
     for face_id, uv in enumerate(uvs):
         pixels = np.column_stack((uv[:, 0], 1 - uv[:, 1])) * size
         basis = (pixels[1:] - pixels[0]).T
@@ -267,24 +311,52 @@ def bake(points, faces, uvs, labels, views, size, max_difference, min_angle):
         norm = np.linalg.norm(normal)
         if norm == 0:
             continue
-        xyz = bary @ triangle
-        preferred = int(labels[face_id]) - 1
-        color, direction = sample(views[preferred], xyz, normal / norm, bvh, min_cos, tolerance)
-        verified = np.zeros(len(x), bool)
-        contradicted = np.zeros(len(x), bool)
-        for i, view in enumerate(views):
-            if i == preferred:
-                continue
-            candidate, other_ray = sample(view, xyz, normal / norm, bvh, min_cos, tolerance)
-            distinct = np.sum(direction * other_ray, axis=1) < angle_cos
-            difference = np.max(np.abs(candidate - color), axis=1)
-            comparable = distinct & np.isfinite(difference)
-            verified |= comparable & (difference <= max_difference)
-            contradicted |= comparable & (difference > max_difference)
-        accepted = verified & ~contradicted
-        patch[y[accepted], x[accepted], :3] = color[accepted]
-        patch[y[accepted], x[accepted], 3] = 1
-        conflicts[y[contradicted], x[contradicted]] = True
+        # Bound per-view candidate storage even for a triangle spanning the atlas.
+        for start_id in range(0, len(x), 8192):
+            sl = slice(start_id, start_id + 8192)
+            xx, yy = x[sl], y[sl]
+            xyz = bary[sl] @ triangle
+            preferred = int(labels[face_id]) - 1
+            color, direction = sample(views[preferred], xyz, normal / norm, bvh, min_cos, tolerance)
+            robust = reject_outliers and len(views) >= 4
+            clipped = np.any(color >= 1, axis=1)
+            if robust:
+                colors, rays = [color], [direction]
+            verified = np.zeros(len(xx), bool)
+            contradicted = np.zeros(len(xx), bool)
+            for i, view in enumerate(views):
+                if i == preferred:
+                    continue
+                candidate, other_ray = sample(view, xyz, normal / norm, bvh, min_cos, tolerance)
+                if robust:
+                    colors.append(candidate)
+                    rays.append(other_ray)
+                distinct = np.sum(direction * other_ray, axis=1) < angle_cos
+                clipped |= distinct & np.any(candidate >= 1, axis=1)
+                difference = np.max(np.abs(candidate - color), axis=1)
+                comparable = distinct & np.isfinite(difference)
+                verified |= comparable & (difference <= max_difference)
+                contradicted |= comparable & (difference > max_difference)
+            if auto_balance or reject_outliers:
+                # A gain outside display gamut must not erase contrary evidence.
+                contradicted |= clipped
+                diagnostics["clipped_pixels"] += int(clipped.sum())
+            accepted = verified & ~contradicted
+            if robust and contradicted.any():
+                part = np.flatnonzero(contradicted & ~clipped)
+                recovered = recover(np.stack([c[part] for c in colors]), np.stack([r[part] for r in rays]),
+                                    angle_cos, max_difference)
+                valid = np.isfinite(recovered).all(axis=1)
+                restored = part[valid]
+                color[restored] = recovered[valid]
+                accepted[restored] = True
+                contradicted[restored] = False
+                diagnostics["recovered_pixels"] += len(restored)
+                if recovered_mask is not None:
+                    recovered_mask[yy[restored], xx[restored]] = True
+            patch[yy[accepted], xx[accepted], :3] = color[accepted]
+            patch[yy[accepted], xx[accepted], 3] = 1
+            conflicts[yy[contradicted], xx[contradicted]] = True
     return patch, int(occupied.sum()), conflicts
 
 
@@ -297,9 +369,14 @@ def main():
     parser.add_argument("manifest", type=Path)
     parser.add_argument("output", type=Path, help="new directory for diagnostics and the RGBA patch")
     parser.add_argument("--texrecon", type=Path, required=True, help="reviewed, installed executable")
+    parser.add_argument("--auto-balance", action="store_true",
+                        help="match uncalibrated views to the first fit photo on visible overlaps")
+    parser.add_argument("--reject-outliers", action="store_true",
+                        help="recover conflicting texels only with a distinct stable majority")
     parser.add_argument("--size", type=int, default=512)
     parser.add_argument("--boundary-margin", type=int, default=2,
                         help="source pixels to exclude inside ineligible edges (0 disables)")
+    parser.add_argument("--selector-timeout", type=int, help="texrecon time limit in seconds")
     parser.add_argument("--threads", type=int, default=2)
     parser.add_argument("--max-color-difference", type=float, default=.08, help="sRGB per-channel tolerance")
     parser.add_argument("--min-view-angle", type=float, default=5, help="minimum angle between observations, degrees")
@@ -308,7 +385,7 @@ def main():
         parser.error("use Blender background mode and an absolute texrecon executable path")
     if args.boundary_margin < 0:
         parser.error("--boundary-margin must be nonnegative")
-    if not (args.size > 0 and args.threads > 0 and 0 < args.max_color_difference <= 1 and 0 < args.min_view_angle < 90):
+    if not (args.size > 0 and args.threads > 0 and (args.selector_timeout is None or args.selector_timeout > 0) and 0 < args.max_color_difference <= 1 and 0 < args.min_view_angle < 90):
         parser.error("invalid resolution, thread count or agreement thresholds")
     manifest = json.loads(args.manifest.read_bytes())
     names = [manifest["target"], *manifest.get("occluders", [])]
@@ -321,18 +398,26 @@ def main():
     views, mask_coverage = prepare_views(
         manifest, args.manifest.resolve().parent, folder / "views", args.boundary_margin,
     )
-    labels = select_views(args.texrecon, folder, points, faces, len(views), args.threads)
+    labels = select_views(args.texrecon, folder, points, faces, len(views), args.threads, args.selector_timeout)
+    manual = {view[0]["name"] for view, row in zip(views, (r for r in manifest["views"] if r["role"] == "fit"))
+              if "linear_gain" in row}
+    diagnostics = {}
+    recovered_mask = np.zeros((args.size, args.size), bool) if args.reject_outliers else None
     patch, covered, conflicts = bake(
         points, faces, uvs, labels, views, args.size, args.max_color_difference, args.min_view_angle,
+        auto_balance=args.auto_balance, reject_outliers=args.reject_outliers,
+        manual=manual, diagnostics=diagnostics, recovered_mask=recovered_mask,
     )
     accepted = int(patch[:, :, 3].sum())
     conflict_count = int(conflicts.sum())
     save_png(folder / "patch.png", patch)
+    if diagnostics["recovered_pixels"]:
+        save_png(folder / "recovered.png", recovered_mask[:, :, None])
     if conflict_count:
         save_png(folder / "conflicts.png", conflicts[:, :, None])
     sources = [v[0]["name"] for v in views]
     (folder / "coverage.json").write_text(json.dumps({
-        "target": names[0], "fitting_views": sources, "target_uv_pixels": covered,
+        "photometry": diagnostics, "target": names[0], "fitting_views": sources, "target_uv_pixels": covered,
         "boundary_margin_pixels": args.boundary_margin, "source_mask_coverage": mask_coverage,
         "accepted_pixels": accepted, "conflicting_pixels": conflict_count, "target_triangles": len(uvs),
         "recommended_view_per_triangle": [sources[int(n) - 1] if n else None for n in labels[:len(uvs)]],

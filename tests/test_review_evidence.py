@@ -17,6 +17,33 @@ from alignment.review_support_planes import annotate
 
 
 class EvidenceReviewTests(unittest.TestCase):
+    def test_missing_coverage_excludes_ignored_pixels_and_separates_unknown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            Image.new("RGB", (32, 32), "gray").save(root / "view.png")
+            mask = np.zeros((32, 32), dtype=np.uint8)
+            mask[8:16, 8:16] = 255
+            ids = np.zeros_like(mask, dtype=np.uint16)
+            ids[8:16, 8:16] = [1, 2, 2, 3, 4, 32000, 0, 5]
+            Image.fromarray(mask).save(root / "ref.png")
+            Image.fromarray(ids).save(root / "ids.png")
+            Image.fromarray((ids == 5).astype(np.uint8) * 255).save(root / "out.png")
+            parts = {f"part-{i}": {"index": i} for i in (1, 2, 3, 4, 5, 32000)}
+            view = dict(id="one", role="fit", photo="view.png", render="view.png",
+                        masks={"part-1": "ref.png"}, render_ids="ids.png", motion_exclude="out.png")
+            path = root / "manifest.json"
+            path.write_text(json.dumps(dict(parts=parts, views=[view])))
+            scores = root / "scores.json"
+            scores.write_text(json.dumps(audit(path)))
+            review(path, scores, root / "check", 1, 1)
+            row = json.loads((root / "check/review.json").read_text())["parts"][0]["candidates"][0]
+            self.assertEqual(row["missing_px"], 48)
+            self.assertEqual(row["missing_coverage"], {
+                "other_parts": [{"part": "part-2", "pixels": 16},
+                                {"part": "part-3", "pixels": 8},
+                                {"part": "part-4", "pixels": 8}],
+                "zero_id_px": 8, "remaining_px": 8})
+
     def test_support_uses_observed_tracks_and_rejects_reserved_views(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -136,6 +163,7 @@ class EvidenceReviewTests(unittest.TestCase):
             review(manifest, scores, out, 1, 2)
             result = json.loads((out / "review.json").read_text())["parts"][0]
             self.assertEqual(result["selected"], ["front", "side"])
+            self.assertEqual(result["surface_candidates"], ["front", "side"])
             rows = {r["view"]: r for r in result["candidates"]}
             self.assertNotIn("reserved", rows)
             self.assertNotIn("visual", rows)

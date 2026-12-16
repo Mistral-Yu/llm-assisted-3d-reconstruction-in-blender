@@ -13,7 +13,7 @@ if not __package__:
 
 from alignment.estimate_part_placements import working_frame
 from image_pixels import load_pixels
-from view_registration import require_registered
+from view_registration import require_measurement_camera, require_registered
 
 
 def observation(base, row, cache=None):
@@ -26,13 +26,10 @@ def observation(base, row, cache=None):
     if camera_path not in cache:
         cache[camera_path] = json.loads(camera_path.read_bytes())
     camera = cache[camera_path]
-    require_registered(camera)
+    require_measurement_camera(row, camera)
     source = camera.get("world_frame", "source")
     if not isinstance(source, str) or not source or cache.setdefault("source_frame", source) != source:
         raise ValueError("incompatible camera world_frame labels")
-    role = camera.get("role", "fit")
-    if role not in {"fit", "review"} or (role == "review" and row.get("role", "fit") != "review"):
-        raise ValueError("reserved or incompatible camera role")
     if camera["schema"] != 1 or (
         any(camera.get("lens_terms", {}).values()) and not camera.get("rectified")
     ):

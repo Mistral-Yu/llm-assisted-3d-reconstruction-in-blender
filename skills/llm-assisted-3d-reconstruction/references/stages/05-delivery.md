@@ -2,6 +2,7 @@
 
 README chapter 5.
 
+- Before an early freeze, [check whether another high-value correction and verification fit](../research-context.md#work-to-a-deadline).
 - Optionally [recover remaining surface detail](../authored-surfaces.md#recover-detail-with-multi-view-projection) with masked UV patches after verifying form, cameras, UVs and materials.
 - Use [MVS-supported texture transfer](../authored-surfaces.md#use-an-mvs-texture-reference) where it adds reliable coverage.
 - Once the scene is frozen, optionally [estimate the final display response](../appearance-fitting.md#estimate-tone-mapping-last).

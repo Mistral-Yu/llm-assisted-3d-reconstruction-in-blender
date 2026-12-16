@@ -16,6 +16,52 @@ from alignment.estimate_part_placements import estimate
 
 
 class PartPlacementTest(unittest.TestCase):
+    def test_reserved_camera_bundle_rejected_before_reading_tracks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "input.json"
+            path.write_text(json.dumps({"parts": {"a": {"label": "A"}}, "views": [
+                {"camera": "cam.json", "masks": {}}]}))
+            for flags in ({"role": "test"}, {"role": "unused"}, {"role": "review"},
+                          {"registration": "visual_only"}):
+                with self.subTest(flags=flags):
+                    (root / "cam.json").write_text(json.dumps(dict(
+                        name="a.jpg", schema=1, source_format="colmap", **flags)))
+                    with self.assertRaisesRegex(ValueError, "reserved|visual_only"):
+                        estimate(path, root)
+
+    def test_conflicting_labels_are_distinct_from_unrelated_single_observations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            views = []
+            for name in ("left", "right"):
+                (root / name).write_text(json.dumps(dict(
+                    name=name, schema=1, source_format="colmap", size=[4, 1],
+                    crop=[0, 0, 4, 1], resize=[1, 1], role="review")))
+                views.append(dict(camera=name, role="review", masks={name: "all.png"}))
+            Image.new("L", (4, 1), 255).save(root / "all.png")
+            manifest = root / "input.json"
+            manifest.write_text(json.dumps(dict(parts={v["camera"]: {"label": v["camera"]}
+                                                       for v in views}, views=views)))
+            def run(start):
+                lines = []
+                for idx, first in enumerate((1, start)):
+                    lines.append(f"{idx+1} 1 0 0 0 0 0 0 1 {views[idx]['camera']}")
+                    lines.append(" ".join(f"{i} 0 {first+i}" for i in range(4)))
+                (root / "images.txt").write_text("\n".join(lines) + "\n")
+                return estimate(manifest, root)["parts"]
+            unmatched = run(5)
+            conflicts = run(1)
+            for row, other in zip(conflicts, reversed(conflicts)):
+                detail = row.pop("label_conflicts")
+                self.assertEqual(detail["tracks"], 4)
+                self.assertEqual(len(detail["examples"]), 3)
+                for ex in detail["examples"]:
+                    self.assertEqual(ex["view"], row["id"])
+                    self.assertEqual(ex["other_part"], other["id"])
+                    self.assertEqual(ex["other_view"], other["id"])
+            self.assertEqual(unmatched, conflicts)
+
     def test_agreement_crop_resize_conflicting_tracks_and_unknown_part(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -57,6 +103,8 @@ class PartPlacementTest(unittest.TestCase):
             manifest.write_text(json.dumps(data))
             report = estimate(manifest, root)
             vase, other = report["parts"]
+            self.assertEqual(vase["label_conflicts"], {"tracks": 1, "examples": [
+                {"track": 8, "view": "front.jpg", "other_part": "other", "other_view": "front.jpg"}]})
             self.assertEqual(vase["status"], "provisional")
             self.assertEqual(vase["supporting_tracks"], 3)
             self.assertEqual([view["mask_tracks"] for view in vase["views"]], [4, 4])

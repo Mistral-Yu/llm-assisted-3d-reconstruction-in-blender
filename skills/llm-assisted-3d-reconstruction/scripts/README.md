@@ -60,6 +60,10 @@ When upgrading from v0.3.7, replace each old command path with the linked path b
 
 | Task | Command |
 | --- | --- |
+| Check placement on separate working photos | [verify_placement.py](scans/verify_placement.py) · [guide](../references/mvs-reference.md#verify-a-placement) |
+| Optionally triangulate a local laser scan crop | [mesh_scan_patch.py](scans/mesh_scan_patch.py) · [guide](../references/mvs-reference.md#use-an-existing-mesh-or-laser-scan) |
+| Place points, edges and faces on verified surfaces | [blender_place_surface.py](scans/blender_place_surface.py) · [solver](scans/surface_placement.py) · [guide](../references/mvs-reference.md#place-points-edges-and-faces) |
+| Fit a local relief and join a pre-UV blockout copy | [local_relief.py](scans/local_relief.py) · [blender_relief.py](scans/blender_relief.py) · [guide](../references/local-relief.md) |
 | Build an optional dense reference and check geometry against it | [build_mvs_reference.py](scans/build_mvs_reference.py) · [blender_mvs_audit.py](scans/blender_mvs_audit.py) |
 | Render a Gaussian splat as a reference | [blender_splat_reference.py](scans/blender_splat_reference.py) |
 
@@ -72,9 +76,12 @@ When upgrading from v0.3.7, replace each old command path with the linked path b
 | Compare a photo and a registered render | [compare_views.py](inspection/compare_views.py) |
 | Export visible part IDs | [blender_part_ids.py](inspection/blender_part_ids.py) |
 | Measure discrepancies across views and shortlist regions | [audit_parts.py](inspection/audit_parts.py) |
+| Budget checks, project edits and render regions | [inspection_run.py](inspection/inspection_run.py) · [background worker](inspection/blender_inspection.py) |
+| Locate photo/render differences and recheck fixed crops | [repair_review.py](inspection/repair_review.py) |
 | Prepare comparison crops and proposed review views | [review_parts.py](inspection/review_parts.py) |
 | Check a camera on static landmarks | [check_camera.py](contours/check_camera.py) |
 | Map image points to a known plane | [plane_points.py](contours/plane_points.py) |
+| Preview a local correction to a reviewed straight edge | [fit_edge.py](contours/fit_edge.py) |
 | Build an optional silhouette reference | [visual_hull.py](contours/visual_hull.py) |
 | Export mesh data, fit contours and apply a trial to a copy | [blender_mesh.py](contours/blender_mesh.py) · [fit_registered.py](contours/fit_registered.py) |
 
