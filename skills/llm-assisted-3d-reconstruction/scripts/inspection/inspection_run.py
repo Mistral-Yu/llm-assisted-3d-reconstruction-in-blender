@@ -172,7 +172,11 @@ def reusable(job, records, revision):
     return None
 
 
-def schedule(jobs, records, regions, control, event, remaining, startup, gap, revision, projected=()):
+def budget_fraction(event):
+    return 1 if event == "final" else (.15 if event == "broad" else .05)
+
+
+def schedule(jobs, records, regions, control, event, remaining, startup, gap, revision, projected=(), spent_before=0.):
     """A cheap full pass wins. Otherwise rotate whole views between patch checks."""
     estimate = predictor(records)
     cache = defaultdict(list)
@@ -186,8 +190,7 @@ def schedule(jobs, records, regions, control, event, remaining, startup, gap, re
     estimates = {v: estimate(j) for v, j in missing.items()}
     known = all(x is not None for x in estimates.values())
     cost = sum(estimates.values()) + startup if known and missing else (None if missing else 0)
-    fraction = 1 if event == "final" else (.15 if event == "broad" else .05)
-    budget = max(0., remaining*fraction)
+    budget = max(0., remaining*budget_fraction(event) - spent_before)
     cadence = max(1, min(6, math.ceil((cost or 0)/max(1, budget))))
     if not missing or (known and cost*1.15 <= budget):
         mode = "full"
@@ -231,7 +234,12 @@ def schedule(jobs, records, regions, control, event, remaining, startup, gap, re
                 jobs=queued, cached=cached, startup=startup)
 
 
-def launch(binary, scene, folder, plan):
+def completed_rows(folder):
+    path = folder/"completed.jsonl"
+    return [json.loads(line) for line in path.read_bytes().split(b"\n")[:-1]] if path.exists() else []
+
+
+def launch(binary, scene, folder, plan, worker=WORKER):
     folder.mkdir(exist_ok=True)
     left = plan["until"] - time.monotonic()
     plan = dict(plan, until=time.time()+left)
@@ -241,12 +249,69 @@ def launch(binary, scene, folder, plan):
     try:
         with (folder/"blender.log").open("wb") as log:
             subprocess.run([binary, "-b", "--factory-startup", "--disable-autoexec", str(scene),
-                        "--python-exit-code", "1", "-P", str(WORKER), "--", str(folder/"plan.json")],
+                        "--python-exit-code", "1", "-P", str(worker), "--", str(folder/"plan.json")],
                        check=True, stdout=log, stderr=subprocess.STDOUT, timeout=left)
     except subprocess.TimeoutExpired:
         (folder/"timeout.txt").write_text("Deadline reached. Only finished frames count.", encoding="utf8")
-    log_path = folder/"completed.jsonl"
-    return [json.loads(line) for line in log_path.read_bytes().split(b"\n")[:-1]] if log_path.exists() else []
+    return completed_rows(folder)
+
+
+def cached_projection(path):
+    """Ignore damaged, stale or incomplete entries. Only successful pairs are indexed."""
+    if path is None or not path.is_file():
+        return None
+    try:
+        entry = json.loads(path.read_bytes())
+        rows = entry["rows"]
+        if key([path.stem, rows]) == entry["checksum"]:
+            return rows
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
+
+
+def projection_cap(dispatch):
+    """Preserve time for the first scheduled draw, even on a cold projection miss."""
+    budget, startup = dispatch["budget"], dispatch["startup"]
+    jobs = dispatch["jobs"]
+    first = 1.15*(jobs[0]["estimate"] or 0.) if jobs else 0.
+    return max(0., min(budget*.5, (dispatch["full_seconds"] or 0.)-startup,
+                       budget-startup-first-.25))
+
+
+def project_pair(binary, scenes, folder, plan, jobs, profile, assets, stamps,
+                 timings, budget, stats, force=False, cold_start=0.):
+    """Reuse either exact revision. When both are missing, share Blender startup."""
+    worker = WORKER.with_name("blender_projection_pair.py")
+    spec = key([profile, digest(worker), assets, sorted(set(plan["objects"])),
+                [(v, j["camera_key"], j["size"]) for v, j in jobs.items()]])
+    paths = [folder.parent/"projections"/(key([spec, str(p.resolve()), stamp])+".json")
+             if assets else None for p, stamp in zip(scenes, stamps)]
+    rows = [cached_projection(path) for path in paths]
+    missing = [i for i, row in enumerate(rows) if row is None]
+    stats["projection_reused"] = 2-len(missing)
+    estimate = forecast(timings[len(missing)]) if missing else 0.
+    stats["projection_estimate"] = estimate
+    if not force and missing and (estimate or cold_start) >= budget:
+        return None
+    if len(missing) == 2:
+        rows[0] = launch(binary, scenes[0], folder/"before",
+                         dict(plan, next_scene=str(scenes[1].resolve())), worker)
+        rows[1] = completed_rows(folder/"after")
+    elif missing:
+        i = missing[0]
+        rows[i] = launch(binary, scenes[i], folder/("before", "after")[i], plan)
+    changes = projected_changes(jobs, *rows, plan["objects"])
+    for i in missing:
+        path = paths[i]
+        if path:
+            if digest(scenes[i]) != stamps[i]:
+                raise ValueError("scene changed during projection")
+            path.parent.mkdir(exist_ok=True)
+            tmp = folder/("bounds-"+str(i)+".tmp")
+            write(tmp, dict(rows=rows[i], checksum=key([path.stem, rows[i]])))
+            tmp.replace(path)
+    return changes
 
 
 def run(args):
@@ -258,17 +323,23 @@ def run(args):
     binary = Path(shutil.which(args.blender) or args.blender).resolve(strict=True)
     profile = key([args.device, args.samples, str(binary), binary.stat().st_mtime_ns,
                    digest(WORKER)])
+    # Timing history stays useful across camera helper updates, cached images do not.
+    camera_code = digest(WORKER.parents[1]/"cameras"/"blender_camera.py")
     scene_stamp = digest(args.scene)
-    revision = key([str(args.scene.resolve()), scene_stamp, args.assets]) if args.assets else None
+    revision = key([str(args.scene.resolve()), scene_stamp, args.assets, camera_code]) if args.assets else None
     root = args.history.resolve()
     folder = root/str(time.time_ns())
     folder.mkdir(parents=True)
     records, overhead, gap = [], [], 0
+    projection_times = defaultdict(list)
     for path in sorted(root.glob("*/result.json")):
         result = json.loads(path.read_bytes())
         if result["profile"] != profile:
             continue
         records.extend(result["new"])
+        if (result.get("projection_status") == "projected" and result["eligible"] == len(jobs)
+                and "projection_seconds" in result):
+            projection_times[2-result["projection_reused"]].append(result["projection_seconds"])
         if result["new"]:
             overhead.append(result["startup"])
         if result["mode"] == "local" and (result["new"] or result["reused"]):
@@ -287,39 +358,52 @@ def run(args):
         if not row.get("projection") and not args.frozen_cameras:
             raise ValueError("legacy review: verify fixed cameras/settings first, then pass --frozen-cameras")
         regions[v].append(row["box"])
+    dispatch_time = time.monotonic()
     dispatch = schedule(jobs, records, regions,
-                        args.control, args.event, max(0, deadline-time.monotonic()), startup, gap, revision)
+                        args.control, args.event, deadline-start, startup, gap, revision,
+                        spent_before=dispatch_time-start)
     # Spend on projecting only when a local pass can actually use it.
     changes = {}
     projection_status = "not_requested"
     if args.objects:
         projection_status = "projection_skipped"
+    stats = dict(projection_seconds=0., projection_reused=0, projection_estimate=None)
     local_due = (args.event == "edit" and dispatch["full_seconds"] is not None
-                 and dispatch["survey_every"] > gap+1 and dispatch["budget"] > 3*startup)
-    if args.objects and (args.plan_only or local_due):
+                 and dispatch["survey_every"] > gap+1 and dispatch["budget"] > startup)
+    cap = projection_cap(dispatch)
+    attempted = args.objects and (args.plan_only or (local_due and cap > 0))
+    if attempted:
+        t0 = time.monotonic()
+        # Even a free crop cannot recover a preparation cost above the whole draw cost.
         project = dict(plan, jobs=list(jobs.values()), objects=args.objects,
-                       until=deadline if args.plan_only else min(deadline, start+dispatch["budget"]*.5))
+                       until=deadline if args.plan_only else min(deadline, t0+cap))
         try:
-            projections = [launch(binary, scene, folder/name, project)
-                           for name, scene in (("before", args.before), ("after", args.scene))]
-            changes = projected_changes(jobs, *projections, args.objects)
-            write(folder/"regions.json", dict(objects=args.objects, eligible=len(jobs),
-                  candidates={v: dict(bounds=boxes, padded=combine(boxes, jobs[v]["size"], True))
-                              for v, boxes in changes.items()}))
-            for v, boxes in changes.items():
-                regions[v].extend(boxes)
-            projection_status = "projected"
+            stamps = (digest(args.before) if args.assets else None, scene_stamp)
+            changes = project_pair(binary, (args.before, args.scene), folder, project, jobs,
+                                   key([profile, camera_code]), args.assets, stamps, projection_times,
+                                   cap, stats, args.plan_only, cold_start=startup)
+            if changes is None:
+                changes = {}
+                projection_status = "skipped_for_cost"
+            else:
+                write(folder/"regions.json", dict(objects=args.objects, eligible=len(jobs),
+                      candidates={v: dict(bounds=boxes, padded=combine(boxes, jobs[v]["size"], True))
+                                  for v, boxes in changes.items()}))
+                for v, boxes in changes.items():
+                    regions[v].extend(boxes)
+                projection_status = "projected"
         except TimeoutError:
-            projection_status = "incomplete_use_whole"
-            regions.clear()
+            # Projected boxes are merged only after both passes complete.
+            projection_status = "incomplete_use_review" if regions else "incomplete_use_whole"
+        stats["projection_seconds"] = time.monotonic()-t0
     now = time.monotonic()
     decision = dispatch
-    if projection_status in {"projected", "incomplete_use_whole"}:
+    if attempted:
         decision = schedule(jobs, records, regions, args.control, args.event,
-                            max(0, deadline-now), startup, gap, revision, changes)
-    decision["projection_status"] = projection_status
+                            deadline-start, startup, gap, revision, changes, now-start)
+    decision.update(stats, projection_status=projection_status)
     selected, done = decision.pop("jobs"), decision.pop("cached")
-    plan.update(decision, jobs=selected, until=min(deadline, start+dispatch["budget"]))
+    plan.update(decision, jobs=selected, until=min(deadline, dispatch_time+dispatch["budget"]))
     write(folder/"plan.json", dict(plan, until=time.time()+plan["until"]-time.monotonic()))
     print(folder, flush=True)
     if args.plan_only:

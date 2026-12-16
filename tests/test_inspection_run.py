@@ -76,6 +76,62 @@ class InspectionTest(unittest.TestCase):
         for changes in [dict(rect=[0,0,30,30]),dict(camera_key='x'),dict(size=[50,50]),dict(sha256='x')]:
             self.assertIsNone(reuse(j,dict(self.rec,**changes),'a'))
 
+    def test_cost_gate_and_incomplete_pair(self):
+        from collections import defaultdict
+        from unittest.mock import patch
+        with patch.object(run, 'launch', return_value=[]) as start:
+            args = (None, [self.photo]*2, self.base, dict(objects=['c']), self.jobs,
+                    "test", None, [None]*2, defaultdict(list, {2:[4.]}), 3., {})
+            self.assertIsNone(run.project_pair(*args))
+            start.assert_not_called()
+            with self.assertRaises(TimeoutError):
+                run.project_pair(*args, force=True)
+            self.assertEqual(start.call_count, 1)
+            self.assertFalse((self.base/'projections').exists())
+        result = run.schedule(self.jobs,[self.rec],{},None,'edit',100,1,0,None,spent_before=3)
+        self.assertEqual(result["budget"],2.)
+        self.assertFalse(result["jobs"])
+
+    def test_projection_budget_keeps_one_draw(self):
+        for boxes in [{}, {'3': [[50,50,60,60]]}]:
+            def plan(seconds, spent=0.):
+                return run.schedule(self.jobs,[dict(self.rec,seconds=1.25)],boxes,
+                                    None,'edit',seconds,1.,0,None,spent_before=spent)
+            tight = plan(50)
+            self.assertEqual(len(tight['jobs']), 1)
+            self.assertEqual(run.projection_cap(tight), 0.)
+            roomy = run.projection_cap(plan(120))
+            self.assertGreater(roomy, 0.)
+            self.assertTrue(plan(120,roomy)['jobs'])
+
+    def test_timeout_preserves_inexpensive_review(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        history = self.base/'history'
+        args = SimpleNamespace(manifest=self.file, scene=self.photo, control=None,
+                               remaining=58, reserve=0, assets=None, device="CPU", samples=1,
+                               blender=sys.executable, history=history, event="edit", objects=None,
+                               review=None, plan_only=False)
+        with patch.object(run, 'launch', return_value=[]) as draw, patch('builtins.print'):
+            run.run(args)
+            # Seed timing history with a cheap local check and a costly full frame.
+            path = next(history.glob('*/result.json'))
+            data = json.loads(path.read_bytes())
+            crop = dict(self.rec, bucket="medium", rect=[18,18,92,92], seconds=.25)
+            run.write(path, dict(data, startup=1., new=[self.rec,crop]))
+            args.objects, args.before, args.review = ['part'], self.photo, self.base/'review.json'
+            box = [50,50,60,60]
+            ref = run.working_reference(self.base,self.jobs['0']['view'],None)[2]
+            run.write(args.review,dict(items=[dict(view='0',projection='p',box=box,reference=ref)]))
+            draw.reset_mock()
+            with patch.object(run, 'project_pair', side_effect=TimeoutError) as project:
+                run.run(args)
+            project.assert_called_once()
+            draw.assert_called_once()
+            plan = draw.call_args.args[3]
+            self.assertEqual(plan['mode'], 'local')
+            self.assertEqual(plan['jobs'][0]['rect'],crop['rect'])
+
     def test_modes(self):
         def plan(seconds, gap=0, event='edit', rec=None):
             return run.schedule(self.jobs,[self.rec] if rec is None else rec,
@@ -175,6 +231,22 @@ for exposure, path in enumerate(sys.argv[-2:]):
                                        "--remaining", "90", "--reserve", "5", "--event", "final",
                                        "--blender", blender, "--samples", "1", *extra],
                                       capture_output=True, timeout=120)
+            def project(tag, new=1, old=0):
+                opts = ["--before", scenes[old], "--object", "Cube", "--plan-only"]
+                result = inspect(scenes[new], *opts, *(["--assets", tag] if tag else []))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                directory = sorted((root/'history').glob('*/regions.json'))[-1].parent
+                summary = result.stdout.splitlines()[-1]
+                data = json.loads((Path(directory)/'regions.json').read_bytes())
+                self.assertIn("front", data["candidates"])
+                return json.loads(summary)["projection_reused"]
+
+            self.assertEqual(project("v1"), 0)
+            self.assertEqual(project("v1", 0, 1), 2)
+            next((root/"history/projections").glob("*.json")).write_text("damaged")
+            self.assertEqual(project("v1"), 1)
+            self.assertEqual(project("v2"), 0)
+            self.assertEqual(project(None), 0)
             first = inspect(scenes[0])
             self.assertEqual(first.returncode, 0, first.stderr)
             working = next((root/"history").glob("*/working.json"))

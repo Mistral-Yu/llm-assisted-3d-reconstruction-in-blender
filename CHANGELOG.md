@@ -2,6 +2,8 @@
 
 ## 0.3.9
 
+- On `main` after the tag, project both revisions in one Blender process, reuse unchanged bounds with `--assets` and account for projection time when scheduling checks.
+
 - [Plan Blender inspections](skills/llm-assisted-3d-reconstruction/references/inspection-budget.md) from measured render times and the remaining work budget. Project the old and new bounds of edited objects to render local crops, rotate through working views and track outstanding full frames.
 - [Recheck photo and render differences](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md) in the same windows after an edit. Detect changes in camera projection and key display settings, and retain completed draws when a comparison fails.
 - [Place points, edges and faces](skills/llm-assisted-3d-reconstruction/references/mvs-reference.md) on verified surfaces, triangulate local scan patches and check [relief details](skills/llm-assisted-3d-reconstruction/references/local-relief.md) against independent evidence.

@@ -76,7 +76,7 @@ When upgrading from v0.3.7, replace each old command path with the linked path b
 | Compare a photo and a registered render | [compare_views.py](inspection/compare_views.py) |
 | Export visible part IDs | [blender_part_ids.py](inspection/blender_part_ids.py) |
 | Measure discrepancies across views and shortlist regions | [audit_parts.py](inspection/audit_parts.py) |
-| Budget checks, project edits and render regions | [inspection_run.py](inspection/inspection_run.py) · [background worker](inspection/blender_inspection.py) |
+| Budget checks, project edits and render regions | [inspection_run.py](inspection/inspection_run.py) · [guide](../references/inspection-budget.md) · Internal workers for [rendering](inspection/blender_inspection.py) and [paired projection](inspection/blender_projection_pair.py) |
 | Locate photo/render differences and recheck fixed crops | [repair_review.py](inspection/repair_review.py) |
 | Prepare comparison crops and proposed review views | [review_parts.py](inspection/review_parts.py) |
 | Check a camera on static landmarks | [check_camera.py](contours/check_camera.py) |
