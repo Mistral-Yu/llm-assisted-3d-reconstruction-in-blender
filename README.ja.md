@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <strong>日本語</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#038"><img src="docs/images/release-notes.svg" alt="v0.3.8のリリースノート" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#039"><img src="docs/images/release-notes.svg" alt="v0.3.9のリリースノート" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
 
 ## プロジェクトの目的
 

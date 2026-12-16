@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.9
+
+- [Plan Blender inspections](skills/llm-assisted-3d-reconstruction/references/inspection-budget.md) from measured render times and the remaining work budget. Project the old and new bounds of edited objects to render local crops, rotate through working views and track outstanding full frames.
+- [Recheck photo and render differences](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md) in the same windows after an edit. Detect changes in camera projection and key display settings, and retain completed draws when a comparison fails.
+- [Place points, edges and faces](skills/llm-assisted-3d-reconstruction/references/mvs-reference.md) on verified surfaces, triangulate local scan patches and check [relief details](skills/llm-assisted-3d-reconstruction/references/local-relief.md) against independent evidence.
+- [Balance overlapping photographs](skills/llm-assisted-3d-reconstruction/references/texrecon.md) before texture transfer with the optional `--auto-balance` flag.
+- Validate camera roles before opening inspection photos. Add Blender regression tests for full frames, cropped renders and exposure changes.
+
 ## 0.3.8
 
 - Find all 38 Python and Blender commands in eight [task folders](skills/llm-assisted-3d-reconstruction/scripts/README.md). The guides and generated project instructions use the new paths.

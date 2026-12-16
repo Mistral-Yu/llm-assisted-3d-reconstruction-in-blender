@@ -2,7 +2,7 @@
 name: llm-assisted-3d-reconstruction
 description: Reconstruct editable Blender subjects and scenes from photographs for digital archives. Work from a few reference photos or from registered cameras and scans. Build editable geometry and relightable materials.
 metadata:
-  version: "0.3.8"
+  version: "0.3.9"
 ---
 
 # LLM-Assisted 3D Reconstruction in Blender for Digital Preservation
