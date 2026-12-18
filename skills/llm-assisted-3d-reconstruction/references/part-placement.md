@@ -41,7 +41,7 @@ A camera marked for review must also be marked `review` in the input row. Reserv
 
 #### When a part lacks shared tracks
 
-For a stable corner, joint, or attachment, mark the same material feature in at least two separated fitting or review images with prepared pinhole cameras in the same source frame. Do not match apparent silhouette extrema unless they are the same physical feature. Use [triangulate_landmark.py](../scripts/alignment/triangulate_landmark.py) and set the per-view pixel tolerance from marking precision at the prepared resolution.
+For a roughly placed planar face with visible straight edges, try [automatic corner proposals](#propose-photo-corners) before marking pixels by hand. For a stable corner, joint, or attachment, mark the same material feature in at least two separated fitting or review images with prepared pinhole cameras in the same source frame. Do not match apparent silhouette extrema unless they are the same physical feature. Use [triangulate_landmark.py](../scripts/alignment/triangulate_landmark.py) and set the per-view pixel tolerance from marking precision at the prepared resolution.
 
 ```json
 {
@@ -66,3 +66,27 @@ For a batch, use the same command with a top-level `landmarks` array of the reco
 For a known rectangular face, optionally add `"rectangles":{"panel":{"corners":["a","b","c","d"],"max_error":0.02}}` to the batch. Mark four physical corners in perimeter order. Set the tolerance in output units. The provisional center, spans and unit axes (first edge, adjacent edge from the first corner, their cross product) describe that face only. Winding controls the normal. Verify the fit in another working view. A missing corner, sensitivity or residual above tolerance, or span ≤ four tolerances holds the face (exit 1). Recheck the correspondence and scale before relaxing tolerance.
 
 Save the report with the subject notes. Inspect residuals, ray angles and `rms_sensitivity_2px` (local RMS displacement in output units for independent two-pixel errors per coordinate). Confirm the same physical feature across separate camera groups. Re-mark doubtful points or request another angle. Transfer only reviewed evidence into the register, converting units only with verified scale.
+
+#### Propose photo corners
+
+Use the approximate control face in perimeter order, in the camera source frame or the working frame with the same `alignment` as above. Select two or more verified fitting views from distinct camera groups. Leave review and reserved views out. Use the camera bundles’ prepared photos. An optional per-view `exclude` path masks occluders (white excludes). Paths are relative to the input manifest.
+
+```json
+{
+  "face": [[0,0,1], [1,0,1], [1,0,0], [0,0,0]],
+  "views": [
+    {"camera":"front/camera.json", "registration":"verified", "group":"front"},
+    {"camera":"side/camera.json", "registration":"verified", "group":"side"}
+  ]
+}
+```
+
+With OpenCV available (optional `opencv-python-headless` in the project environment), run:
+
+```sh
+python -B "$SKILL_DIR/scripts/alignment/propose_corners.py" face.json proposals.json
+```
+
+The tool matches line junctions across views through the approximate plane. The landmark ID is the zero-based corner index. Check each candidate against the same physical feature, including other sides in a separate working view. Repetitions, occlusions and rounded corners can give false intersections. For `hold` or missing points, revisit the pose, choose a clearer view or mark the corner manually.
+
+Only use `insufficient_parallax` observations for in-plane checks on a separately supported plane. For depth, copy verified `provisional` candidates into the landmark batch above, retaining the original path base and alignment. Add independent checks. The proposal alone never establishes depth or moves geometry.

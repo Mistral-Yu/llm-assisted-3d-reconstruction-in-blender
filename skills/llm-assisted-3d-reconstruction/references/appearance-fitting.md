@@ -61,7 +61,16 @@ Adopt a `supported` trial only after inspecting the checked regions, other views
 
 ## Estimate tone mapping last
 
-Finish any UV transfers and freeze geometry, materials and lighting first. Use [initial observations](capture-exposure.md#observe-the-working-photos) to choose what to test. Leave the curve unconstrained by visual guesses. Keep the original EXR and the native PNG. With comparable developed photographs, test one shared response on stable diffuse patches. Start with a gain. Add `--tone` to also try contrast and a monotone five-knot curve in log luminance, and `--white-balance` for relative red and blue gains when warranted. Compare native and adjusted images and scores on the separate `check` groups, including bright surfaces and fine detail. A closer histogram alone is insufficient. Keep the original display on `hold` or visible regressions. With calibrated linear input omit `--tone`.
+With geometry, lighting and materials fixed, you can first try a single display exposure offset in Blender while preserving its current view transform. Use this as an alternative to fitting a custom response. For developed sRGB photos, compare offsets from one beauty render per working view.
+
+```sh
+blender -b scene.blend --python-exit-code 1 -P "$A/blender_appearance.py" -- render task.json bracket --beauty --bracket-ev -0.2 0.2
+python "$A/fit_appearance.py" exposure bracket exposure.json
+```
+
+Use at least two distinct groups each for `fit` and `check`. The fit split selects a common offset, and check groups can veto it. Both require mean SSIM gain above 0.001, improvement in a majority of groups, no mean ΔE_OK increase and at most 0.005 mean loss in contrast-edge F1 (2 px). These are screening thresholds. Examine per-view tradeoffs and highlights before changing exposure on a copy. Never apply a separate offset per test photo. Keep the native result alongside any alternative.
+
+For a custom response, finish UV transfers first. Use [initial observations](capture-exposure.md#observe-the-working-photos) to choose what to test. Leave the curve unconstrained by visual guesses. Keep the original EXR and the native PNG. With comparable developed photographs, test one shared response on stable diffuse patches. Start with a gain. Add `--tone` to also try contrast and a monotone five-knot curve in log luminance, and `--white-balance` for relative red and blue gains when warranted. Compare native and adjusted images and scores on the separate `check` groups, including bright surfaces and fine detail. A closer histogram alone is insufficient. Keep the original display on `hold` or visible regressions. With calibrated linear input omit `--tone`.
 
 ```sh
 python "$A/fit_appearance.py" response base display.json --tone --white-balance

@@ -1,4 +1,4 @@
-"""Propose a local correction to one reviewed straight mesh edge in registered views."""
+"""Propose a local correction to reviewed straight mesh edges in registered views."""
 
 import argparse
 import json
@@ -188,13 +188,16 @@ def propose(vertices, faces, cameras, spec, root):
         or faces.max() >= len(vertices)
     ):
         raise ValueError("Expected a finite triangulated mesh")
-    edge = np.asarray(spec["edge"])
-    check_edge(vertices, faces, edge)
     if spec.get("structure_confirmed") is not True:
         raise WeakEvidence("Confirm physical structure independently of image contrast")
     window, tol = spec["window_px"], float(spec["uncertainty_px"])
     if not isinstance(window, int) or not 3 <= window <= 128 or not 0 < tol < window:
         raise ValueError("Invalid search window or uncertainty")
+    if "groups" in spec:
+        from contours.edge_groups import joint
+        return joint(vertices, faces, cameras, spec, root, tol)
+    edge = np.asarray(spec["edge"])
+    check_edge(vertices, faces, edge)
     pair = vertices[edge]
     fit, review = read_views(root, spec, cameras, pair)
     center, vec = pair.mean(0), pair[1] - pair[0]

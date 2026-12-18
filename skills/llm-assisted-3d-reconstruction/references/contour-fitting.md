@@ -79,6 +79,29 @@ The solver samples intensity transitions across the projected edge, checks visib
 
 A `hold` has no applicable field. For a `preview`, inspect per-view errors and use the same Blender replay command as above on a new copy. The shape key starts disabled. Toggle it to check the actual mesh, neighboring details and contacts in additional working views. Reject a wrong correspondence or damaged geometry. Review views influence selection and cannot serve as final tests.
 
+### Fit related edges together
+
+If unrelated edges drift together, check camera alignment first. If several sides of one part are far off, use [corresponding landmarks](part-placement.md#when-a-part-lacks-shared-tracks) to recheck its pose and overall dimensions first. Keep verified cameras fixed and check other sides in separate views before refining residuals.
+
+For a shape defined by straight edges, try the same command jointly where construction supports a shared change, such as the sides of an opening or a row of matching panels. Fit isolated edges individually.
+
+Keep the top-level confirmation, window and uncertainty. Replace the single edge, views, region and feather with the following fields. Each entry in `edges` needs its own `edge` and full `views` list as above. Use at least two edges overall. Keep fit and review cameras and near-duplicate groups separate throughout.
+
+```python
+spec.update(
+    relations_confirmed=True,
+    axes=[dict(direction=[1, 0, 0], fit=["shift", "size", "spacing"])],
+    groups=[dict(region=box_a, feather=falloff, edges=[left_a, right_a]),
+            dict(region=box_b, feather=falloff, edges=[left_b, right_b])],
+)
+```
+
+Choose only evidenced motions along perpendicular world axes. In axis and mode order, `values` gives shared translation in world units (`shift`), fractional size change around each box center (`size`), or fractional change in center spacing around the mean (`spacing`). These preserve existing regularity. They cannot establish equal widths or spacing from unrelated parts. Use tight, centered boxes with disjoint influences.
+
+On a shift-only axis, optional `"shift_limits": [-0.01, 0.02]` bounds travel using measured clearances along that direction, including any safety margin. The interval must contain zero. The solver clips that component and rechecks the candidate. A `limited` result still needs a contact check. A group can move the whole exported part. For local edits, include fixed vertices outside all patches in the export so you can measure unintended motion. Check attached geometry and [fixed anchors](build-model.md#check-static-support) after replay. The solver cannot see obstacles outside the exported mesh.
+
+If the joint fit returns `hold` or fails inspection, check why. Resolve uncertain camera alignment, visibility or correspondence before retrying. Try [single edges](#check-a-structural-edge) with independent support, each from the unchanged mesh with a tight region, the same fit/review split and unchanged thresholds. The single-edge solver does not enforce `shift_limits`. Verify travel, clearances, anchors and shared dimensions explicitly. Reject new conflicts or neighboring errors beyond the chosen tolerance. Recheck combined edits on a copy.
+
 ## Without an initial mesh
 
 For complete, unoccluded silhouettes with camera bundles, run `python visual_hull.py audit.json panel reference`. A narrow arc, clipped masks or an implausibly extended volume may leave only a report. A surviving PLY bounds a possible shape. Keep it in the reference collection and check recesses and openings independently.

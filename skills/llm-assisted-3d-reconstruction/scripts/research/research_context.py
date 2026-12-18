@@ -200,7 +200,18 @@ def index(project):
                 blocked=sum(not row["ready"] for row in data["items"].values()))
 
 
-def context(project, task, item):
+def recall(history, task, probe):
+    """One example per outcome. Keep unscoped legacy evidence separate."""
+    latest = {}
+    for row in history:
+        if row.get("task") != task or row.get("probe") != probe:
+            continue
+        if row.get("decision") in ("accepted", "rejected", "hold"):
+            latest[row["decision"]] = fields(row, "model_version change reason result remaining")
+    return latest
+
+
+def context(project, task, item, probe=None):
     data = load(project, task, item)
     path = local(project, "progress/changes.jsonl")
     history = []
@@ -213,6 +224,12 @@ def context(project, task, item):
                 if record["object_id"] == item:
                     history.append(record)
     data.update(history_count=len(history), recent_trials=history[-3:])
+    if probe is not None:
+        require(isinstance(probe, dict) and set(probe) in (
+            {"cause", "region", "setup"}, {"cause", "region", "setup", "light_id"})
+            and all(isinstance(v, str) and v.strip() == v and 0 < len(v) <= 256 for v in probe.values()),
+            "use nonempty cause, region, setup and optional light_id")
+        data.update(probe=probe, matching_outcomes=recall(history, task, probe))
     data["context_hash"] = digest(data)
     return data
 
@@ -260,16 +277,18 @@ def bundle(project, args, data):
         image.save(out/"crops.png")
     save(out/"context.json", data)
     save(out/"entry.json", dict(object_id=args.item, task=args.task, context_hash=data["context_hash"],
-                                observation_ids=[], source_ids=[], decision="", **dict.fromkeys(NOTES, "")))
+                                observation_ids=[], source_ids=[], decision="", **dict.fromkeys(NOTES, ""),
+                                **({"probe": data["probe"]} if "probe" in data else {})))
 
 
 def record(project, entry):
     e = json.loads(entry.read_text(encoding="utf-8-sig"))
-    require(isinstance(e, dict) and set(e) == set(NOTES) | {
+    require(isinstance(e, dict) and set(e) - {"probe"} == set(NOTES) | {
         "object_id", "task", "context_hash", "observation_ids", "source_ids", "decision"}, "use the entry template")
     require(all(isinstance(e[k], str) and e[k].strip() for k in (*NOTES, "object_id", "task")), "complete the trial notes")
     require(e["task"] in TASKS and e["decision"] in ("accepted", "rejected", "hold"), "check task and decision")
-    data = context(project, e["task"], e["object_id"])
+    require("probe" not in e or e["probe"] is not None, "invalid probe")
+    data = context(project, e["task"], e["object_id"], e.get("probe"))
     require(e["context_hash"] == data["context_hash"], "stale context or duplicate trial, review again")
     for key, table in (("observation_ids", "observations"), ("source_ids", "sources")):
         ids = e[key]
@@ -308,11 +327,12 @@ def main():
     p.add_argument("--out", type=Path)
     p.add_argument("--photos", type=Path)
     p.add_argument("--entry", type=Path)
+    p.add_argument("--probe", type=Path, help="Optional JSON scope for prior outcomes and this trial")
     args = p.parse_args()
     project = args.project.resolve(strict=True)
     require(project.is_dir(), "project directory required")
     if args.command != "show":
-        require(not any((args.item, args.task, args.photos, args.out)), "unexpected show options")
+        require(not any((args.item, args.task, args.photos, args.out, args.probe)), "unexpected show options")
     require(bool(args.entry) == (args.command == "record"), "use --entry only with record")
     if args.command == "record":
         result = record(project, args.entry)
@@ -323,7 +343,9 @@ def main():
     else:
         require(args.item and args.task, "supply --item and --task")
         require(not args.photos or args.out, "--photos requires --out")
-        result = context(project, args.task, args.item)
+        probe = json.loads(args.probe.read_bytes()) if args.probe else None
+        require(not args.probe or probe is not None, "invalid probe")
+        result = context(project, args.task, args.item, probe)
         if args.out:
             bundle(project, args, result)
             result = dict(check=result["check"], output=args.out.as_posix())

@@ -26,7 +26,7 @@ def surfaces(scene, names):
     return sorted(selected, key=lambda o: o.name_full)
 
 
-def surface_tree(obj):
+def surface_tree(obj, translation=None):
     mesh = obj.to_mesh()
     if mesh is None:
         raise ValueError(f"Cannot evaluate {obj.name_full}")
@@ -34,8 +34,11 @@ def surface_tree(obj):
         mesh.calc_loop_triangles()
         if not mesh.loop_triangles:
             raise ValueError(f"No evaluated triangles: {obj.name_full}")
+        transform = obj.matrix_world.copy()
+        if translation is not None:
+            transform.translation += translation
         return BVHTree.FromPolygons(
-            [obj.matrix_world @ v.co for v in mesh.vertices],
+            [transform @ v.co for v in mesh.vertices],
             [tri.vertices[:] for tri in mesh.loop_triangles], all_triangles=True,
         )
     finally:

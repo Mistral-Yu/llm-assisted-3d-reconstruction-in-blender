@@ -34,6 +34,8 @@ The project's MIT-licensed `audit_parts.py` and `compare_views.py` implement sil
 
 ## External tools
 
+The optional `propose_corners.py` helper calls a separately installed [OpenCV](https://opencv.org/license/) line segment detector. No OpenCV binaries, LSD source code or LIMAP code are bundled. Consult the installed package’s license and third-party notices.
+
 The optional Cycles appearance helper reads multilayer EXR passes using the [OpenImageIO](https://github.com/AcademySoftwareFoundation/OpenImageIO/blob/main/LICENSE.md) bindings in compatible Blender installations. This repository does not distribute OpenImageIO.
 
 Install Blender, COLMAP, OpenMVS, MVS-Texturing, and the packages listed in the skill's requirements separately as needed. Their respective license terms apply. This distribution ships the project's helper scripts.

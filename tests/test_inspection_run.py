@@ -202,6 +202,35 @@ class InspectionTest(unittest.TestCase):
 
 
 class BlenderInspectionTest(unittest.TestCase):
+    def test_visible_content_and_render_overrides(self):
+        import os
+        import subprocess
+        blender = os.environ.get("BLENDER_BIN")
+        if not blender:
+            self.skipTest("set BLENDER_BIN to check render fingerprints")
+        probe = """
+import bpy, sys
+sys.path.insert(0, sys.argv[-1])
+from inspection.blender_inspection import comparison_settings
+scene = bpy.context.scene
+baseline = comparison_settings(scene)
+collection = bpy.data.collections.new("Detail")
+scene.collection.children.link(collection)
+bpy.context.view_layer.update()
+assert comparison_settings(scene) == baseline
+collection.hide_render = True
+assert comparison_settings(scene) != baseline
+collection.hide_render = False
+scene.cycles.glossy_bounces += 1
+assert comparison_settings(scene) != baseline
+scene.cycles.glossy_bounces -= 1
+assert comparison_settings(scene) == baseline
+scene.frame_set(scene.frame_current + 1)
+assert comparison_settings(scene) != baseline
+"""
+        subprocess.run([blender, "-b", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1",
+                        "--python-expr", probe, "--", str(SKILL_SCRIPTS)], check=True, timeout=90)
+
     def test_exposure_change_rejects_comparison_but_retains_draw(self):
         import os
         import subprocess
@@ -250,7 +279,7 @@ for exposure, path in enumerate(sys.argv[-2:]):
             first = inspect(scenes[0])
             self.assertEqual(first.returncode, 0, first.stderr)
             working = next((root/"history").glob("*/working.json"))
-            review(working, root/"screen", limit=1)
+            review(working, root/"screen", limit=1, track="start")
             import time
             jobs, _ = run.prepare(manifest)
             crop = dict(jobs["front"], rect=[0, 24, 80, 128])
@@ -267,3 +296,12 @@ for exposure, path in enumerate(sys.argv[-2:]):
             self.assertEqual((status["whole"], status["unmatched"]), (1, 1))
             self.assertIn("render settings changed", status["recheck_error"])
             self.assertTrue(Path(status["new"][0]["render"]).is_file())
+            after = review(results[-1].parent/"working.json", root/"changed", track="next")
+            self.assertEqual(after["checkpoint"]["skipped"], {"front": "projection_or_settings_changed"})
+            self.assertFalse(after["rechecked"])
+            again = inspect(scenes[1])
+            self.assertEqual(again.returncode, 0, again.stderr)
+            same = sorted((root/"history").glob("*/working.json"))[-1]
+            matched = review(same, root/"same", track="next")
+            self.assertEqual(matched["checkpoint"]["paired"], ["front"])
+            self.assertAlmostEqual(matched["rechecked"][0]["change"]["ssim"], 0., places=3)

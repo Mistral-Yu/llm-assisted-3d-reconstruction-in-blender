@@ -57,6 +57,31 @@ class ContextTest(unittest.TestCase):
         dest.write_text(json.dumps(e), encoding="utf-8")
         self.cli("record", "--entry", str(dest), code=code)
 
+    def test_scoped_history_round_trip(self):
+        self.setup_project()
+        probe = dict(cause="illumination", region="left", setup="rig1-cam1", light_id="lamp")
+        path = self.project/"scope.json"
+        path.write_text(json.dumps(probe))
+        args = self.show + ["--probe", str(path)]
+        entry = self.entry()
+        self.cli(*args, "--out", "scoped")
+        scoped = json.loads((self.project/"scoped/entry.json").read_bytes())
+        self.assertEqual(scoped["probe"], probe)
+        row = dict(entry, probe=probe, context_hash=scoped["context_hash"], decision="rejected")
+        self.record(dict(row, probe=dict(probe, setup="another")), code=2)
+        self.record(row)
+        for i in range(4):
+            cur = self.cli(*self.show)
+            self.record(dict(entry, model_version=f"v{i}", context_hash=cur["context_hash"]))
+        check = self.cli(*args)
+        self.assertEqual(check["matching_outcomes"]["rejected"]["model_version"], "candidate-v2")
+        self.assertNotIn("matching_outcomes", self.cli(*self.show))
+        for field in probe:
+            path.write_text(json.dumps(dict(probe, **{field:"other"})))
+            self.assertFalse(self.cli(*args)["matching_outcomes"])
+        path.write_text("{}")
+        self.cli(*args, code=2)
+
     def test_init_preserves_existing_instructions_and_notes(self):
         for name in ["AGENTS.override.md", "progress/current.md", "research/README.md"]:
             path = self.project/name

@@ -18,9 +18,7 @@ def choose(scene, patterns):
     return objects
 
 
-def export(scene, objects, path):
-    graph = bpy.context.evaluated_depsgraph_get()
-    width, height = scene.render.resolution_x, scene.render.resolution_y
+def geometry(objects, graph):
     vertices, triangles = [], []
     for obj in objects:
         evaluated = obj.evaluated_get(graph)
@@ -31,6 +29,13 @@ def export(scene, objects, path):
         for triangle in mesh.loop_triangles:
             triangles.append(tuple(offset + index for index in triangle.vertices))
         evaluated.to_mesh_clear()
+    return np.asarray(vertices), np.asarray(triangles)
+
+
+def export(scene, objects, path):
+    graph = bpy.context.evaluated_depsgraph_get()
+    width, height = scene.render.resolution_x, scene.render.resolution_y
+    vertices, triangles = geometry(objects, graph)
     cameras = {}
     for camera in scene.objects:
         if camera.type != "CAMERA" or camera.data.type != "PERSP":
@@ -64,8 +69,9 @@ def write_local_shape_key(objects, parameters, output, preview=False):
         key = obj.shape_key_add(name="Multi-view contour trial", from_mix=False)
         points = np.array([tuple(obj.matrix_world @ vertex.co) for vertex in basis.data])
         updated = local_positions(points, parameters)
-        for index, position in enumerate(updated):
-            key.data[index].co = inverse @ Vector(position)
+        # Avoid round trips through the object transform at unchanged anchors.
+        for index in np.flatnonzero(np.any(updated != points, axis=1)):
+            key.data[int(index)].co = inverse @ Vector(updated[index])
         key.value = float(enabled)
     print("Contour trial shape key:", "on" if enabled else "off (pending review)")
     bpy.ops.wm.save_as_mainfile(filepath=str(output.resolve()))
@@ -91,7 +97,7 @@ def main():
             raise ValueError("Save this trial to a new .blend path")
         if set(parameters.get("objects", [])) != {o.name for o in objects}:
             raise ValueError("Select the mesh objects used for this contour fit")
-        if parameters.get("model") != "contour-rbf-v1":
+        if parameters.get("model") not in ("contour-rbf-v1", "edge-groups-v1"):
             raise ValueError("No applicable contour field; inspect the report")
         write_local_shape_key(selected, parameters, args.output, args.preview_candidate)
     else:

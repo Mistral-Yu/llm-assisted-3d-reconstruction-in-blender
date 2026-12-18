@@ -374,9 +374,72 @@ def light_setup(root, info, linear):
     return h.hexdigest()
 
 
+def exposure_trial(root, info, cache=None):
+    """Pick one shared EV on fitting groups. Separate groups can only veto it."""
+    from scipy.ndimage import distance_transform_edt
+    from inspection.compare_views import supported, ssim_map
+    from research.discover_items import edge_strength
+
+    def edges(rgb, valid):
+        e = edge_strength(rgb.astype(np.float32) / 255)
+        return valid & (e > .032) & (e >= .9 * maximum_filter(e, 3))
+
+    def proximity(a, b):
+        return float((distance_transform_edt(~b)[a] <= 2).mean()) if a.any() and b.any() else 0.
+
+    offsets = info["bracket_ev"]
+    if not offsets or not all(0 < abs(x) <= 2 for x in offsets) or len(set(offsets)) != len(offsets):
+        raise ValueError("Expected a native display bracket")
+    groups = {"fit": {}, "check": {}}
+    frames = {}
+    for row in views(info):
+        stem = (root / row["file"]).with_suffix("")
+        base = load_pixels(stem.with_suffix(".png"))
+        size = base.shape[1], base.shape[0]
+        target, valid = photo(row, size, False, fitting=False, cache=cache)
+        valid = supported(valid)
+        if valid.sum() < 64:
+            raise ValueError("Too few valid pixels for display comparison")
+        ref = np.rint(encode(target)*255).astype(np.uint8)
+        a = edges(ref, valid)
+        values = []
+        for j in range(-1, len(offsets)):
+            image = base if j < 0 else load_pixels(stem.parent / f"{stem.name}-ev{j}.png", size=size)
+            b = edges(image, valid)
+            u, v = proximity(a, b), proximity(b, a)
+            values.append([float(ssim_map(ref, image)[valid].mean()),
+                           float(differences(ref, image)[4][valid].mean()), 2*u*v/max(u+v, 1e-12)])
+        group = row.get("group", row["id"])
+        frames[row["id"]] = dict(role=row["role"], group=group, values=values)
+        groups[row["role"]].setdefault(group, []).append(values)
+
+    def summary(split):
+        if not split:
+            return dict(groups=0, trials=[])
+        values = np.array([np.mean(group, axis=0) for group in split.values()])
+        gains = values[:, 1:] - values[:, :1]
+        trials = []
+        for j, (s, color, edge) in enumerate(gains.mean(axis=0)):
+            improved = int((gains[:, j, 0] > 0).sum())
+            ok = len(split) >= 2 and s > .001 and color <= 0 and edge >= -.005 and improved > len(split)/2
+            trials.append(dict(ev=offsets[j], ssim_change=float(s), delta_e_change=float(color),
+                               edge_f1_change=float(edge), improved=improved, passed=bool(ok)))
+        return dict(groups=len(split), trials=trials)
+
+    fit = summary(groups["fit"])
+    choices = [j for j, row in enumerate(fit["trials"]) if row["passed"]]
+    selected = max(choices, key=lambda j: fit["trials"][j]["ssim_change"]) if choices else None
+    check = summary(groups["check"])
+    ok = selected is not None and check["groups"] > 0 and check["trials"][selected]["passed"]
+    return dict(stage="exposure", scene_sha256=info["scene_sha256"], display=info["display"],
+                status="candidate" if ok else "hold", offset_ev=offsets[selected] if ok else None,
+                fit=fit, check=check, offsets_ev=[0, *offsets],
+                metrics=["ssim", "delta_e_ok", "contrast_edge_f1"], views=frames)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=["response", "lights", "base_colors", "roughness", "verify", "preview"])
+    parser.add_argument("stage", choices=["response", "lights", "base_colors", "roughness", "verify", "preview", "exposure"])
     parser.add_argument("root", type=Path, help="New render pass directory")
     parser.add_argument("output", type=Path, help="New report JSON or preview directory")
     parser.add_argument("--tone", action="store_true", help="Also test a shared contrast and monotonic curve")
@@ -419,7 +482,12 @@ def main():
             return
         if args.stage == "lights":
             setup = light_setup(args.root, info, args.linear)
-        result = verify(args, info) if args.stage == "verify" else propose(args, info, response)
+        if args.stage == "exposure":
+            if args.linear:
+                parser.error("Exposure brackets require sRGB photos")
+            result = exposure_trial(args.root, info, args.cache)
+        else:
+            result = verify(args, info) if args.stage == "verify" else propose(args, info, response)
         if args.stage == "lights":
             if setup != light_setup(args.root, read(args.root / "passes.json"), args.linear):
                 raise ValueError("light fitting inputs changed during estimation")

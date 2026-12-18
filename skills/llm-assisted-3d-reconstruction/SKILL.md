@@ -2,7 +2,7 @@
 name: llm-assisted-3d-reconstruction
 description: Reconstruct editable Blender subjects and scenes from photographs for digital archives. Work from a few reference photos or from registered cameras and scans. Build editable geometry and relightable materials.
 metadata:
-  version: "0.3.9"
+  version: "0.3.10"
 ---
 
 # LLM-Assisted 3D Reconstruction in Blender for Digital Preservation
@@ -23,4 +23,4 @@ With a time limit, [plan backward from delivery](references/research-context.md#
 
 - For new scenes and complex subjects, [initialize the research index and project instructions](references/research-context.md#start-and-resume) in the dedicated project. Reserve independent test views when suitable before fitting or SfM. Keep them sealed until the model is frozen. Score only verified views.
 - Before building, copying or revising, [check evidence for affected IDs](references/research-context.md#before-each-edit). State what changes and how to check it. [Log each trial and update the handoff](references/research-context.md#after-each-trial), including rejected changes. Revisit the relevant stage when a check fails.
-- Keep raw scans, point clouds and splats out of production renders and exports. Use the [platform guide](references/platform-tools.md) to run helpers and the [script index](scripts/README.md) to find a command.
+- Keep raw scans, point clouds and splats out of production renders and exports. Use the [Blender CLI](references/platform-tools.md) in background mode by default. MCP is optional for a live session. Use the [script index](scripts/README.md) to find a command.

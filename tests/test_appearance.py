@@ -15,7 +15,7 @@ from skill_paths import SKILL_SCRIPTS
 
 TOOLS = SKILL_SCRIPTS / "appearance"
 sys.path.insert(0, str(SKILL_SCRIPTS))
-from appearance.fit_appearance import compare_checks, display, main, photo, pool, roughness, views
+from appearance.fit_appearance import compare_checks, display, exposure_trial, main, photo, pool, roughness, views
 from appearance.observations import registered
 from appearance.ordinal import bracket_order, fit_order
 from appearance.photometry import (IDENTITY, Samples, decode, encode, fit_component, forward,
@@ -203,6 +203,33 @@ def row(key, role):
 
 
 class Evidence(unittest.TestCase):
+    def test_bracket_is_chosen_on_fit_and_can_only_be_vetoed_on_check(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            rows = []
+            info = dict(scene_sha256="fixed", display=["AgX", "None", 0.],
+                        views=rows, bracket_ev=[-.2, .2])
+            for i, role in enumerate(["fit", "fit", "check", "check", "test"]):
+                photo = d/f"ref{i}.png"
+                rows.append(dict(id=str(i), file=f"{i}.npz", camera=str(i), photo=str(photo),
+                                 role=role, registration="verified"))
+                if role == "test":
+                    continue
+                target = np.tile(np.arange(80, dtype=np.uint8), (60, 1)) + 30 + i
+                target[:, 30:48] += 60
+                Image.fromarray(target).save(photo)
+                for suffix, shift in [("", 25), ("-ev0", 0), ("-ev1", 50)]:
+                    Image.fromarray(target+shift).save(d/f"{i}{suffix}.png")
+            result = exposure_trial(d, info)
+            self.assertEqual(result["offset_ev"], -.2)
+            self.assertNotIn("4", result["views"])
+            for i in [2, 3]:
+                # A different offset would win on check. Never re-select from it.
+                (d/f"{i}-ev0.png").write_bytes((d/f"{i}-ev1.png").read_bytes())
+                (d/f"{i}-ev1.png").write_bytes((d/f"ref{i}.png").read_bytes())
+            self.assertIsNone(exposure_trial(d, info)["offset_ev"])
+            self.assertEqual(exposure_trial(d, info)["status"], "hold")
+
     def test_identical_paths_and_group_leakage_even_into_test(self):
         a, b = row("1", "fit"), row("2", "test")
         for other in (dict(b, photo="other/../1.png"), dict(b, camera=a["camera"]), dict(b, group="1")):

@@ -6,7 +6,7 @@
 
 <p align="center"><strong>English</strong> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#039"><img src="docs/images/release-notes.svg" alt="Release notes for v0.3.9" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT license" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#0310"><img src="docs/images/release-notes.svg" alt="Release notes for v0.3.10" width="132" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT license" width="80" height="20"></a></p>
 
 ## Project purpose
 
@@ -57,7 +57,7 @@ The index in `research/README.md` links to notes by subject, assembly, or area. 
 
 Copy a prompt into Codex or another agent that can work with local files. Fill in the bracketed values.
 
-Blender must be available in background mode. The Counter sample and helpers were checked with Blender 5.3. Use Python 3.10 or later with the [listed packages](skills/llm-assisted-3d-reconstruction/requirements.txt) for the standalone Python helpers. Add COLMAP when reconstructing camera poses or converting COLMAP models, and OpenMVS or texrecon for their optional workflows. See [tool setup for macOS and Windows](skills/llm-assisted-3d-reconstruction/references/platform-tools.md).
+The default workflow uses the Blender CLI in background mode. Blender MCP is optional for working in an open session. The Counter sample and helpers were checked with Blender 5.3. Use Python 3.10 or later with the [listed packages](skills/llm-assisted-3d-reconstruction/requirements.txt) for the standalone Python helpers. Add COLMAP when reconstructing camera poses or converting COLMAP models, and OpenMVS or texrecon for their optional workflows. See [tool setup for macOS and Windows](skills/llm-assisted-3d-reconstruction/references/platform-tools.md).
 
 ### Install the skill
 
@@ -104,7 +104,7 @@ flowchart TD
     chapter1["1. Evidence and cameras"]
     chapter2["2. Scene layout<br/>and editable geometry"]
     chapter3["3. UVs, materials, and lighting"]
-    chapter4["4. Render comparison<br/>and refinement"]
+    chapter4["4. Survey whole frames and recheck edits"]
     chapter5["5. Archive and handoff"]
     cause{"What needs revision?"}
 
@@ -113,7 +113,7 @@ flowchart TD
     calibrated --> coverage["Choose views for gaps and joins<br/>Check that the feature is visible"]
     photos --> coverage
     coverage --> chapter2
-    chapter2 --> chapter3
+    chapter2 --> blockCheck["Check the blockout using chapter 4"] --> chapter3
     chapter3 --> chapter4
     chapter4 -->|Keep the best verified version| chapter5
     chapter4 -->|Further revision is supported| cause
@@ -152,7 +152,8 @@ flowchart TD
     approximate["Visual review only<br/>Keep hidden depth provisional"]
     nextStep["2. Block out one editable model"]
 
-    chapter1 --> inventory --> scope --> roles --> route
+    chapter1 --> timePlan["Reserve time for verification and delivery<br/>Resume at the first unfinished step"] --> inventory --> scope --> roles
+    roles --> register["List objects and light sources in working photos<br/>Record evidence and gaps"] --> route
     route -->|Known cameras| pair
     route -->|Overlap and parallax| sparse
     route -->|Too few matches or little parallax| visual
@@ -216,8 +217,9 @@ flowchart TD
     scan -->|Coverage or quality insufficient| model
     reduce --> fit
     model --> fit
-    fit --> seam["Check the same feature across<br/>a shared boundary where visible"] --> inspect
-    inspect --> ready
+    fit --> placement["Optionally fit vertices, edges or faces<br/>to verified scan surfaces"]
+    placement --> seam["Check the same feature across<br/>a shared boundary where visible"] --> inspect
+    inspect --> contact["Sample uncertain contacts and gaps<br/>on selected surfaces"] --> survey["Survey whole frames in neutral shading<br/>Add missed objects to the inventory"] --> ready
     ready -->|Evidence shows a mismatch| alignment
     alignment -->|Registration needs correction| review_camera
     alignment -->|Perspective uncertain| gaps
@@ -262,10 +264,11 @@ flowchart TD
     mapping --> materials
     materials --> texture
     texture --> light
-    light --> spread["After broad edits, compare<br/>other working views"] --> relight
+    light --> rig["Check the rig against the light inventory<br/>Optionally fit power, base color, then roughness"]
+    rig --> spread["After lighting or broad changes<br/>recheck whole frames across views"] --> relight
     relight -->|Response verified| finish
     relight -->|Appearance needs correction| edit
-    edit --> spread
+    edit --> rig
     relight -->|Test reveals a shape problem| shape
     shape --> spread
 
@@ -292,7 +295,7 @@ flowchart TD
     investigate{"What should change?"}
     setup["Check cameras and evidence in chapter 1<br/>Reset comparison conditions as needed"]
     edit["Shape in chapter 2<br/>Appearance in chapter 3"]
-    render["Render and compare the candidate<br/>under the same conditions"]
+    render["Compare the same region under fixed settings<br/>Check another angle for regressions"]
     result{"Verified improvement with<br/>supported features preserved?"}
     adopt["Save the candidate as the new baseline"]
     restore["Return to the last accepted version"]
@@ -300,26 +303,28 @@ flowchart TD
     record["Pass the best verified version to chapter 5"]
 
     chapter4 --> baseline
-    baseline --> compare
+    baseline --> survey["Screen whole frames for omissions<br/>Rotate batches if the full set is costly"] --> compare
     compare -->|Verified poses| measured["Check any motion masks<br/>Measure stable regions"]
     compare -->|Unverified poses| visual["Compare visible features side by side"]
     measured --> metrics["SSIM and perceptual color difference<br/>IoU and contours with masks"]
     metrics --> coverage["Inspect discrepancies and gaps<br/>in subjects and regions"]
-    visual --> coverage
-    coverage --> decision
+    visual --> decision
+    coverage --> diagnosis["Check offsets and silhouettes<br/>Compare materials and light contributions as needed"] --> decision
     decision -->|Criteria met| record
     decision -->|Work or evidence limit reached| gaps
     gaps --> record
-    decision -->|Further testing is warranted| investigate
+    decision -->|Further testing is warranted| history["Review prior trials<br/>Pick one cause to test"] --> investigate
     investigate -->|Camera, evidence, or comparison| setup
     setup --> baseline
     investigate -->|Geometry or appearance| edit
-    edit --> render
+    edit --> plan["Choose crops or whole frames<br/>by edit scope and time left"] --> render
     render --> result
     result -->|Improvement verified| adopt
     result -->|Regression or inconclusive| restore
-    adopt --> compare
-    restore --> compare
+    adopt --> outcome["Log the hypothesis, evidence and outcome"] --> follow{"What needs checking next?"}
+    restore --> outcome
+    follow -->|Another local discrepancy| compare
+    follow -->|Milestone or survey due| survey
 
     classDef chapter stroke-width:2px
     class chapter4 chapter
@@ -334,6 +339,33 @@ flowchart TD
 
 [Comparison loop](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md) · [Multi-view metrics](skills/llm-assisted-3d-reconstruction/references/part-audit.md#run-the-audit) · [Image comparison CLI](skills/llm-assisted-3d-reconstruction/scripts/inspection/compare_views.py)
 
+#### When to render whole frames
+
+A whole frame covers one camera. Survey the working views after blockout, after major geometry or lighting changes and after a series of local edits.
+
+```mermaid
+flowchart TD
+    estimate{"Estimate render time for verified working views<br/>Check the remaining budget"}
+    estimate -->|Untimed, non-final check| probe["Time a few whole frames"]
+    estimate -->|Full set fits| allViews["Check every eligible whole frame"]
+    estimate -->|Over budget or untimed final| local{"Is a crop suitable for this edit?"}
+    local -->|Survey due, broad edit or final check| rotate["Rotate through whole frames"]
+    local -->|Local edit between surveys| box["Pad the union of old and new bounds<br/>or reuse a review window"]
+    box -->|No usable region| rotate
+    box -->|Valid region| check{"For each selected view"}
+    check -->|At least 60% with padding or control view| whole["Recheck the whole frame"]
+    check -->|Other views below 60%| crop["Render the crop"]
+    probe --> log["Log actual time and coverage<br/>Track outstanding whole views"]
+    allViews --> log
+    rotate --> log
+    whole --> log
+    crop --> log
+```
+
+For saved Cycles scenes, the optional [inspection command](skills/llm-assisted-3d-reconstruction/references/inspection-budget.md) uses measured times and the remaining budget each time you run it. There is no timer. Count crops separately from whole frames. Keep reserved photos sealed until the model is frozen.
+
+When a sweep exceeds the budget, the planner uses the estimated cost relative to that budget to schedule a survey every one to six checks. One survey may cover only part of the camera set.
+
 ### 5. Archive and handoff
 
 ```mermaid
@@ -346,23 +378,23 @@ flowchart TD
     freeze["Save, freeze and reopen the candidate"]
     verify["Check agreement with source evidence<br/>Use suitable untouched views when available"]
     evidence{"Is a revision supported by evidence?"}
-    rework["Revisit the relevant step in chapters 1–3<br/>Recheck in chapter 4"]
+    rework["Revise the relevant step in chapters 1–3<br/>on a new copy and repeat chapter 4"]
     package["Assemble the delivery package<br/>Record coverage and open issues"]
     reopen["Reopen the package in isolation<br/>Check dependencies and reproduce agreed views"]
     ready{"Does the package work on its own?"}
     handoff["Deliver the checked package<br/>with sources and limitations"]
 
     chapter5 --> detail
-    detail -->|Keep authored material| freeze
+    detail -->|Keep authored material| lastCheck
     detail -->|Photos support direct projection| project
     detail -->|MVS adds reliable evidence| mvs
     mvs --> project
     project --> check
-    check -->|Keep consistent patches| freeze
+    check -->|Keep consistent patches| lastCheck
     check -->|Patch can be repaired| project
     check -->|Patch fails| fallback["Restore the authored baseline"]
-    fallback --> freeze
-    freeze --> verify
+    fallback --> lastCheck
+    lastCheck["Make a final whole-frame survey of working views<br/>Record gaps"] --> freeze --> tone["After freeze, optionally fit the display response<br/>Keep the original output too"] --> verify
     verify --> limits["Record unchecked areas,<br/>missing parts and limits"] --> evidence
     evidence -->|Revision warranted| rework
     rework --> detail
@@ -417,6 +449,8 @@ We aim to improve this benchmarking procedure by drawing on [AgentReconArena](ht
 - [AHa-3D: 3D-Based Feedback and Refinement Loop for Agentic Real2Sim](https://arxiv.org/abs/2612.15487) · Xu, Bian and Gao, 2026. Inspired the use of suggested viewpoints and discrepancy overlays to guide part-level review.
 - [Fitting Parameterized Three-Dimensional Models to Images](https://www.cs.ubc.ca/~lowe/papers/pami91/pamilatex.html) · Lowe, 1991. Contour-normal residuals and projection derivatives.
 - [Embedded Deformation for Shape Manipulation](https://doi.org/10.1145/1276377.1276478) · Sumner, Schmid and Pauly, 2007. Inspired spatial control of deformation. This solver combines an affine transform with distance-weighted displacements.
+- [Modeling and Rendering Architecture from Photographs: A Hybrid Geometry- and Image-Based Approach](https://www.pauldebevec.com/Research/debevec-csd-96-893.pdf) · Debevec, Taylor & Malik, 1996 (UCB/CSD-96-893, §§4.2–4.4). The guidance on checking a part’s pose and dimensions before refining individual edges draws on Façade’s use of shared shape parameters and projected edge errors. This workflow keeps verified cameras fixed during the fit and checks the result in separate views.
+- [LSD: a Line Segment Detector](https://www.ipol.im/pub/art/2012/gjmr-lsd/) · Grompone von Gioi et al., 2012. [3D Line Mapping Revisited](https://openaccess.thecvf.com/content/CVPR2023/papers/Liu_3D_Line_Mapping_Revisited_CVPR_2023_paper.pdf) · Liu et al., 2023. The optional corner helper uses OpenCV’s LSD to detect line segments. LIMAP informed the multi-view consistency check. The helper matches junctions through a supplied plane and does not reconstruct a line map.
 - [Large Steps in Inverse Rendering of Geometry](https://rgl.epfl.ch/publications/Nicolet2021Large) · Nicolet et al., 2021. [Shape from Silhouette Probability Maps](https://openaccess.thecvf.com/content_cvpr_2013/papers/Tabb_Shape_from_Silhouette_2013_CVPR_paper.pdf) · Tabb, 2013. Background on smooth deformation and the sensitivity of thin shapes to mask and camera errors.
 - [Visual Hull](https://cgvg.polito.it/vhull.html) · Laurentini. [Regularised Marching Tetrahedra](https://doi.org/10.1016/S0097-8493(99)00076-X) · Treece et al., 1999. Background for the optional initial mesh from silhouettes and isosurface extraction.
 - [Mip-NeRF 360](https://jonbarron.info/mipnerf360/) · Barron et al., CVPR 2022. Source photographs for the Counter example.

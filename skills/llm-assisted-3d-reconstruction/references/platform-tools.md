@@ -4,6 +4,8 @@ Run Blender helpers in background mode with Blender's Python. For standalone hel
 
 Run commands from the project folder. Set `SKILL_DIR` to the absolute path of the installed folder containing this `SKILL.md`. Resolve that path on the current computer. The examples use `"$SKILL_DIR/scripts/cameras/prepare_camera.py"` in both shells. Paths in a manifest are relative to that manifest. Quote paths with spaces and save JSON as UTF-8. Use `python -B` to keep bytecode caches out of the skill. If temporary writes are blocked, set `TMPDIR` (macOS) or `TEMP` (Windows) to a writable project scratch directory.
 
+Run scene scripts with the Blender CLI by default. For example, use `blender -b --factory-startup --disable-autoexec scene.blend --python-exit-code 2 -P task.py`. Save changes to a new version and reopen it for verification. A separate background process cannot see unsaved GUI edits. Use a live connection such as Blender MCP only when the task needs the open session or viewport.
+
 ## macOS
 
 Use the Blender app binary directly when it is outside the shell's PATH. Use the appropriate app path if it is installed elsewhere.

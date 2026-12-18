@@ -428,7 +428,8 @@ def run(args):
     full, patches = [], []
     for v, rec in done.items():
         row = dict(jobs[v]["view"], render=rec["render"],
-                   projection=key([rec["matrix"], rec["settings"], profile]))
+                   projection=key([rec["matrix"], rec["settings"], profile]),
+                   render_settings=key([rec["settings"], profile]))
         if rec["rect"]:
             patches.append(dict(row, render_crop=rec["rect"]))
         else:
@@ -445,6 +446,8 @@ def run(args):
         current = {v["id"]: v for v in full+patches}
         for r in matched:
             r.setdefault("projection", current[r["view"]]["projection"])
+            if args.frozen_cameras:
+                r.setdefault("render_settings", current[r["view"]]["render_settings"])
         export("matched.json", [current[v] for v in dict.fromkeys(r["view"] for r in matched)])
         write(folder/"targets.json", dict(items=matched))
     seen = {(r["id"],r["camera_key"]) for r in records if not r["rect"]}

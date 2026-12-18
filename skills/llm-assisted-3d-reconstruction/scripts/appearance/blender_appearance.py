@@ -174,6 +174,10 @@ def render(scene, args):
         raise ValueError("Use sRGB output for native PNG comparisons")
     if args.beauty and (args.groups or args.roughness_step):
         raise ValueError("A beauty-only render cannot provide fitting passes")
+    offsets = args.bracket_ev
+    if offsets and (not args.beauty or args.test_only or args.check_only or len(set(offsets)) != len(offsets)
+                    or not all(0 < abs(x) <= 2 for x in offsets)):
+        raise ValueError("Use distinct nonzero offsets within two stops on working beauty views only")
     lights = plan.get("lights", []) if args.groups else []
     if len(lights) != len(set(lights)) or args.groups and not lights:
         raise ValueError("Provide distinct light names for --groups")
@@ -217,6 +221,8 @@ def render(scene, args):
                 materials={m.name: m.pass_index for m in bpy.data.materials},
                 samples=args.samples, percent=args.percent, seed=scene.cycles.seed, views=[],
                 display=[scene.view_settings.view_transform, scene.view_settings.look, scene.view_settings.exposure])
+    if offsets:
+        info["bracket_ev"] = offsets
     root.mkdir(parents=True, exist_ok=False)
     for i, row in enumerate(views):
         if args.check_only and row["role"] != "check":
@@ -239,7 +245,14 @@ def render(scene, args):
         original = scene.view_settings.exposure
         try:
             scene.view_settings.exposure = original + exposure_stops(row)
-            bpy.data.images["Render Result"].save_render(str(root / f"{i:04d}.png"), scene=scene)
+            image = bpy.data.images["Render Result"]
+            image.save_render(str(root / f"{i:04d}.png"), scene=scene)
+            for j, offset in enumerate(offsets):
+                target_ev = original + exposure_stops(row) + offset
+                scene.view_settings.exposure = target_ev
+                if abs(scene.view_settings.exposure - target_ev) > 1e-5:
+                    raise ValueError("Exposure exceeds Blender display limits")
+                image.save_render(str(root / f"{i:04d}-ev{j}.png"), scene=scene)
         finally:
             scene.view_settings.exposure = original
         print(f"Appearance {i}: {row['id']}", flush=True)
@@ -259,6 +272,8 @@ def main():
     selection.add_argument("--check-only", action="store_true", help="Re-render just the verification cameras")
     collect.add_argument("--groups", action="store_true", help="Include selected Light Groups")
     collect.add_argument("--beauty", action="store_true", help="Only linear and display images")
+    collect.add_argument("--bracket-ev", nargs="+", type=float, default=[],
+                         help="Save alternate native display exposures from the same beauty render")
     collect.add_argument("--roughness-step", type=float, default=0, help="Trial offset for listed materials")
     save = sub.add_parser("apply")
     save.add_argument("report", type=Path)

@@ -72,16 +72,31 @@ def projected(scene, camera, names, size):
 def comparison_settings(scene):
     """Track global presentation and sampling, leaving the edited content free to change."""
     view, cycles = scene.view_settings, scene.cycles
-    def layers(layer):
-        return [layer.name, layer.exclude, layer.holdout, layer.indirect_only,
-                layer.collection.hide_render, [layers(child) for child in layer.children]]
+    def overrides(layer, parents=()):
+        # Creating ordinary visible collections is a content edit. Keep actual
+        # visibility overrides, including their paths, independent of UI order.
+        path = (*parents, layer.name)
+        flags = (layer.exclude, layer.holdout, layer.indirect_only, layer.collection.hide_render)
+        if any(flags):
+            yield path, flags
+        for child in layer.children:
+            yield from overrides(child, path)
 
-    return dict(display=scene.display_settings.display_device,
+    dof = scene.camera.data.dof
+    focus = dof.focus_object
+    return dict(frame=[scene.frame_current, scene.frame_subframe],
+                dof=[dof.focus_distance, dof.aperture_fstop, dof.aperture_blades, dof.aperture_ratio,
+                     dof.aperture_rotation, list(focus.matrix_world.translation) if focus else None]
+                    if dof.use_dof else None,
+                display=scene.display_settings.display_device,
                 color=[view.view_transform, view.look, view.exposure, view.gamma,
                        view.use_curve_mapping, scene.render.dither_intensity],
                 cycles=[cycles.seed, cycles.use_animated_seed, cycles.use_denoising,
-                        cycles.use_adaptive_sampling, cycles.adaptive_threshold, cycles.max_bounces],
-                layers=[[v.name, v.use, v.samples, layers(v.layer_collection)] for v in scene.view_layers])
+                        cycles.use_adaptive_sampling, cycles.adaptive_threshold, cycles.max_bounces,
+                        cycles.diffuse_bounces, cycles.glossy_bounces, cycles.transmission_bounces,
+                        cycles.sample_clamp_direct, cycles.sample_clamp_indirect],
+                layers=[[v.name, v.use, v.samples, sorted(overrides(v.layer_collection))]
+                        for v in scene.view_layers])
 
 
 def run(path):

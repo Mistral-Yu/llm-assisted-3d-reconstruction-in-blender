@@ -52,6 +52,7 @@ When upgrading from v0.3.7, replace each old command path with the linked path b
 | Apply a coordinate transform to a scene or selected hierarchies | [blender_apply_world_frame.py](alignment/blender_apply_world_frame.py) |
 | Fit a candidate support plane and verify it in photos | [fit_support_plane.py](alignment/fit_support_plane.py) · [review_support_planes.py](alignment/review_support_planes.py) |
 | Estimate item locations from masks and tracks | [estimate_part_placements.py](alignment/estimate_part_placements.py) |
+| Propose photo pixels for corners of a placed planar face | [propose_corners.py](alignment/propose_corners.py) |
 | Measure points, distances or rectangular faces across views | [triangulate_landmark.py](alignment/triangulate_landmark.py) |
 
 ## Scan references
@@ -77,11 +78,11 @@ When upgrading from v0.3.7, replace each old command path with the linked path b
 | Export visible part IDs | [blender_part_ids.py](inspection/blender_part_ids.py) |
 | Measure discrepancies across views and shortlist regions | [audit_parts.py](inspection/audit_parts.py) |
 | Budget checks, project edits and render regions | [inspection_run.py](inspection/inspection_run.py) · [guide](../references/inspection-budget.md) · Internal workers for [rendering](inspection/blender_inspection.py) and [paired projection](inspection/blender_projection_pair.py) |
-| Locate photo/render differences and recheck fixed crops | [repair_review.py](inspection/repair_review.py) |
+| Find new regressions across edits and recheck prior crops | [repair_review.py](inspection/repair_review.py) · [guide](../references/comparison-loop.md#run-a-short-repair-loop) |
 | Prepare comparison crops and proposed review views | [review_parts.py](inspection/review_parts.py) |
 | Check a camera on static landmarks | [check_camera.py](contours/check_camera.py) |
 | Map image points to a known plane | [plane_points.py](contours/plane_points.py) |
-| Preview a local correction to a reviewed straight edge | [fit_edge.py](contours/fit_edge.py) |
+| Preview local fits of a straight edge or related parts | [fit_edge.py](contours/fit_edge.py) |
 | Build an optional silhouette reference | [visual_hull.py](contours/visual_hull.py) |
 | Export mesh data, fit contours and apply a trial to a copy | [blender_mesh.py](contours/blender_mesh.py) · [fit_registered.py](contours/fit_registered.py) |
 
@@ -93,7 +94,7 @@ When upgrading from v0.3.7, replace each old command path with the linked path b
 | --- | --- |
 | Inspect the working photographs before fitting | [inspect_photos.py](appearance/inspect_photos.py) |
 | Render scene-linear passes or apply a reviewed trial | [blender_appearance.py](appearance/blender_appearance.py) |
-| Estimate an appearance change or an optional final display response | [fit_appearance.py](appearance/fit_appearance.py) |
+| Test appearance, a shared display exposure or a final response curve | [fit_appearance.py](appearance/fit_appearance.py) |
 | Inspect a candidate texture patch | [check_texture_patch.py](appearance/check_texture_patch.py) |
 | Bake a masked patch into an existing UV map | [blender_texrecon.py](appearance/blender_texrecon.py) |
 
@@ -104,6 +105,7 @@ When upgrading from v0.3.7, replace each old command path with the linked path b
 | Task | Command |
 | --- | --- |
 | Render mesh cage edges | [blender_cage.py](scene/blender_cage.py) |
+| Check contact, penetration, overhang, gaps and drift outside a repair | [blender_support.py](scene/blender_support.py) |
 | Check for intersections during motion | [blender_motion_audit.py](scene/blender_motion_audit.py) |
 | Check geometry and UVs when removing reference objects | [blender_reference_audit.py](scene/blender_reference_audit.py) |
 | Export vegetation prototypes and placements | [blender_vegetation_export.py](scene/blender_vegetation_export.py) |

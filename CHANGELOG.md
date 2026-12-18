@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.10
+
+- [Track repairs across full-frame checks](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md#run-a-short-repair-loop) with `--track start` and `--track next`. Recheck the previous regions against the same photographs and flag new SSIM drops. A nearly unchanged repeat yields its suggestion slot for one check. Its measurements remain visible.
+- [Investigate local differences](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md#narrow-the-cause) with `--diagnose`. Compare alignment, silhouettes and light contributions when matching evidence is available. Use [trial history](skills/llm-assisted-3d-reconstruction/references/research-context.md) to revisit earlier decisions under the same conditions.
+- [Check how parts rest on a surface](skills/llm-assisted-3d-reconstruction/references/build-model.md#check-static-support). Inspect gaps, penetration and overhang, and check whether a local repair moved geometry outside the intended area.
+- [Propose photo corners](skills/llm-assisted-3d-reconstruction/references/part-placement.md#propose-photo-corners) on a roughly positioned planar face using optional OpenCV. Verify each match across views before using it for 3D measurements.
+- [Fit related straight edges together](skills/llm-assisted-3d-reconstruction/references/contour-fitting.md#fit-related-edges-together) across views when the construction supports a shared change in position, size or spacing.
+- [Test a shared display exposure](skills/llm-assisted-3d-reconstruction/references/appearance-fitting.md#estimate-tone-mapping-last) with geometry, materials and lights fixed. Check the proposed offset on separate views before applying it.
+- The guides now use the [Blender CLI](skills/llm-assisted-3d-reconstruction/references/platform-tools.md) by default and show when to alternate local checks with full-frame surveys. MCP remains optional.
+
+**Upgrading from 0.3.9** — Render a fresh full-frame baseline before comparing repairs. Keep older reports for reference.
+
 ## 0.3.9
 
 - On `main` after the tag, project both revisions in one Blender process, reuse unchanged bounds with `--assets` and account for projection time when scheduling checks.

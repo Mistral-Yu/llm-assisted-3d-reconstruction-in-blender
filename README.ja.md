@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <strong>日本語</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#039"><img src="docs/images/release-notes.svg" alt="v0.3.9のリリースノート" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#0310"><img src="docs/images/release-notes.svg" alt="v0.3.10のリリースノート" width="132" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MITライセンス" width="80" height="20"></a></p>
 
 ## プロジェクトの目的
 
@@ -57,7 +57,7 @@
 
 角括弧内を埋め、ローカルファイルを扱えるCodexなどにプロンプトを貼り付けます。
 
-Blenderはバックグラウンドで起動できるものを使います。Counterサンプルと補助ツールの確認環境はBlender 5.3です。単独で実行するPython補助ツールにはPython 3.10以降と[依存パッケージ](skills/llm-assisted-3d-reconstruction/requirements.txt)が必要です。カメラ姿勢の推定やCOLMAPデータ形式の変換にはCOLMAPを、任意の深度生成やテクスチャ仕上げには必要に応じてOpenMVSやtexreconを追加します。 macOS・Windowsでのコマンド実行は[環境別の手順](skills/llm-assisted-3d-reconstruction/references/platform-tools.md)。
+標準ではBlenderのCLIを使い、バックグラウンドで制作・検証します。開いているシーンを直接操作したい場合は、任意でBlender MCPを使えます。Counterサンプルと補助ツールの確認環境はBlender 5.3です。単独で実行するPython補助ツールにはPython 3.10以降と[依存パッケージ](skills/llm-assisted-3d-reconstruction/requirements.txt)が必要です。カメラ姿勢の推定やCOLMAPデータ形式の変換にはCOLMAPを、任意の深度生成やテクスチャ仕上げには必要に応じてOpenMVSやtexreconを追加します。 macOS・Windowsでのコマンド実行は[環境別の手順](skills/llm-assisted-3d-reconstruction/references/platform-tools.md)。
 
 ### スキルを導入する
 
@@ -103,7 +103,7 @@ flowchart TD
     chapter1["1. 資料とカメラをそろえる"]
     chapter2["2. 配置と<br/>編集可能な形状を作る"]
     chapter3["3. UV・材質・照明を整える"]
-    chapter4["4. レンダー比較と<br/>修正を回す"]
+    chapter4["4. 全景を巡回し、修正箇所を再確認"]
     chapter5["5. 再読込して納品"]
     cause{"どこを見直すか"}
 
@@ -112,7 +112,7 @@ flowchart TD
     calibrated --> coverage["未確認の場所を補う視点を選び<br/>対象が写っているか確かめる"]
     photos --> coverage
     coverage --> chapter2
-    chapter2 --> chapter3
+    chapter2 --> blockCheck["4章の方法で仮組みを検品"] --> chapter3
     chapter3 --> chapter4
     chapter4 -->|確認済みの最良版へ| chapter5
     chapter4 -->|修正の根拠がある| cause
@@ -151,7 +151,8 @@ flowchart TD
     approximate["目視で照合<br/>見えない奥行きは暫定とする"]
     nextStep["2. 各視点に共通する形状を仮組み"]
 
-    chapter1 --> inventory --> scope --> roles --> route
+    chapter1 --> timePlan["納品と検証の時間を確保<br/>未完了の工程から始める"] --> inventory --> scope --> roles
+    roles --> register["制作写真で物品と光源を記録<br/>根拠と未確認箇所を残す"] --> route
     route -->|カメラ情報あり| pair
     route -->|重なりと視差あり| sparse
     route -->|対応点や視差が不足| visual
@@ -215,8 +216,9 @@ flowchart TD
     scan -->|範囲や品質が不足| model
     reduce --> fit
     model --> fit
-    fit --> seam["隣接領域にまたがる部位を<br/>同じ写真で照合"] --> inspect
-    inspect --> ready
+    fit --> placement["必要なら検証済みのスキャン面に<br/>頂点・辺・面を合わせる"]
+    placement --> seam["隣接領域にまたがる部位を<br/>同じ写真で照合"] --> inspect
+    inspect --> contact["必要な箇所で接地・隙間を計測"] --> survey["中立表示で全景を確認<br/>見落とした物品を台帳に追加"] --> ready
     ready -->|根拠と形状にずれ| alignment
     alignment -->|位置合わせに修正が必要| review_camera
     alignment -->|遠近関係が不明| gaps
@@ -261,10 +263,11 @@ flowchart TD
     mapping --> materials
     materials --> texture
     texture --> light
-    light --> spread["広い範囲を変更したら<br/>別の制作視点でも照合"] --> relight
+    light --> rig["光源台帳と照合<br/>必要なら光量・地色・粗さを順に調整"]
+    rig --> spread["照明や広範囲の変更後は<br/>複数視点を全画面で再確認"] --> relight
     relight -->|反応を確認| finish
     relight -->|見え方に修正が必要| edit
-    edit --> spread
+    edit --> rig
     relight -->|形状の問題が見つかった| shape
     shape --> spread
 
@@ -291,7 +294,7 @@ flowchart TD
     investigate{"どこを見直すか"}
     setup["1章でカメラ・資料を見直す<br/>必要なら比較条件を更新"]
     edit["形状なら2章<br/>UV・材質・照明なら3章"]
-    render["同じ条件で候補版をレンダー・照合"]
+    render["同じ範囲を同じ条件で比較<br/>別視点で副作用も確認"]
     result{"根拠のある形状や細部を保ち<br/>改善できたか"}
     adopt["候補を採用し、新しい基準版を保存"]
     restore["前の採用版に戻す"]
@@ -299,26 +302,28 @@ flowchart TD
     record["確認済みの最良版を5章へ"]
 
     chapter4 --> baseline
-    baseline --> compare
+    baseline --> survey["全景で見落としを探す<br/>高コストなら視点を分けて巡回"] --> compare
     compare -->|カメラ検証済み| measured["必要なら動体をマスクし<br/>安定した領域を計測"]
     compare -->|カメラ未検証| visual["見える特徴を並べて目視照合"]
     measured --> metrics["SSIM・知覚色差を計測<br/>マスクがあればIoU・輪郭も照合"]
     metrics --> coverage["誤差の大きい箇所と<br/>未確認の物・領域を調べる"]
-    visual --> coverage
-    coverage --> decision
+    visual --> decision
+    coverage --> diagnosis["位置ずれ・輪郭を確認<br/>必要に応じて材質や光源別の寄与を比較"] --> decision
     decision -->|基準を達成| record
     decision -->|作業・資料の限界で終了| gaps
     gaps --> record
-    decision -->|追加の検証に根拠がある| investigate
+    decision -->|追加の検証に根拠がある| history["過去の試行を確認<br/>検証する仮説を一つ選ぶ"] --> investigate
     investigate -->|カメラ・資料・比較条件| setup
     setup --> baseline
     investigate -->|形状・見え方| edit
-    edit --> render
+    edit --> plan["変更内容と残り時間で<br/>局所または全画面を選ぶ"] --> render
     render --> result
     result -->|改善を確認| adopt
     result -->|悪化・判断できない| restore
-    adopt --> compare
-    restore --> compare
+    adopt --> outcome["仮説・根拠・採否を記録"] --> follow{"次の確認は？"}
+    restore --> outcome
+    follow -->|別の局所差| compare
+    follow -->|節目・巡回の時期| survey
 
     classDef chapter stroke-width:2px
     class chapter4 chapter
@@ -333,6 +338,33 @@ flowchart TD
 
 [比較と修正](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md) · [複数視点の計測](skills/llm-assisted-3d-reconstruction/references/part-audit.md#run-the-audit) · [画像比較CLI](skills/llm-assisted-3d-reconstruction/scripts/inspection/compare_views.py)
 
+#### 全景を確認するタイミング
+
+全景は、各視点の画面全体を指します。仮組み後、形状や照明の大きな変更後、局所修正が続いたときは、制作視点を広く見直します。
+
+```mermaid
+flowchart TD
+    estimate{"検証済みの制作視点で<br/>描画時間と残り時間を比較"}
+    estimate -->|時間が未知の通常検品| probe["少数の全画面で試し描画"]
+    estimate -->|全視点が収まる| allViews["対象の全視点を全画面で確認"]
+    estimate -->|収まらない・最終で時間不明| local{"局所の再確認に適しているか"}
+    local -->|巡回・広い変更・最終確認| rotate["視点を入れ替えて全画面を確認"]
+    local -->|局所修正・巡回前| box["修正前後の投影を統合し余白を追加<br/>または前回の確認範囲を使う"]
+    box -->|有効な範囲なし| rotate
+    box -->|有効な範囲あり| check{"選んだ視点ごとに判定"}
+    check -->|余白込み60%以上、または対照視点| whole["全画面で再確認"]
+    check -->|対照以外で60%未満| crop["局所を再描画"]
+    probe --> log["実測時間と検品範囲を記録<br/>未確認の視点を次回に残す"]
+    allViews --> log
+    rotate --> log
+    whole --> log
+    crop --> log
+```
+
+保存済みのCyclesシーンでは、[検品コマンド](skills/llm-assisted-3d-reconstruction/references/inspection-budget.md)を呼ぶたびに実測時間と残り予算から描画範囲を選べます。定時実行はしません。局所画像は全画面の検品枚数に含めず、最終検証用に確保した写真は固定後に開きます。
+
+全視点が一度に収まらない場合、推定時間と予算の比から巡回間隔を検品1〜6回の範囲で決めます。全画面の巡回1回で全視点を描き切れるとは限りません。
+
 ### 5. 再読込して納品
 
 ```mermaid
@@ -345,23 +377,23 @@ flowchart TD
     freeze["納品候補を保存・固定して再読込"]
     verify["資料との一致を確認<br/>適した未使用視点があれば使う"]
     evidence{"修正できる根拠があるか"}
-    rework["該当する1〜3章に戻り<br/>4章で再照合"]
+    rework["別版で1〜3章の該当箇所を修正<br/>4章で再照合"]
     package["納品パッケージを作る<br/>確認範囲と未解決箇所を記録"]
     reopen["パッケージを隔離環境で再読込<br/>依存ファイルと合意した視点の再現を検証"]
     ready{"納品パッケージだけで再現できるか"}
     handoff["検証済みのパッケージを<br/>出典と確認結果を添えて納品"]
 
     chapter5 --> detail
-    detail -->|自前材質を保持| freeze
+    detail -->|自前材質を保持| lastCheck
     detail -->|写真から直接投影できる| project
     detail -->|MVSで有効な根拠を補える| mvs
     mvs --> project
     project --> check
-    check -->|整合する部分を採用| freeze
+    check -->|整合する部分を採用| lastCheck
     check -->|投影を修正できる| project
     check -->|不整合が残る| fallback["自前材質に戻す"]
-    fallback --> freeze
-    freeze --> verify
+    fallback --> lastCheck
+    lastCheck["制作視点を全画面で最終確認<br/>未確認の範囲を記録"] --> freeze --> tone["固定後、必要なら表示応答を推定<br/>元の出力も保持"] --> verify
     verify --> limits["未検品の範囲・不足部品・<br/>資料の限界を記録"] --> evidence
     evidence -->|修正の根拠あり| rework
     rework --> detail
@@ -415,6 +447,8 @@ $llm-assisted-3d-reconstruction を使い、各モデルで [課題一覧] を
 - [AHa-3D: 3D-Based Feedback and Refinement Loop for Agentic Real2Sim](https://arxiv.org/abs/2612.15487) · Xu, Bian and Gao, 2026. 部品ごとの検品で候補視点を提案し、差分を重ねて確認する着想を得た研究。
 - [Fitting Parameterized Three-Dimensional Models to Images](https://www.cs.ubc.ca/~lowe/papers/pami91/pamilatex.html) · Lowe, 1991. 輪郭の法線方向の誤差と投影の微分を参考にしました。
 - [Embedded Deformation for Shape Manipulation](https://doi.org/10.1145/1276377.1276478) · Sumner, Schmid and Pauly, 2007. 空間内で変形を制御する着想を得ました。本実装はアフィン変換と距離で重み付けした変位を組み合わせます。
+- [Modeling and Rendering Architecture from Photographs: A Hybrid Geometry- and Image-Based Approach](https://www.pauldebevec.com/Research/debevec-csd-96-893.pdf) · Debevec, Taylor & Malik, 1996 (UCB/CSD-96-893, §§4.2–4.4). 個々の辺を直す前に部品の位置・向き・寸法を見直す手順では、Façadeで形状のパラメータを複数の辺で共有し、写真への投影誤差を測る考え方を参考にしました。本スキルでは補正中のカメラを固定し、別の視点で結果を確認します。
+- [LSD: a Line Segment Detector](https://www.ipol.im/pub/art/2012/gjmr-lsd/) · Grompone von Gioi et al., 2012. [3D Line Mapping Revisited](https://openaccess.thecvf.com/content/CVPR2023/papers/Liu_3D_Line_Mapping_Revisited_CVPR_2023_paper.pdf) · Liu et al., 2023. 写真上の角の候補を探す際に、OpenCVのLSDで線分を検出します。LIMAPの複数視点で対応を検証する考え方を参考に、既知の面を介して交点の一致を確認します。3D線地図の生成は行いません。
 - [Large Steps in Inverse Rendering of Geometry](https://rgl.epfl.ch/publications/Nicolet2021Large) · Nicolet et al., 2021. [Shape from Silhouette Probability Maps](https://openaccess.thecvf.com/content_cvpr_2013/papers/Tabb_Shape_from_Silhouette_2013_CVPR_paper.pdf) · Tabb, 2013. 変形の滑らかさと、細い形状に対するマスクやカメラの誤差の影響を調べた際の参考文献です。
 - [Visual Hull](https://cgvg.polito.it/vhull.html) · Laurentini. [Regularised Marching Tetrahedra](https://doi.org/10.1016/S0097-8493(99)00076-X) · Treece et al., 1999. 輪郭から初期メッシュを作る任意工程で、視体積の共通部分と等値面の抽出を調べた際の参考文献です。
 - [Mip-NeRF 360](https://jonbarron.info/mipnerf360/) · Barron et al., CVPR 2022. Counterで使った元写真の配布元。

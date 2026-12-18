@@ -21,6 +21,23 @@ def radial_basis(points, nodes, radius):
 
 
 def local_positions(points, parameters):
+    if parameters.get("model") == "edge-groups-v1":
+        result = points.astype(float, copy=True)
+        used = np.zeros(len(points), bool)
+        for patch in parameters["patches"]:
+            center = np.asarray(patch["center"], float)
+            affine = np.asarray(patch["affine"], float)
+            if (center.shape != (3,) or affine.shape != (4, 3)
+                    or not np.isfinite(center).all() or not np.isfinite(affine).all()):
+                raise ValueError("Invalid local affine correction")
+            weight = taper(points, patch["region"], patch["feather"])
+            here = weight > 0
+            if (used & here).any():
+                raise ValueError("Separate the regions, including their transitions")
+            used |= here
+            delta = affine[0] + (points[here] - center) @ affine[1:]
+            result[here] += weight[here, None] * delta
+        return result
     center = np.array(parameters["center"])
     controls = np.array(parameters["controls"])
     if parameters.get("model") == "contour-rbf-v1":

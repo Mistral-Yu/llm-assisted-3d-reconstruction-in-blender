@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <strong>简体中文</strong></p>
 
-<p align="center"><a href="CHANGELOG.md#039"><img src="docs/images/release-notes.svg" alt="v0.3.9 发行说明" width="122" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#0310"><img src="docs/images/release-notes.svg" alt="v0.3.10 发行说明" width="132" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
 
 ## 项目目的
 
@@ -57,7 +57,7 @@
 
 填写方括号中的内容，并将提示词粘贴到能够访问本地文件的 Codex 或其他智能体。
 
-Blender 需要能在后台启动。Counter 样例和辅助工具在 Blender 5.3 上验证。独立运行 Python 辅助工具需要 Python 3.10 或更高版本及[所列依赖](skills/llm-assisted-3d-reconstruction/requirements.txt)。需要估计相机位姿或转换 COLMAP 格式时再安装 COLMAP，使用可选的深度生成或纹理流程时再安装 OpenMVS 或 texrecon。 macOS 和 Windows 的命令行用法请参阅[平台说明](skills/llm-assisted-3d-reconstruction/references/platform-tools.md)。
+默认使用 Blender 命令行在后台建模和验证。如需直接操作已打开的场景，可选用 Blender MCP。Counter 样例和辅助工具在 Blender 5.3 上验证。独立运行 Python 辅助工具需要 Python 3.10 或更高版本及[所列依赖](skills/llm-assisted-3d-reconstruction/requirements.txt)。需要估计相机位姿或转换 COLMAP 格式时再安装 COLMAP，使用可选的深度生成或纹理流程时再安装 OpenMVS 或 texrecon。 macOS 和 Windows 的命令行用法请参阅[平台说明](skills/llm-assisted-3d-reconstruction/references/platform-tools.md)。
 
 ### 安装技能
 
@@ -100,7 +100,7 @@ flowchart TD
     chapter1["1. 整理资料并校验相机"]
     chapter2["2. 建立布局与<br/>可编辑几何体"]
     chapter3["3. 细化 UV、材质和灯光"]
-    chapter4["4. 比较渲染与照片<br/>并迭代"]
+    chapter4["4. 轮查全幅并复核修改处"]
     chapter5["5. 重新打开并交付"]
     cause{"需要复查哪个环节？"}
 
@@ -109,7 +109,7 @@ flowchart TD
     calibrated --> coverage["补足遗漏区域与交界处<br/>确认目标在照片中可见"]
     photos --> coverage
     coverage --> chapter2
-    chapter2 --> chapter3
+    chapter2 --> blockCheck["按第4章的方法检查粗模"] --> chapter3
     chapter3 --> chapter4
     chapter4 -->|保留已验证的最佳版本| chapter5
     chapter4 -->|有依据继续修正| cause
@@ -148,7 +148,8 @@ flowchart TD
     approximate["仅作目视比对<br/>标明未确认的深度"]
     nextStep["2. 搭建统一的可编辑粗模"]
 
-    chapter1 --> inventory --> scope --> roles --> route
+    chapter1 --> timePlan["预留验证与交付时间<br/>从未完成的步骤开始"] --> inventory --> scope --> roles
+    roles --> register["用工作照片登记物品和光源<br/>记录依据和未确认区域"] --> route
     route -->|已有相机参数| pair
     route -->|有重叠和视差| sparse
     route -->|匹配点或视差不足| visual
@@ -212,8 +213,9 @@ flowchart TD
     scan -->|覆盖或质量不足| model
     reduce --> fit
     model --> fit
-    fit --> seam["用跨区照片核对相邻区域的衔接"] --> inspect
-    inspect --> ready
+    fit --> placement["必要时将顶点、边或面<br/>贴合已验证的扫描表面"]
+    placement --> seam["用跨区照片核对相邻区域的衔接"] --> inspect
+    inspect --> contact["按需测量接触与间隙"] --> survey["用中性着色检查全幅<br/>补记遗漏的物品"] --> ready
     ready -->|形状与证据不符| alignment
     alignment -->|配准需要修正| review_camera
     alignment -->|透视关系不确定| gaps
@@ -258,10 +260,11 @@ flowchart TD
     mapping --> materials
     materials --> texture
     texture --> light
-    light --> spread["大范围调整后<br/>从其他工作视角复核"] --> relight
+    light --> rig["对照光源清单<br/>按需依次调整光强、底色和粗糙度"]
+    rig --> spread["调整灯光或大范围修改后<br/>从多个视角复核全幅"] --> relight
     relight -->|响应通过验证| finish
     relight -->|外观需要修正| edit
-    edit --> spread
+    edit --> rig
     relight -->|试验发现形状问题| shape
     shape --> spread
 
@@ -288,7 +291,7 @@ flowchart TD
     investigate{"应该调整哪个环节？"}
     setup["回到第1章复查相机与资料<br/>按需更新对照条件"]
     edit["形状回到第2章<br/>外观回到第3章"]
-    render["在相同条件下渲染并对照候选版本"]
+    render["同条件复查原区域<br/>从另一视角检查是否退化"]
     result{"有证据支持的特征是否保留<br/>且改善通过验证？"}
     adopt["采纳候选并保存为新基线"]
     restore["回到上次采纳的版本"]
@@ -296,26 +299,28 @@ flowchart TD
     record["将已验证的最佳版本交给第5章"]
 
     chapter4 --> baseline
-    baseline --> compare
+    baseline --> survey["检查全幅，寻找遗漏<br/>成本高时分批轮查各视角"] --> compare
     compare -->|相机已验证| measured["必要时遮罩动态区域<br/>测量稳定区域"]
     compare -->|相机未验证| visual["并排目视核对可见特征"]
     measured --> metrics["测量 SSIM 和感知色差<br/>有掩码时检查 IoU 与轮廓"]
     metrics --> coverage["检查偏差大的位置<br/>及尚未核查的物体和区域"]
-    visual --> coverage
-    coverage --> decision
+    visual --> decision
+    coverage --> diagnosis["检查偏移与轮廓<br/>按需对比材质和各光源的贡献"] --> decision
     decision -->|达到标准| record
     decision -->|达到工作或证据上限| gaps
     gaps --> record
-    decision -->|值得进一步验证| investigate
+    decision -->|值得进一步验证| history["查看以往试验<br/>选择一个待验证的假设"] --> investigate
     investigate -->|相机、资料或对照条件| setup
     setup --> baseline
     investigate -->|几何或外观| edit
-    edit --> render
+    edit --> plan["根据改动范围和剩余时间<br/>选择局部或全幅渲染"] --> render
     render --> result
     result -->|验证改善| adopt
     result -->|退步或证据不足| restore
-    adopt --> compare
-    restore --> compare
+    adopt --> outcome["记录假设、依据和结果"] --> follow{"接下来检查什么？"}
+    restore --> outcome
+    follow -->|其他局部差异| compare
+    follow -->|阶段检查或轮查到期| survey
 
     classDef chapter stroke-width:2px
     class chapter4 chapter
@@ -330,6 +335,33 @@ flowchart TD
 
 [比较与迭代](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md) · [多视角度量](skills/llm-assisted-3d-reconstruction/references/part-audit.md#run-the-audit) · [图像比较命令行工具](skills/llm-assisted-3d-reconstruction/scripts/inspection/compare_views.py)
 
+#### 何时检查全幅图
+
+全幅指单个视角的完整画面。粗模完成、形状或灯光大幅调整后，以及连续局部修改后，都应复查多个工作视角。
+
+```mermaid
+flowchart TD
+    estimate{"估计已验证工作视角的渲染耗时<br/>核对剩余预算"}
+    estimate -->|非最终检查且耗时未知| probe["试渲染少量全幅图"]
+    estimate -->|预算充足| allViews["检查全部候选视角的全幅图"]
+    estimate -->|超出预算或最终检查耗时未知| local{"适合局部复核吗"}
+    local -->|轮查到期、大范围修改或最终检查| rotate["轮换视角检查全幅"]
+    local -->|两次轮查之间的局部修改| box["合并修改前后的投影并留边<br/>或沿用上次的检查区域"]
+    box -->|无可用区域| rotate
+    box -->|有可用区域| check{"逐个判断所选视角"}
+    check -->|含留边至少60%或对照视角| whole["全幅复核"]
+    check -->|非对照视角且不足60%| crop["渲染局部"]
+    probe --> log["记录实测耗时和覆盖范围<br/>保留尚未完成全幅检查的视角"]
+    allViews --> log
+    rotate --> log
+    whole --> log
+    crop --> log
+```
+
+对于已保存的 Cycles 场景，每次调用[检查命令](skills/llm-assisted-3d-reconstruction/references/inspection-budget.md)时，根据实测耗时和剩余预算选择渲染范围。该命令不会定时启动。局部图不计入全幅检查数量，预留的独立验证照片要在模型冻结后才能打开。
+
+若预算无法覆盖所有视角，程序按预计耗时与预算之比，每检查一至六次安排一次全幅轮查。每次轮查可能只覆盖部分视角。
+
 ### 5. 重新打开并交付
 
 ```mermaid
@@ -342,23 +374,23 @@ flowchart TD
     freeze["保存、冻结并重新打开交付候选版本"]
     verify["核对与原始资料的一致性<br/>有合适且未使用的视角时用其检验"]
     evidence{"是否有证据支持修正？"}
-    rework["返回第1至3章的相关步骤<br/>再用第4章复核"]
+    rework["在新版本中修改第1至3章的相关内容<br/>再按第4章复查"]
     package["组装交付包<br/>记录验证范围与未解决问题"]
     reopen["在隔离环境中重新打开交付包<br/>检查依赖并复现约定视角"]
     ready{"交付包能独立复现吗？"}
     handoff["交付已验证的包<br/>附上来源与局限"]
 
     chapter5 --> detail
-    detail -->|保留自制材质| freeze
+    detail -->|保留自制材质| lastCheck
     detail -->|照片支持直接投影| project
     detail -->|MVS 能提供可靠的补充证据| mvs
     mvs --> project
     project --> check
-    check -->|保留一致的局部| freeze
+    check -->|保留一致的局部| lastCheck
     check -->|投影局部可修复| project
     check -->|局部仍不一致| fallback["恢复自制材质基线"]
-    fallback --> freeze
-    freeze --> verify
+    fallback --> lastCheck
+    lastCheck["用工作视角做最终全幅检查<br/>记录未检查区域"] --> freeze --> tone["冻结后按需拟合显示响应<br/>保留原始输出"] --> verify
     verify --> limits["记录未检查的区域、<br/>缺失部件与资料局限"] --> evidence
     evidence -->|有依据修正| rework
     rework --> detail
@@ -411,6 +443,8 @@ flowchart TD
 - [AHa-3D: 3D-Based Feedback and Refinement Loop for Agentic Real2Sim](https://arxiv.org/abs/2612.15487) · Xu, Bian and Gao, 2026. 为部件检查中的候选视角推荐和差异叠加提供了思路。
 - [Fitting Parameterized Three-Dimensional Models to Images](https://www.cs.ubc.ca/~lowe/papers/pami91/pamilatex.html) · Lowe, 1991. 参考了轮廓法线方向的误差和投影导数。
 - [Embedded Deformation for Shape Manipulation](https://doi.org/10.1145/1276377.1276478) · Sumner, Schmid and Pauly, 2007. 借鉴了空间变形控制的思路。本实现结合仿射变换与按距离加权的位移。
+- [Modeling and Rendering Architecture from Photographs: A Hybrid Geometry- and Image-Based Approach](https://www.pauldebevec.com/Research/debevec-csd-96-893.pdf) · Debevec, Taylor & Malik, 1996 (UCB/CSD-96-893, §§4.2–4.4). 在微调单条边之前先检查部件的位置、朝向和尺寸。这一步借鉴了 Façade 用共享参数描述形状并衡量边线投影误差的思路。本工作流在拟合时固定已验证的相机，并用其他视角复核结果。
+- [LSD: a Line Segment Detector](https://www.ipol.im/pub/art/2012/gjmr-lsd/) · Grompone von Gioi et al., 2012. [3D Line Mapping Revisited](https://openaccess.thecvf.com/content/CVPR2023/papers/Liu_3D_Line_Mapping_Revisited_CVPR_2023_paper.pdf) · Liu et al., 2023. 可选的角点工具用 OpenCV 的 LSD 检测线段。借鉴 LIMAP 的多视角一致性检查，工具通过给定平面匹配交点，不生成三维线段地图。
 - [Large Steps in Inverse Rendering of Geometry](https://rgl.epfl.ch/publications/Nicolet2021Large) · Nicolet et al., 2021. [Shape from Silhouette Probability Maps](https://openaccess.thecvf.com/content_cvpr_2013/papers/Tabb_Shape_from_Silhouette_2013_CVPR_paper.pdf) · Tabb, 2013. 用于了解变形平滑性以及掩膜和相机误差对细薄形状的影响。
 - [Visual Hull](https://cgvg.polito.it/vhull.html) · Laurentini. [Regularised Marching Tetrahedra](https://doi.org/10.1016/S0097-8493(99)00076-X) · Treece et al., 1999. 用于了解如何从多视角轮廓的视锥交集提取等值面，生成可选的初始网格。
 - [Mip-NeRF 360](https://jonbarron.info/mipnerf360/) · Barron et al., CVPR 2022. Counter 案例的原始照片来源。

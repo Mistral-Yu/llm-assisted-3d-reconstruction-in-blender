@@ -50,6 +50,29 @@ class BlenderAppearance(unittest.TestCase):
         self.assertEqual(result.returncode == 0, ok, result.stdout[-1800:])
         return result.stdout
 
+    def test_native_exposure_changes_only_display_and_skips_test(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            source, plan, output = d/"base.blend", d/"task.json", d/"passes"
+            self.run_blender("--python-expr", SETUP, "--", source)
+            plan.write_text(json.dumps(dict(views=[
+                dict(id="one", camera="Camera", photo="ref.png", role="fit", registration="verified"),
+                dict(id="sealed", camera="NotLoaded", photo="x.png", role="test", registration="verified")])))
+            self.run_blender(source, "-P", TOOL, "--", "render", plan, output, "--samples", "2",
+                             "--percent", "100", "--beauty", "--bracket-ev", "-0.2", "0.2")
+            info = json.loads((output/"passes.json").read_bytes())
+            self.assertEqual(info["bracket_ev"], [-.2, .2])
+            self.assertEqual([r["id"] for r in info["views"]], ["one"])
+            self.assertEqual(len(list(output.glob("*.npz"))), 1)
+            def level(name):
+                with Image.open(output/name) as image:
+                    return np.asarray(image).mean()
+            self.assertLess(level("0000-ev0.png"), level("0000.png"))
+            self.assertLess(level("0000.png"), level("0000-ev1.png"))
+            self.run_blender(source, "-P", TOOL, "--", "render", plan, d/"forbidden", "--beauty",
+                             "--test-only", "--bracket-ev", "0.2", ok=False)
+            self.assertFalse((d/"forbidden").exists())
+
     def test_linear_groups_check_only_and_copy(self):
         with tempfile.TemporaryDirectory() as td:
             d = Path(td)

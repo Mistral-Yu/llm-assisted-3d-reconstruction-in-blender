@@ -24,6 +24,31 @@ Use the [scene coverage and view selection procedure](multiview-parts.md#choose-
 
 Record the views and parts checked, the remaining discrepancies and the next geometry change. For quantitative checks in verified views, [map persistent part IDs to the scene](part-placement.md#carry-the-photo-inventory-into-blender) and audit major silhouettes, contacts and occluders at this stage. [Mask observed capture motion](multiview-parts.md#mask-motion-during-capture) where it affects measured regions. Use independently reviewed photo masks and the [part-ID audit](part-audit.md#run-the-audit) to inspect missing area, excess area and boundary distance in complementary fitting views. Report whole-frame appearance or image-edge scores separately from part silhouette IoU. Address documented shape errors that would distort the next appearance comparison. Record unresolved gaps and treat shape conclusions as provisional when coverage is limited.
 
+## Check static support
+
+For a specific gap, select the individual contact part and a single exposed support surface. In `pairs.json` list the expected gap and tolerance in Blender world units. Point the axis away from the support (default +Z, gap zero). For example, with one unit per meter:
+
+```json
+[{"part":"Foot","support":"Floor","axis":[0,0,1],"gap":0,"tolerance":0.001}]
+```
+
+```sh
+blender -b --factory-startup --disable-autoexec asset.blend --python-exit-code 2 -P "$SKILL_DIR/scripts/scene/blender_support.py" -- pairs.json gaps.json
+```
+
+Inspect each status and signed range. Rays sample the lowest band of the evaluated mesh against the first support surface from above. A negative gap means below that surface. For zero clearance, `normal_contact` means sampled gaps fit the tolerance and any overlap clears after a virtual lift by that tolerance. `penetration` requires both a surface intersection and a sample below the support beyond tolerance. A low sample alone is reported as `below_target`. `overhang` flags possible overhang when some rays miss while others reach the support. If bottom rays show clearance but another vertex lies near the support, `possible_side_contact` calls for a check of slopes or side walls. This alone does not prove support. Check the footprint and signed gaps together. A persistent intersection, oblique surface, stacked shelf or unsupported part needs review. Check the outermost touching part, including any wrapping, and split by foot or shelf as needed. Sampling cannot certify clearance or solid containment.
+
+A warning identifies a pair to inspect. Check both surfaces, the intended gap and the pose in photos. If the rest already aligns, adjust only the supported detail and preserve its attachment. For a rigid item with a wrong pose, compare a rigid correction before deforming it. Recheck adjacent clearances, local crops and full views at fixed camera and display settings.
+
+For a local repair, optionally export the affected meshes and their anchors before editing. Include any siblings that moving a parent could disturb.
+
+```sh
+blender -b before.blend --python-exit-code 2 -P "$SKILL_DIR/scripts/contours/blender_mesh.py" -- before.npz "Foot*" "Body"
+blender -b trial.blend --python-exit-code 2 -P "$SKILL_DIR/scripts/scene/blender_support.py" -- pairs.json drift.json --before before.npz --edit-box -0.1 -0.1 -0.01 0.1 0.1 0.05 --max-drift 0.0001
+```
+
+Set the box to the original world XYZ minimum and maximum, including any intended transition. Choose the drift tolerance in the same units. Keep scene, frame, names and vertex correspondence fixed. Inspect `outside_edit` separately from contact. Review unexpected motion even when contact passes. If correspondence changes or no vertices are protected, verify anchors separately.
+
 ## Check moving parts
 
 When the asset is meant to move, verify the pivot or travel axis, attachments and intended gaps in the assembled model. Check the endpoints and intermediate poses against adjacent parts, especially near reversals or narrow clearances. Include driven parts and flexible connections. Distinguish designed contact from penetration. After a correction, replay the affected range.
