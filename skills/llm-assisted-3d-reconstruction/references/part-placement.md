@@ -39,6 +39,31 @@ The helper applies the prepared crop and resize in the pinhole domain. Use a mat
 
 A camera marked for review must also be marked `review` in the input row. Reserved or visual-only cameras are ineligible. If `label_conflicts` appears, inspect its example track IDs and view names. Equal view names indicate overlapping masks in that photo; different names suggest checking cross-view identity. Counts are per part, so one track can appear under multiple parts. These tracks never influence placement.
 
+#### Start a rectangle from photos
+
+Before a mesh exists, identify one physical rectangular face with straight edges. Mark its approximate corners in two or more verified fitting photos, starting at the same physical corner and following the same perimeter order. Use the prepared raster's pixels from the top left. Keep a different working photo for checking. Prefer [direct triangulation](#when-a-part-lacks-shared-tracks) for accurately identified corners. With weak parallax, a curved boundary or uncertain identity, use measured surfaces or a provisional blockout.
+
+```json
+{
+  "views": [
+    {"camera":"a/camera.json", "registration":"verified", "group":"left",
+     "corners":[[120,50],[280,50],[280,160],[120,160]]},
+    {"camera":"b/camera.json", "registration":"verified", "group":"right",
+     "corners":[[80,50],[240,50],[240,160],[80,160]]}
+  ]
+}
+```
+
+```sh
+python -B "$SKILL_DIR/scripts/alignment/fit_rectangle.py" marks.json guide.json
+```
+
+Use optional OpenCV as for [corner proposals](#propose-photo-corners). Paths are relative to the manifest. Use one photo per camera group. Omit occluded views or supply an `exclude` mask per view (white excludes). The solver matches nearby line segments and fits one 3D rectangle across fixed cameras. It needs two sides per photo, all four across the views and at least three corners each visible in two photos. Masked or off-image hints only steer the line search.
+
+Where repeated edges or occlusion could mislead the fit, supply independent lines in a top-level `checks` array before adopting a guide. Example entry: `{"camera":"c/camera.json","registration":"verified","role":"review","lines":{"0":[[90,51],[215,51]]}}`. Line `0` follows corners 0–1, continuing cyclically through line `3`. Mark only visible spans. The check compares mean perpendicular distances to the marked lines against a rectangle fitted to the rough marks alone. It vetoes a non-improving mean across views or a regression over one pixel in any view. These views are for selection, never final scoring.
+
+For `review`, check the reported segments against the actual edges. Use the four cyclic `face` vertices in camera source coordinates, or in the working frame if you supplied the same top-level `alignment` as for landmarks. Try the face on a copy, inspect its projection on a separate working view and check depth and contacts before building on it. Record the decision. Empty `checks` means no comparison was made. Even an improvement can leave a large absolute error. A low fitting error alone cannot establish scale, thickness or the correct edge. For `hold`, revisit the marks or choose a clearer angle. Never use reserved images here.
+
 #### When a part lacks shared tracks
 
 For a roughly placed planar face with visible straight edges, try [automatic corner proposals](#propose-photo-corners) before marking pixels by hand. For a stable corner, joint, or attachment, mark the same material feature in at least two separated fitting or review images with prepared pinhole cameras in the same source frame. Do not match apparent silhouette extrema unless they are the same physical feature. Use [triangulate_landmark.py](../scripts/alignment/triangulate_landmark.py) and set the per-view pixel tolerance from marking precision at the prepared resolution.

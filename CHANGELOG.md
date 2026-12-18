@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- [Fit a rectangular guide before blockout](skills/llm-assisted-3d-reconstruction/references/part-placement.md#start-a-rectangle-from-photos) from approximate corner marks and straight edges in calibrated photos. Check the proposed face from another view before using it.
+
 ## 0.3.10
 
 - [Track repairs across full-frame checks](skills/llm-assisted-3d-reconstruction/references/comparison-loop.md#run-a-short-repair-loop) with `--track start` and `--track next`. Recheck the previous regions against the same photographs and flag new SSIM drops. A nearly unchanged repeat yields its suggestion slot for one check. Its measurements remain visible.

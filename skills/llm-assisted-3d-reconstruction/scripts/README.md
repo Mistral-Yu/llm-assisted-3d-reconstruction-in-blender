@@ -52,6 +52,7 @@ When upgrading from v0.3.7, replace each old command path with the linked path b
 | Apply a coordinate transform to a scene or selected hierarchies | [blender_apply_world_frame.py](alignment/blender_apply_world_frame.py) |
 | Fit a candidate support plane and verify it in photos | [fit_support_plane.py](alignment/fit_support_plane.py) · [review_support_planes.py](alignment/review_support_planes.py) |
 | Estimate item locations from masks and tracks | [estimate_part_placements.py](alignment/estimate_part_placements.py) |
+| Fit a rectangular guide before blockout | [fit_rectangle.py](alignment/fit_rectangle.py) |
 | Propose photo pixels for corners of a placed planar face | [propose_corners.py](alignment/propose_corners.py) |
 | Measure points, distances or rectangular faces across views | [triangulate_landmark.py](alignment/triangulate_landmark.py) |
 
