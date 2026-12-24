@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.3.11
 
+- [Rebuild architecture as editable assemblies](skills/llm-assisted-3d-reconstruction/references/build-model.md#build-the-first-model) using scans for layout, measurements and surface detail. Limit scan mesh reuse to verified independent props.
+- Replace a faulty structural section through its joints. [Inspect assemblies in motion](skills/llm-assisted-3d-reconstruction/references/build-model.md#inspect-the-assembly-from-free-views) from new angles, then repeat on the reopened result and in the target viewer for interactive delivery.
 - [Fit a rectangular guide before blockout](skills/llm-assisted-3d-reconstruction/references/part-placement.md#start-a-rectangle-from-photos) from approximate corner marks and straight edges in calibrated photos. Check the proposed face from another view before using it.
 
 ## 0.3.10

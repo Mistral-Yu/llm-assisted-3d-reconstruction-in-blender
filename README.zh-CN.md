@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <strong>简体中文</strong></p>
 
-<p align="center"><a href="CHANGELOG.md#0310"><img src="docs/images/release-notes.svg" alt="v0.3.10 发行说明" width="132" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#0311"><img src="docs/images/release-notes.svg" alt="v0.3.11 发行说明" width="132" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT 许可证" width="80" height="20"></a></p>
 
 ## 项目目的
 
@@ -194,7 +194,7 @@ flowchart TD
     chapter2["2. 建立布局与<br/>可编辑几何体"]
     parts["梳理部件与支撑关系<br/>用三维资料定布局时校验支撑面"]
     layout["搭建空间轮廓与主要比例"]
-    scan{"这一局部的扫描表面可用吗？"}
+    scan{"是通过扫描检查的独立道具吗？"}
     reduce["简化并对照原扫描表面"]
     model["搭建或重建部件"]
     fit["从互补视角调整布局与形状<br/>按需补充局部覆盖"]
@@ -209,8 +209,8 @@ flowchart TD
     chapter2 --> parts
     parts --> layout
     layout --> scan
-    scan -->|有证据支持| reduce
-    scan -->|覆盖或质量不足| model
+    scan -->|是| reduce
+    scan -->|建筑及其他对象| model
     reduce --> fit
     model --> fit
     fit --> placement["必要时将顶点、边或面<br/>贴合已验证的扫描表面"]
@@ -231,7 +231,7 @@ flowchart TD
     class chapter2 chapter
 ```
 
-- 逐区域判断是否可简化并保留合格的扫描表面，在扫描证据不足的位置构建可编辑几何体。
+- 建筑原则上用可编辑构件重新建模。结构出现问题时，连同底面和接合处一起重建。仅对经过多角度核实的独立道具复用扫描网格，检查范围包括背面和接触面。
 - 记录各部件的辨识特征、邻接关系和参考视角。如果多个已配准视角看到同一点，可估计三维位置，并记录估计的不确定性。
 - 选择能看清差异的视角，核对比例、开口、厚度、接缝和接触关系。隐藏参考几何体和照片纹理，在中性着色下检查形状。有蒙版时，可比较部件的可见轮廓。侧视图和剖面可用于检查悬空、穿插和支撑。
 - 按交付目的选择拓扑，例如便于编辑的细分控制网格或符合面数预算的游戏网格。证据足以支持下一步时继续。后续发现结构差异时，再回到建模阶段。
@@ -376,7 +376,7 @@ flowchart TD
     evidence{"是否有证据支持修正？"}
     rework["在新版本中修改第1至3章的相关内容<br/>再按第4章复查"]
     package["组装交付包<br/>记录验证范围与未解决问题"]
-    reopen["在隔离环境中重新打开交付包<br/>检查依赖并复现约定视角"]
+    reopen["在隔离环境中重新打开交付包<br/>检查依赖并复现约定视角<br/>在模型和目标查看器中复查自由视角"]
     ready{"交付包能独立复现吗？"}
     handoff["交付已验证的包<br/>附上来源与局限"]
 
@@ -405,6 +405,7 @@ flowchart TD
     class chapter5 chapter
 ```
 
+- 移动自由视角检查接缝和开口，先关闭纹理和环境光遮蔽，再检查最终着色。重新打开模型后沿同一路径复查，交互式交付还需在目标查看器中复查。
 - 确认交付的网格与材质可编辑。如果场景使用了扫描、点云或 3DGS 参考，检查移除参考后求值几何体、UV 和实例是否改变。可用依赖检查工具辅助。 如果交付包省略参考资料，应对照工作版与隔离交付包在同视角下的渲染，检查材质、阴影与照明。
 - 提供代表视角的渲染图和线框图，在允许共享时附上源照片，并在需要时附上细节图。记录可访问的证据链接、重要指标、已达成的标准和剩余差异，标明估计尺寸与未能观察到的表面。
 - 核对几何体、相机、UV 和自制材质后，可使用已配准的制作照片做局部投影。可靠的 MVS 深度可用于检查遮挡，也可以从带纹理的 MVS 参考网格中提取局部。只将一致的区域混合到可编辑的 UV，再换视角和光照检查。

@@ -3,12 +3,12 @@
 README chapters 2, 4.
 
 - Before blockout or detail, [check the affected items](../subject-register.md#work-through-one-item-at-a-time) and verify the support and camera evidence. Recheck the [light inventory](../lighting.md#survey-before-building) before scene blockout.
-- For mixed-quality input, [inspect the photographs and untextured surface for the part](../scan-quality.md#inspect-scan-quality-before-using-it) and record which regions to keep, repair, use for placement or rebuild.
+- For mixed-quality input, [inspect the photographs and untextured surface for the part](../scan-quality.md#inspect-scan-quality-before-using-it) and record what each region supports.
 - Before modeling a clearly rectangular face, try an [initial guide from photo edges](../part-placement.md#start-a-rectangle-from-photos) when separate calibrated views support it.
-- Use [verified scan surfaces](../build-model.md#reduce-a-qualified-scan-mesh) or [block out the parts to model](../build-model.md#build-the-first-model).
+- [Model architectural assemblies](../build-model.md#build-the-first-model) from the evidence. Only [qualified props](../build-model.md#reduce-a-qualified-scan-mesh) can retain scan geometry.
 - Where local scan support is verified, optionally [place points, edges and faces](../mvs-reference.md#place-points-edges-and-faces) on the observed surfaces and [verify the change on separate photos](../mvs-reference.md#verify-a-placement).
 - [Choose render quality for the decision](../comparison-loop.md#choose-render-quality).
-- [Save, reopen and check the neutral blockout across views](../build-model.md#verify-the-blockout-across-views) before detailing the supported regions.
+- [Save, reopen and check the neutral blockout across views](../build-model.md#verify-the-blockout-across-views) and [inspect the assembly from free views](../build-model.md#inspect-the-assembly-from-free-views) before detailing.
 - [Track full frames within this production](../comparison-loop.md#run-a-short-repair-loop) to recheck prior crops and find new errors after edits.
 - At milestones, [look for overlooked objects before consulting the list and update it](../item-discovery.md).
 - Then [survey eligible working views and inspect selected discrepancies](../multiview-parts.md#survey-during-production).

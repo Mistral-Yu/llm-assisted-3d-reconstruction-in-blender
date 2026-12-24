@@ -12,7 +12,7 @@ Compare depth in matching units and conventions (axial depth or ray distance). E
 
 ## Use an existing mesh or laser scan
 
-Prefer a verified existing surface when it covers the part. Check scale, axes, transform, occlusions and registration against the cameras first. For OBJ, import a static reference into Blender in the working frame. Keep its export sidecar and transform. Use the `reference` option below directly. For a high-quality production copy see [scan reduction](build-model.md#reduce-a-qualified-scan-mesh).
+Use a verified existing surface as a depth reference where it covers the part. Check scale, axes, transform, occlusions and registration against the cameras first. For OBJ, import a static reference into Blender in the working frame. Keep its export sidecar and transform. Use the `reference` option below directly. For production, [rebuild architectural parts](build-model.md#build-the-first-model). Only [qualified props](build-model.md#reduce-a-qualified-scan-mesh) may retain scan geometry.
 
 Laser points can drive placement directly via `cloud`. Only triangulate when a surface is useful for ray tests or inspection. For a verified crop with a single depth layer, supply an approximate normal, the longest supported connection and maximum local depth step in working units. Choose these from observed spacing, noise and the smallest gap to preserve. Example for a crop facing +Z
 

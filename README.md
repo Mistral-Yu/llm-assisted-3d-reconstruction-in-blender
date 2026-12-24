@@ -6,7 +6,7 @@
 
 <p align="center"><strong>English</strong> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><a href="CHANGELOG.md#0310"><img src="docs/images/release-notes.svg" alt="Release notes for v0.3.10" width="132" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT license" width="80" height="20"></a></p>
+<p align="center"><a href="CHANGELOG.md#0311"><img src="docs/images/release-notes.svg" alt="Release notes for v0.3.11" width="132" height="20"></a> <a href="LICENSE"><img src="docs/images/mit-license.png" alt="MIT license" width="80" height="20"></a></p>
 
 ## Project purpose
 
@@ -198,7 +198,7 @@ flowchart TD
     chapter2["2. Scene layout<br/>and editable geometry"]
     parts["Inventory parts and supports<br/>Verify planes when 3D evidence drives layout"]
     layout["Block out the scene shell and proportions"]
-    scan{"Qualified scan surface for this region?"}
+    scan{"Independent prop that passes the scan checks?"}
     reduce["Reduce and compare the scan surface"]
     model["Block out or rebuild the parts"]
     fit["Fit the layout in complementary views<br/>Extend coverage by region as needed"]
@@ -213,8 +213,8 @@ flowchart TD
     chapter2 --> parts
     parts --> layout
     layout --> scan
-    scan -->|Supported by evidence| reduce
-    scan -->|Coverage or quality insufficient| model
+    scan -->|Yes| reduce
+    scan -->|Architecture or other item| model
     reduce --> fit
     model --> fit
     fit --> placement["Optionally fit vertices, edges or faces<br/>to verified scan surfaces"]
@@ -235,7 +235,7 @@ flowchart TD
     class chapter2 chapter
 ```
 
-- For each region, retain and reduce qualified scan surfaces or build editable geometry where the scan lacks support.
+- Rebuild architecture as editable assemblies. Replace a faulty structural section through its joints, including the underside. Only reuse a scan mesh for an isolated prop verified from multiple directions, including its back and contact surface.
 - For each part, record a visible feature, its relation to nearby parts, and the views supporting it. Use corresponding observations in registered views to estimate a location when useful. Keep the result provisional.
 - Check proportions, openings, thickness, joints, and contact from views that reveal them. Use neutral shading with reference geometry and photo textures hidden. Compare part outlines with masks when available. Use side or section views to check gaps, intersections, and support.
 - Choose topology for the purpose, such as editable subdivision controls or a game-ready triangle budget. Continue when the shape is supported well enough for the next decision. Reopen geometry decisions if later evidence changes them.
@@ -380,7 +380,7 @@ flowchart TD
     evidence{"Is a revision supported by evidence?"}
     rework["Revise the relevant step in chapters 1–3<br/>on a new copy and repeat chapter 4"]
     package["Assemble the delivery package<br/>Record coverage and open issues"]
-    reopen["Reopen the package in isolation<br/>Check dependencies and reproduce agreed views"]
+    reopen["Reopen the package in isolation<br/>Check dependencies and reproduce agreed views<br/>Repeat free views in the model and any target viewer"]
     ready{"Does the package work on its own?"}
     handoff["Deliver the checked package<br/>with sources and limitations"]
 
@@ -409,6 +409,7 @@ flowchart TD
     class chapter5 chapter
 ```
 
+- Inspect joints and openings from moving free views with textures and AO off, then with final shading. Repeat on the reopened model and in the target viewer for interactive delivery.
 - Check that production meshes and materials can be edited. If the scene used scan, cloud, or splat references, check evaluated geometry, UVs and instances with those references removed. The dependency audit CLI can help. When references are omitted from the package, compare the same lit views from the working scene and the isolated package.
 - Deliver representative renders and wireframes, with close-ups where needed. Include reference photographs when sharing them is permitted. Record available evidence links, relevant metrics, criteria reached, and unresolved differences. Label estimates for dimensions or surfaces that remain unseen.
 - After checking geometry, cameras, UVs, and authored materials, use registered fitting photos for local texture projection. Reliable MVS depth can check visibility, or a textured MVS reference can supply selected patches. Blend only agreed regions into the editable UV and verify another angle and changed lighting.

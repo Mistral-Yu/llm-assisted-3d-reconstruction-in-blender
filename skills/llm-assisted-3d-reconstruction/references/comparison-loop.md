@@ -74,7 +74,7 @@ If the comparison setup is uncertain, [align the images](#align-the-comparison) 
 
 ## Choose inspection views
 
-Choose a clear view of the feature, preferring a verified camera when available. Use a near head-on view for a face profile, an oblique view for depth, or a view that reveals the joint or contact for placement. If one view leaves the cause ambiguous, pick a complementary angle that could expose a wrong shape, overlap or depth. Use a close crop when the feature is small. Keep the chosen cameras, crops and render settings fixed across the before and after comparison. With no matching photo for a revealing angle, use a free Blender camera to inspect construction and report the photo match as unverified there.
+Choose a clear view of the feature, preferring a verified camera when available. Use a near head-on view for a face profile, an oblique view for depth, or a view that reveals the joint or contact for placement. If one view leaves the cause ambiguous, pick a complementary angle that could expose a wrong shape, overlap or depth. Use a close crop when the feature is small. Keep the chosen cameras, crops and render settings fixed across the before and after comparison. Also [inspect the assembly from free views](build-model.md#inspect-the-assembly-from-free-views) before accepting structural changes. Report photo agreement only where matching evidence exists.
 
 ## Diagnose a stable part silhouette
 

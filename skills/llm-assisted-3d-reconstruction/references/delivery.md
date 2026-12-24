@@ -6,6 +6,8 @@ For a complex assembly, track each part's distinguishing features, support, thic
 
 ## Verify the saved result
 
+Repeat the [free-view inspection](build-model.md#inspect-the-assembly-from-free-views) on the reopened assembly. For interactive delivery, also traverse the same route in the target viewer with the final exported asset and production lighting. Check seams and contacts after simplification and compression. Report viewer checks separately from Blender checks. A close match between exports can preserve a defect present in both.
+
 Follow the [research index](research-notes.md#organize-the-research) to the relevant part notes and sources. For fitted views, replay a representative projection from the saved [camera record](camera-registration.md#record-the-camera-fit) when possible. Report missing evidence or discrepancies. Include the index with the research handoff. For an [item register](subject-register.md), reconcile the reopened scene with the latest inventory. Report the count checked, unresolved decisions, missing observations and any exceptions, separately from identification confidence.
 
 For a reconstructed lighting rig, [compare the reopened lights with the physical inventory](lighting.md#build-and-verify-the-rig). Report fixture counts separately from renderer lights, fitted groups and unverified sources.
