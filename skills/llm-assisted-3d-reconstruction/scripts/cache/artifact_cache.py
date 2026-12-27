@@ -46,11 +46,17 @@ def stable_input(path):
     if not stat.S_ISREG(original.st_mode):
         raise ValueError(f"Expected a regular file: {path}")
     with path.open("rb") as stream:
+        path_state = fingerprint(original)
+        opened = os.fstat(stream.fileno())
+        handle_state = fingerprint(opened)
+        # On Windows stat and fstat can give ctime different meanings.
+        # Match the other fields at open, then track each result independently.
+        if handle_state[:-1] != path_state[:-1]:
+            raise ValueError(f"Input changed while opening: {path}")
         try:
-            yield stream, original.st_size
+            yield stream, opened.st_size
         finally:
-            observed = {fingerprint(path.stat()), fingerprint(os.fstat(stream.fileno()))}
-            if observed != {fingerprint(original)}:
+            if fingerprint(path.stat()) != path_state or fingerprint(os.fstat(stream.fileno())) != handle_state:
                 raise ValueError(f"Input changed while reading: {path}")
 
 

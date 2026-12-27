@@ -6,7 +6,9 @@ from pathlib import Path
 import random
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 from zipfile import ZIP_STORED, ZipFile
 
 from skill_paths import SKILL_SCRIPTS
@@ -54,6 +56,30 @@ class ArtifactCacheTest(unittest.TestCase):
             self.cache.restore(name, restored)
             self.assertEqual(restored.read_bytes(), payload)
         self.assertEqual(self.cache.object_path(stored["sha256"]).read_bytes(), b"r" + payload)
+
+    def test_input_can_have_different_path_and_handle_ctime(self):
+        source = self.project / "source"
+        source.write_bytes(b"unchanged")
+        fstat = artifact_cache.os.fstat
+
+        def descriptor_stat(fd):
+            info = fstat(fd)
+            return SimpleNamespace(
+                st_dev=info.st_dev, st_ino=info.st_ino, st_size=info.st_size,
+                st_mtime_ns=info.st_mtime_ns, st_ctime_ns=info.st_ctime_ns + 1,
+            )
+
+        with patch.object(artifact_cache.os, "fstat", side_effect=descriptor_stat):
+            stored = self.cache.put("entry", source)
+        self.assertEqual(stored["sha256"], hashlib.sha256(b"unchanged").hexdigest())
+
+    def test_input_size_change_during_read_is_rejected(self):
+        source = self.project / "source"
+        source.write_bytes(b"original")
+        with self.assertRaisesRegex(ValueError, "Input changed while reading"):
+            with artifact_cache.stable_input(source) as (stream, _):
+                self.assertEqual(stream.read(), b"original")
+                source.write_bytes(b"new length")
 
     def test_corruption_and_conflicts_never_replace_files(self):
         source = self.project / "source"
