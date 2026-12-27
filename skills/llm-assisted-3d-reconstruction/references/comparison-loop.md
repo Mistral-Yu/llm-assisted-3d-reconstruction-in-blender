@@ -40,18 +40,18 @@ Cross-check the [subject list](evidence-and-cameras.md#track-each-subject-before
 Track full frames before and after meaningful edits. Start in a fresh parent directory for each production, even when reusing a dataset. Keep the renders and reports at separate, stable paths. Continue only from the immediately preceding screen of this work. After reverting or branching, start a fresh sequence from the restored scene.
 
 ```sh
-python -B "$SKILL_DIR/scripts/inspection/repair_review.py" working.json checks/run-a/v01 --track start
-python -B "$SKILL_DIR/scripts/inspection/repair_review.py" revised.json checks/run-a/v02 --track next
+python -B "$SKILL_DIR/scripts/inspection/repair_review.py" "$FIRST_RUN/working.json" work/runs/inspection-review/v01 --track start
+python -B "$SKILL_DIR/scripts/inspection/repair_review.py" "$NEXT_RUN/working.json" work/runs/inspection-review/v02 --track next
 ```
 
-Use `working.json` from the [Cycles inspection runner](inspection-budget.md). For other [audit manifests](part-audit.md#run-the-audit), use `"parts": {}` if no IDs exist. Supply each view's evaluated `projection` and a `render_settings` record covering sampling, visibility, exposure and display transform. Derive both from the actual renders. Unknown or changed conditions allow a current-only screen. Check custom color and renderer overrides separately.
+Set `FIRST_RUN` and `NEXT_RUN` to the corresponding run folders printed by the [Cycles inspection runner](inspection-budget.md). Use runs with a `working.json` containing completed whole frames. For other [audit manifests](part-audit.md#run-the-audit), use `"parts": {}` if no IDs exist. Supply each view's evaluated `projection` and a `render_settings` record covering sampling, visibility, exposure and display transform. Derive both from the actual renders. Unknown or changed conditions allow a current-only screen. Check custom color and renderer overrides separately.
 
 Compare each render to the photo. Each `next` remeasures the last shortlist on matched pixels in `rechecked` (`recheck.png`). A nearly unchanged repeat (`paused`) yields its slot in `items` for one screen. Detected `regression` candidates stay eligible. Check `checkpoint.skipped` and `deferred` for unmatched views or boxes. Keep unresolved issues in the project notes.
 
 1. Inspect new candidates in `review.json` and, when present, `review.png`. The screen samples overlapping windows at two sizes, rotating through local SSIM drops, low SSIM and high ΔE_OK across camera groups. Only verified `fit` views enter. Green outlines show the measured area. Screening uses a 768 px long edge by default. Raise `--edge` for small details. Scores use native pixels. A drop seen only at preview scale is flagged as `scale_disagreement`.
 2. Name the visible mismatch and affected object. ID shares locate rendered surfaces under the error, including background (null). A missing object may expose a different surface. Check another angle or silhouette before editing geometry. If several objects drift together, check registration first. With matching shapes, isolate lighting, material or display response. Keep unsupported details provisional.
 3. Save a reversible change to one supported cause. Rerender the affected views and a control with matched settings. Recheck the frozen boxes, confirm the intended detail improved visually and inspect collateral changes in the control and wider survey. Revert or narrow a failed edit. If the same issues recur, check another angle or cause. Never accept on a score alone.
-4. Between full screens, use `--recheck checks/run-a/v01/review.json` for fixed crops alone or `--skip` with that report to search elsewhere. These separate checks leave tracking unchanged. Reserve per-view `baseline_render` for untracked, manually verified pairs. Empty results do not establish completeness.
+4. Between full screens, use `--recheck work/runs/inspection-review/v01/review.json` for fixed crops alone or `--skip` with that report to search elsewhere. These separate checks leave tracking unchanged. Reserve per-view `baseline_render` for untracked, manually verified pairs. Empty results do not establish completeness.
 
 ### Narrow the cause
 

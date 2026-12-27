@@ -1,5 +1,12 @@
 # Changelog
 
+## 26.1227.1
+
+- [Organize new projects](skills/llm-assisted-3d-reconstruction/references/research-context.md#project-layout) into editable checkpoints, trial runs, shared caches, and adopted deliverables. Keep documented paths when resuming existing projects.
+- [Store generated intermediates losslessly](skills/llm-assisted-3d-reconstruction/references/intermediate-cache.md). Share identical chunks and restore the original file byte for byte.
+- [Qualify a calculation for reuse](skills/llm-assisted-3d-reconstruction/references/intermediate-cache.md#reuse-a-completed-calculation) with two independent uncached runs under identical conditions. Require byte equality across the complete output set, including companion files. Apply the same rule to inspection renders and projections.
+- Use date-based release numbers with the two-digit local release year, month and day as an integer, and an unpadded daily sequence starting at 1. This release is the first on December 27, 2026.
+
 ## 0.3.11
 
 - [Rebuild architecture as editable assemblies](skills/llm-assisted-3d-reconstruction/references/build-model.md#build-the-first-model) using scans for layout, measurements and surface detail. Limit scan mesh reuse to verified independent props.

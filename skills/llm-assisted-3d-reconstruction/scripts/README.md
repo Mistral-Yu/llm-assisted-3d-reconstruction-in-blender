@@ -14,6 +14,7 @@ Start with the task below. Each section links to examples and input requirements
 | Silhouette checks and shape fitting | [contours/](contours/) |
 | Lighting, textures and materials | [appearance/](appearance/) |
 | Mesh checks, motion and export | [scene/](scene/) |
+| Lossless intermediate storage | [cache/](cache/) |
 
 When upgrading from v0.3.7, replace each old command path with the linked path below. File names and command arguments are unchanged. For Python imports, add this directory to the import path and use the folder name, for example `from inspection.compare_views import ssim_map`.
 
@@ -110,6 +111,10 @@ When upgrading from v0.3.7, replace each old command path with the linked path b
 | Check for intersections during motion | [blender_motion_audit.py](scene/blender_motion_audit.py) |
 | Check geometry and UVs when removing reference objects | [blender_reference_audit.py](scene/blender_reference_audit.py) |
 | Export vegetation prototypes and placements | [blender_vegetation_export.py](scene/blender_vegetation_export.py) |
+
+## Intermediate storage
+
+Store, verify and restore generated files with [artifact_cache.py](cache/artifact_cache.py). See the [intermediate storage guide](../references/intermediate-cache.md) for shared chunks, compression and calculation reuse.
 
 ## Shared modules
 
